@@ -10,10 +10,6 @@ import {
   type Ref,
 } from "react";
 import {
-  createCanvasSculpture,
-  type CanvasSculpture,
-} from "./studio-sculpture.canvas";
-import {
   createWebGLSculpture,
   type SculptureTheme,
   type WebGLSculpture,
@@ -21,34 +17,37 @@ import {
 import "./studio-sculpture.css";
 
 /**
- * DEL-STUDIO-A — one sculpture driver, one owned ticker.
+ * DEL-STUDIO-B — production sculpture driver.
  *
- * The Canvas reference and the WebGL candidate share the same time, the same
- * requested float, the same time-based pointer smoothing and the same owned
- * GSAP ticker. In `both` mode the ticker draws both; in single mode it draws
- * only the active renderer. No React state participates in per-frame animation.
+ * The owner selected the WebGL material. Only that renderer is imported and
+ * instantiated here; the authoritative Canvas baseline
+ * (`studio-sculpture.canvas.ts`) remains in the repository as a reference but is
+ * not part of the production bundle.
  *
- * Rendering stops when paused, reduced motion is requested, the stage is
- * offscreen or the document is hidden. `last` is reset on every resume, so no
- * accumulated time jump can occur.
+ * Ownership:
+ *
+ * - one owned GSAP ticker callback for the active renderer;
+ * - one WebGL program, one buffer and one draw call per frame;
+ * - no React state per frame;
+ * - rendering stops while paused, reduced motion is requested, the stage is
+ *   offscreen or the document is hidden.
+ *
+ * The static fallback stays visible until a live WebGL frame succeeds. On
+ * context loss the fallback returns; restoration rebuilds the program and the
+ * fallback remains until the rebuilt program draws again.
  */
 
-export type StudioRendererMode = "webgl" | "canvas" | "both";
-
 export type StudioStatus = {
-  mode: StudioRendererMode;
-  renderer: "webgl" | "canvas" | "fallback";
+  renderer: "webgl" | "fallback";
   webgl: "ready" | "fallback" | "lost" | "error" | "unmounted";
   message?: string;
   frames: number;
   time: number;
   drawCalls: number;
-  canvas?: { width: number; height: number; dpr: number };
   webglCanvas?: { width: number; height: number; dpr: number };
 };
 
 export type StudioMetrics = {
-  mode: StudioRendererMode;
   samples: number;
   medianMs: number;
   p95Ms: number;
@@ -68,7 +67,6 @@ export type StudioSculptureHandle = {
 };
 
 type StudioSculptureProps = {
-  mode?: StudioRendererMode;
   theme?: SculptureTheme;
   speed?: number;
   strength?: number;
@@ -91,8 +89,11 @@ const POINTER_TAU = 0.23;
 const MAX_SAMPLES = 240;
 const METRICS_INTERVAL = 320;
 
+function paneOf(canvas: HTMLCanvasElement | null): HTMLElement | null {
+  return canvas?.closest<HTMLElement>('[data-sculpture-pane="webgl"]') ?? null;
+}
+
 export function StudioSculpture({
-  mode = "webgl",
   theme = "light",
   speed = 0.9,
   strength = 0.4,
@@ -108,10 +109,7 @@ export function StudioSculpture({
   ref,
 }: StudioSculptureProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const glRef = useRef<HTMLCanvasElement | null>(null);
-
-  const canvasSculpture = useRef<CanvasSculpture | null>(null);
   const webglSculpture = useRef<WebGLSculpture | null>(null);
 
   const timeRef = useRef(0);
@@ -119,16 +117,15 @@ export function StudioSculpture({
   const framesRef = useRef(0);
   const runningRef = useRef(false);
   const visibleRef = useRef(true);
+
   const statusRef = useRef<StudioStatus>({
-    mode,
-    renderer: forceFallback ? "fallback" : mode === "canvas" ? "canvas" : "webgl",
-    webgl: forceFallback ? "fallback" : "ready",
+    renderer: "fallback",
+    webgl: forceFallback ? "fallback" : "unmounted",
     frames: 0,
     time: 0,
     drawCalls: 0,
   });
   const metricsRef = useRef<StudioMetrics>({
-    mode,
     samples: 0,
     medianMs: 0,
     p95Ms: 0,
@@ -139,14 +136,8 @@ export function StudioSculpture({
     gpuTiming: "unsupported",
   });
 
-  const targetRef = useRef<{ canvas: Pointer; webgl: Pointer }>({
-    canvas: { ...ZERO_POINTER },
-    webgl: { ...ZERO_POINTER },
-  });
-  const smoothRef = useRef<{ canvas: Pointer; webgl: Pointer }>({
-    canvas: { ...ZERO_POINTER },
-    webgl: { ...ZERO_POINTER },
-  });
+  const targetRef = useRef<Pointer>({ ...ZERO_POINTER });
+  const smoothRef = useRef<Pointer>({ ...ZERO_POINTER });
 
   const propsRef = useRef({
     speed,
@@ -159,6 +150,8 @@ export function StudioSculpture({
 
   const onStatusRef = useRef(onStatus);
   const onMetricsRef = useRef(onMetrics);
+  const samplesRef = useRef<Array<{ interval: number; cpu: number }>>([]);
+  const lastEmitRef = useRef(0);
 
   useEffect(() => {
     propsRef.current = {
@@ -179,24 +172,15 @@ export function StudioSculpture({
     onMetricsRef.current = onMetrics;
   }, [onMetrics]);
 
-  const samplesRef = useRef<
-    Array<{ interval: number; cpu: number; drawCalls: number }>
-  >([]);
-  const lastEmitRef = useRef(0);
-
   const emitStatus = useCallback(() => {
     const root = rootRef.current;
-    const canvasStats = canvasSculpture.current?.stats();
-    const webglStats = webglSculpture.current?.stats();
+    const stats = webglSculpture.current?.stats();
     const status: StudioStatus = {
       ...statusRef.current,
-      mode,
       frames: framesRef.current,
       time: timeRef.current,
-      drawCalls:
-        (canvasSculpture.current ? 1 : 0) + (webglSculpture.current ? 1 : 0),
-      canvas: canvasStats,
-      webglCanvas: webglStats,
+      drawCalls: webglSculpture.current ? 1 : 0,
+      webglCanvas: stats,
     };
     statusRef.current = status;
     if (root) {
@@ -204,10 +188,10 @@ export function StudioSculpture({
       root.dataset.time = status.time.toFixed(2);
       root.dataset.renderer = status.renderer;
       root.dataset.running = runningRef.current ? "true" : "false";
-      root.dataset.pointer = `${smoothRef.current.webgl.x.toFixed(3)},${smoothRef.current.webgl.y.toFixed(3)}`;
+      root.dataset.pointer = `${smoothRef.current.x.toFixed(3)},${smoothRef.current.y.toFixed(3)}`;
     }
     onStatusRef.current?.(status);
-  }, [mode]);
+  }, []);
 
   const emitMetrics = useCallback(() => {
     const samples = samplesRef.current;
@@ -221,7 +205,6 @@ export function StudioSculpture({
     const cpu =
       samples.reduce((total, sample) => total + sample.cpu, 0) / samples.length;
     const metrics: StudioMetrics = {
-      mode,
       samples: samples.length,
       medianMs: +median.toFixed(2),
       p95Ms: +p95.toFixed(2),
@@ -233,180 +216,163 @@ export function StudioSculpture({
     };
     metricsRef.current = metrics;
     onMetricsRef.current?.(metrics);
-  }, [mode]);
+  }, []);
 
   function resetClock(): void {
     lastRef.current = 0;
   }
 
-  // Create and dispose the renderers. Theme, speed, strength and dpr updates go
-  // through the setters below, so a slider never rebuilds a WebGL program.
+  /**
+   * Reveal the live canvas only after a successful draw. Before that the static
+   * fallback under the canvas is the visible surface.
+   */
+  const reveal = useCallback((drawn: boolean) => {
+    const canvas = glRef.current;
+    if (!canvas) return;
+    const pane = paneOf(canvas);
+    if (pane) pane.dataset.paneStatus = drawn ? "live" : "fallback";
+    canvas.style.opacity = drawn ? "1" : "0";
+    if (drawn && statusRef.current.renderer !== "webgl") {
+      statusRef.current = {
+        ...statusRef.current,
+        renderer: "webgl",
+        webgl: "ready",
+      };
+    }
+  }, []);
+
+  const drawOnce = useCallback(() => {
+    const drawn =
+      webglSculpture.current?.draw(
+        timeRef.current,
+        smoothRef.current.x,
+        smoothRef.current.y,
+      ) ?? false;
+    reveal(drawn);
+    emitStatus();
+    return drawn;
+  }, [emitStatus, reveal]);
+
+  // Create and dispose the renderer. Theme, speed, strength and dpr changes go
+  // through the setters below, so a preference change never rebuilds the program.
   useEffect(() => {
     const root = rootRef.current;
-    if (!root) return;
+    const canvas = glRef.current;
+    if (!root || !canvas) return;
 
     if (forceFallback) {
       statusRef.current = {
         ...statusRef.current,
-        mode,
         renderer: "fallback",
         webgl: "fallback",
       };
       root.dataset.renderer = "fallback";
       runningRef.current = false;
-      const pane = glRef.current?.closest<HTMLElement>(
-        '[data-sculpture-pane="webgl"]',
-      );
+      const pane = paneOf(glRef.current);
       if (pane) pane.dataset.paneStatus = "fallback";
       if (glRef.current) glRef.current.style.opacity = "0";
       emitStatus();
       return;
     }
 
-    if (mode !== "webgl" && canvasRef.current) {
-      canvasSculpture.current = createCanvasSculpture({
-        canvas: canvasRef.current,
-        theme,
-        strength,
-        dprCap,
-      });
+    const renderer = createWebGLSculpture({
+      canvas,
+      theme,
+      strength,
+      dprCap,
+      onContextLost: () => {
+        statusRef.current = {
+          ...statusRef.current,
+          renderer: "fallback",
+          webgl: "lost",
+        };
+        const pane = paneOf(glRef.current);
+        if (pane) pane.dataset.paneStatus = "fallback";
+        if (glRef.current) glRef.current.style.opacity = "0";
+        emitStatus();
+      },
+      onContextRestored: () => {
+        // The program has been rebuilt, but the fallback stays visible until the
+        // rebuilt program draws a frame.
+        statusRef.current = {
+          ...statusRef.current,
+          renderer: "fallback",
+          webgl: "ready",
+        };
+        const pane = paneOf(glRef.current);
+        if (pane) pane.dataset.paneStatus = "fallback";
+        if (glRef.current) glRef.current.style.opacity = "0";
+        resetClock();
+        drawOnce();
+      },
+      onProgramError: (message) => {
+        statusRef.current = {
+          ...statusRef.current,
+          renderer: "fallback",
+          webgl: "error",
+          message,
+        };
+        const pane = paneOf(glRef.current);
+        if (pane) pane.dataset.paneStatus = "fallback";
+        if (glRef.current) glRef.current.style.opacity = "0";
+        emitStatus();
+      },
+    });
+
+    webglSculpture.current = renderer;
+
+    if (renderer) {
+      statusRef.current = {
+        ...statusRef.current,
+        renderer: "fallback",
+        webgl: "ready",
+        frames: 0,
+        time: timeRef.current,
+        drawCalls: 1,
+        message: undefined,
+      };
+    } else if (statusRef.current.webgl !== "error") {
+      statusRef.current = {
+        ...statusRef.current,
+        renderer: "fallback",
+        webgl: "fallback",
+        frames: 0,
+        time: timeRef.current,
+        drawCalls: 0,
+      };
     }
-
-    if (mode !== "canvas" && glRef.current) {
-      webglSculpture.current = createWebGLSculpture({
-        canvas: glRef.current,
-        theme,
-        strength,
-        dprCap,
-        onContextLost: () => {
-          statusRef.current = {
-            ...statusRef.current,
-            renderer: "fallback",
-            webgl: "lost",
-          };
-          if (glRef.current) {
-            glRef.current.style.opacity = "0";
-            const pane = glRef.current.closest<HTMLElement>(
-              '[data-sculpture-pane="webgl"]',
-            );
-            if (pane) pane.dataset.paneStatus = "fallback";
-          }
-          emitStatus();
-        },
-        onContextRestored: () => {
-          statusRef.current = {
-            ...statusRef.current,
-            renderer: "webgl",
-            webgl: "ready",
-          };
-          if (glRef.current) {
-            glRef.current.style.opacity = "1";
-            const pane = glRef.current.closest<HTMLElement>(
-              '[data-sculpture-pane="webgl"]',
-            );
-            if (pane) pane.dataset.paneStatus = "live";
-          }
-          resetClock();
-          emitStatus();
-        },
-        onProgramError: (message) => {
-          statusRef.current = {
-            ...statusRef.current,
-            renderer: "fallback",
-            webgl: "error",
-            message,
-          };
-          if (glRef.current) {
-            glRef.current.style.opacity = "0";
-            const pane = glRef.current.closest<HTMLElement>(
-              '[data-sculpture-pane="webgl"]',
-            );
-            if (pane) pane.dataset.paneStatus = "fallback";
-          }
-          emitStatus();
-        },
-      });
-    }
-
-    const canvasReady = Boolean(canvasSculpture.current);
-    const webglReady = Boolean(webglSculpture.current);
-
-    statusRef.current = {
-      ...statusRef.current,
-      mode,
-      renderer:
-        mode === "canvas" || (mode === "both" && canvasReady && !webglReady)
-          ? "canvas"
-          : webglReady
-            ? "webgl"
-            : "fallback",
-      webgl:
-        mode === "canvas" ? "unmounted" : webglReady ? "ready" : "fallback",
-      frames: 0,
-      time: timeRef.current,
-      drawCalls: (canvasReady ? 1 : 0) + (webglReady ? 1 : 0),
-    };
     root.dataset.renderer = statusRef.current.renderer;
     framesRef.current = 0;
 
-    // One static frame for reduced motion, a paused start or a first paint.
-    if (canvasRef.current) {
-      const pane = canvasRef.current.closest<HTMLElement>(
-        '[data-sculpture-pane="canvas"]',
-      );
-      if (pane) pane.dataset.paneStatus = canvasReady ? "live" : "fallback";
-    }
-    if (glRef.current) {
-      const pane = glRef.current.closest<HTMLElement>(
-        '[data-sculpture-pane="webgl"]',
-      );
-      if (pane) pane.dataset.paneStatus = webglReady ? "live" : "fallback";
-    }
+    const pane = paneOf(glRef.current);
+    if (pane) pane.dataset.paneStatus = "pending";
 
-    const drawOnce = () => {
-      const at = timeRef.current;
-      if (canvasSculpture.current?.draw(at, 0, 0)) {
-        // first frame is enough to reveal the Canvas baseline
-      }
-      if (webglSculpture.current?.draw(at, 0, 0)) {
-        if (glRef.current) glRef.current.style.opacity = "1";
-      }
-    };
+    // One static frame for the first paint. If it fails, the fallback stays.
     drawOnce();
-    emitStatus();
 
     return () => {
-      canvasSculpture.current?.dispose();
       webglSculpture.current?.dispose();
-      canvasSculpture.current = null;
       webglSculpture.current = null;
       samplesRef.current = [];
       framesRef.current = 0;
       runningRef.current = false;
     };
-    // The renderer set is rebuilt only when the mode or fallback choice changes.
-    // Theme / strength / dpr are applied through the setters in the next effect.
+    // The renderer is rebuilt only when the fallback choice changes. Theme,
+    // strength and dpr are applied through the setters in the next effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, forceFallback]);
+  }, [forceFallback]);
 
-  // Live property updates without recreating contexts.
+  // Live property updates without recreating the context.
   useEffect(() => {
-    canvasSculpture.current?.setTheme(theme);
     webglSculpture.current?.setTheme(theme);
-    canvasSculpture.current?.setStrength(strength);
     webglSculpture.current?.setStrength(strength);
-    canvasSculpture.current?.setDprCap(dprCap);
     webglSculpture.current?.setDprCap(dprCap);
-    statusRef.current = { ...statusRef.current, mode };
     const root = rootRef.current;
     if (root) root.dataset.theme = theme;
 
     // A paused or reduced scene still has to reflect a theme or material change.
     if (paused || reducedMotion) {
-      canvasSculpture.current?.draw(timeRef.current, 0, 0);
-      if (webglSculpture.current?.draw(timeRef.current, 0, 0)) {
-        if (glRef.current) glRef.current.style.opacity = "1";
-      }
+      drawOnce();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme, strength, dprCap, paused, reducedMotion]);
@@ -419,46 +385,33 @@ export function StudioSculpture({
     const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
     if (!fine.matches) return;
 
-    const bindings: Array<{
-      element: HTMLElement;
-      key: "canvas" | "webgl";
-      move: (event: PointerEvent) => void;
-      leave: () => void;
-    }> = [];
+    const canvas = glRef.current;
+    if (!canvas) return;
 
-    const attach = (element: HTMLElement | null, key: "canvas" | "webgl") => {
-      if (!element) return;
-      const move = (event: PointerEvent) => {
-        if (event.pointerType === "touch") return;
-        const box = element.getBoundingClientRect();
-        if (box.width <= 0 || box.height <= 0) return;
-        const x = ((event.clientX - box.left - box.width / 2) / box.width) * 2;
-        const y = ((event.clientY - box.top - box.height / 2) / box.height) * 2;
-        targetRef.current[key] = {
-          x: Math.max(-1, Math.min(1, x)),
-          y: Math.max(-1, Math.min(1, y)),
-        };
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const box = canvas.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) return;
+      const x = ((event.clientX - box.left - box.width / 2) / box.width) * 2;
+      const y = ((event.clientY - box.top - box.height / 2) / box.height) * 2;
+      targetRef.current = {
+        x: Math.max(-1, Math.min(1, x)),
+        y: Math.max(-1, Math.min(1, y)),
       };
-      const leave = () => {
-        targetRef.current[key] = { ...ZERO_POINTER };
-      };
-      element.addEventListener("pointermove", move, { passive: true });
-      element.addEventListener("pointerleave", leave);
-      element.addEventListener("pointercancel", leave);
-      bindings.push({ element, key, move, leave });
+    };
+    const leave = () => {
+      targetRef.current = { ...ZERO_POINTER };
     };
 
-    attach(canvasRef.current, "canvas");
-    attach(glRef.current, "webgl");
-
+    canvas.addEventListener("pointermove", move, { passive: true });
+    canvas.addEventListener("pointerleave", leave);
+    canvas.addEventListener("pointercancel", leave);
     return () => {
-      bindings.forEach(({ element, move, leave }) => {
-        element.removeEventListener("pointermove", move);
-        element.removeEventListener("pointerleave", leave);
-        element.removeEventListener("pointercancel", leave);
-      });
+      canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerleave", leave);
+      canvas.removeEventListener("pointercancel", leave);
     };
-  }, [interactive, mode]);
+  }, [interactive]);
 
   // Offscreen and document-hidden suspension.
   useEffect(() => {
@@ -492,7 +445,7 @@ export function StudioSculpture({
     };
   }, []);
 
-  // One owned ticker for every active renderer.
+  // One owned ticker for the single production renderer.
   useEffect(() => {
     const tick = () => {
       const now = performance.now();
@@ -523,44 +476,38 @@ export function StudioSculpture({
       const alpha = 1 - Math.exp(-dt / POINTER_TAU);
       const smooth = smoothRef.current;
       const target = targetRef.current;
-      smooth.canvas.x += (target.canvas.x - smooth.canvas.x) * alpha;
-      smooth.canvas.y += (target.canvas.y - smooth.canvas.y) * alpha;
-      smooth.webgl.x += (target.webgl.x - smooth.webgl.x) * alpha;
-      smooth.webgl.y += (target.webgl.y - smooth.webgl.y) * alpha;
+      smooth.x += (target.x - smooth.x) * alpha;
+      smooth.y += (target.y - smooth.y) * alpha;
 
       const cpuStart = performance.now();
-      let drawCalls = 0;
-      if (canvasSculpture.current) {
-        if (
-          canvasSculpture.current.draw(
-            timeRef.current,
-            smooth.canvas.x,
-            smooth.canvas.y,
-          )
-        ) {
-          drawCalls += 1;
-        }
-      }
-      if (webglSculpture.current) {
-        if (
-          webglSculpture.current.draw(
-            timeRef.current,
-            smooth.webgl.x,
-            smooth.webgl.y,
-          )
-        ) {
-          drawCalls += 1;
-          if (glRef.current) glRef.current.style.opacity = "1";
-        }
-      }
+      const drawn =
+        webglSculpture.current?.draw(
+          timeRef.current,
+          smooth.x,
+          smooth.y,
+        ) ?? false;
       const cpu = performance.now() - cpuStart;
-      framesRef.current += 1;
 
-      samplesRef.current.push({
-        interval,
-        cpu,
-        drawCalls,
-      });
+      if (drawn) {
+        framesRef.current += 1;
+        const canvas = glRef.current;
+        if (canvas) {
+          canvas.style.opacity = "1";
+          const pane = paneOf(canvas);
+          if (pane && pane.dataset.paneStatus !== "live") {
+            pane.dataset.paneStatus = "live";
+          }
+        }
+        if (statusRef.current.renderer !== "webgl") {
+          statusRef.current = {
+            ...statusRef.current,
+            renderer: "webgl",
+            webgl: "ready",
+          };
+        }
+      }
+
+      samplesRef.current.push({ interval, cpu });
       if (samplesRef.current.length > MAX_SAMPLES) {
         samplesRef.current.shift();
       }
@@ -587,14 +534,8 @@ export function StudioSculpture({
       restoreContext: () => webglSculpture.current?.restoreContext() ?? false,
       reset: () => {
         timeRef.current = 0;
-        smoothRef.current = {
-          canvas: { ...ZERO_POINTER },
-          webgl: { ...ZERO_POINTER },
-        };
-        targetRef.current = {
-          canvas: { ...ZERO_POINTER },
-          webgl: { ...ZERO_POINTER },
-        };
+        smoothRef.current = { ...ZERO_POINTER };
+        targetRef.current = { ...ZERO_POINTER };
         samplesRef.current = [];
         framesRef.current = 0;
         resetClock();
@@ -607,32 +548,18 @@ export function StudioSculpture({
     <div
       ref={rootRef}
       data-studio-sculpture
-      data-mode={mode}
       data-theme={theme}
-      data-renderer={forceFallback ? "fallback" : mode}
+      data-renderer={forceFallback ? "fallback" : "fallback"}
       data-running="false"
       className={className}
     >
-      {mode !== "webgl" ? (
-        <div
-          data-sculpture-pane="canvas"
-          data-pane-status="pending"
-          data-label="Canvas reference"
-        >
-          <canvas ref={canvasRef} aria-hidden />
-        </div>
-      ) : null}
-
-      {mode !== "canvas" ? (
-        <div
-          data-sculpture-pane="webgl"
-          data-pane-status="pending"
-          data-label="WebGL candidate"
-        >
-          {fallback}
-          <canvas ref={glRef} aria-hidden />
-        </div>
-      ) : null}
+      <div
+        data-sculpture-pane="webgl"
+        data-pane-status="pending"
+      >
+        {fallback}
+        <canvas ref={glRef} aria-hidden />
+      </div>
     </div>
   );
 }

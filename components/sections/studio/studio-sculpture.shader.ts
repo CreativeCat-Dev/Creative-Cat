@@ -224,8 +224,12 @@ const FRAGMENT_SHADER = `
       shellCol = mix(shellCol, WHITE, 0.06 + 0.14 * n);
 
       vec4 cg = contourGradient(eg);
-      col = mix(col, shellCol, band * (i == 0 ? 0.46 : 0.30));
-      col = mix(col, cg.rgb, band * cg.a * (i == 0 ? 0.46 : 0.30));
+      // Light mode needs a small amount of extra internal colour so the body
+      // does not wash out against the pale studio surface. Dark mode keeps the
+      // accepted material untouched.
+      float shellWeight = (i == 0 ? 0.46 : 0.30) * mix(1.08, 1.0, uTheme);
+      col = mix(col, shellCol, band * shellWeight);
+      col = mix(col, cg.rgb, band * cg.a * shellWeight);
     }
 
     // The nine-contour rhythm of the prototype. The prototype rotates and
@@ -247,13 +251,13 @@ const FRAGMENT_SHADER = `
     float contour = smoothstep(0.45, 0.0, bandF) * contourMask;
     float variation = 0.65 + 0.35 * fbm(q * 0.006 + uTime * 0.02);
     vec4 cg2 = contourGradient(clamp(q.x / (2.0 * r) + 0.5, 0.0, 1.0));
-    col = mix(col, cg2.rgb, contour * cg2.a * 0.75 * variation);
+    col = mix(col, cg2.rgb, contour * cg2.a * mix(0.86, 0.75, uTheme) * variation);
 
     // A dark companion edge on each contour. This is the navy stop of the
     // prototype's stroke gradient, kept separate so the band does not flatten
     // into a single pale line.
     float darkContour = smoothstep(0.16, 0.0, abs(bandF - 0.27)) * contourMask;
-    col = mix(col, mix(MIDNIGHT, WINE, 0.35), darkContour * 0.15);
+    col = mix(col, mix(MIDNIGHT, WINE, 0.35), darkContour * mix(0.19, 0.15, uTheme));
 
     // A shallow lower-edge shade seats the body. The Canvas gradient is flat;
     // this is the minimum depth cue needed for the pseudo-3D material.
@@ -263,7 +267,7 @@ const FRAGMENT_SHADER = `
     // Inner rim separation: a thin violet-wine line just inside the white edge,
     // so the silhouette stays visible against the light background.
     float rim = smoothstep(3.2, 0.0, abs(sdf + 2.0));
-    col = mix(col, mix(MIDNIGHT, WINE, 0.35), rim * 0.20);
+    col = mix(col, mix(MIDNIGHT, WINE, 0.35), rim * mix(0.24, 0.20, uTheme));
 
     // Soft upper-left gloss, at the prototype's exact position. Kept restrained:
     // the WebGL upgrade is depth, not a larger white highlight.
@@ -296,10 +300,10 @@ const FRAGMENT_SHADER = `
 
     // Outer edge.
     float edge = smoothstep(2.2, 0.0, abs(sdf));
-    col = mix(col, mix(WHITE, vec3(1.0, 0.82, 0.90), uTheme), edge * 0.72);
+    col = mix(col, mix(WHITE, vec3(1.0, 0.82, 0.90), uTheme), edge * mix(0.76, 0.72, uTheme));
 
     float luma = dot(col, vec3(0.299, 0.587, 0.114));
-    col = mix(vec3(luma), col, 1.12);
+    col = mix(vec3(luma), col, mix(1.15, 1.12, uTheme));
 
     col = clamp(col, 0.0, 1.0);
 

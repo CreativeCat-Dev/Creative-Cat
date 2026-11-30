@@ -22,6 +22,12 @@ import {
   subscribeProjectMotion,
   toggleProjectMotion,
 } from "@/lib/project-motion";
+import {
+  getSculptureMotionAvailable,
+  getSculptureMotionPaused,
+  subscribeSculptureMotion,
+  toggleSculptureMotion,
+} from "@/lib/sculpture-motion";
 
 type MenuOverlayProps = {
   open: boolean;
@@ -72,6 +78,16 @@ export function MenuOverlay({ open, onClose, onNavigate, onClosed }: MenuOverlay
   const projectAvailable = useSyncExternalStore(
     subscribeProjectMotion,
     getProjectMotionAvailable,
+    () => false,
+  );
+  const sculpturePaused = useSyncExternalStore(
+    subscribeSculptureMotion,
+    getSculptureMotionPaused,
+    () => false,
+  );
+  const sculptureAvailable = useSyncExternalStore(
+    subscribeSculptureMotion,
+    getSculptureMotionAvailable,
     () => false,
   );
   /**
@@ -502,6 +518,27 @@ export function MenuOverlay({ open, onClose, onNavigate, onClosed }: MenuOverlay
                 <span aria-hidden>Showreel motion</span>
                 <span aria-hidden className="text-muted-foreground/60">
                   {projectPaused ? "Paused" : "On"}
+                </span>
+              </button>
+            ) : null}
+            {sculptureAvailable ? (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!sculpturePaused}
+                aria-label="Sculpture motion"
+                onClick={toggleSculptureMotion}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-1 text-muted-foreground transition-colors hover:text-primary motion-reduce:hidden ${microLabel} ${focusRing}`}
+              >
+                <span
+                  aria-hidden
+                  className={`size-1.5 rounded-full ${
+                    sculpturePaused ? "bg-muted-foreground/40" : "bg-primary"
+                  }`}
+                />
+                <span aria-hidden>Sculpture motion</span>
+                <span aria-hidden className="text-muted-foreground/60">
+                  {sculpturePaused ? "Paused" : "On"}
                 </span>
               </button>
             ) : null}

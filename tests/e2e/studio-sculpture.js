@@ -1,11 +1,17 @@
 ﻿/*
- * DEL-STUDIO-A â€” isolated liquid sculpture verification.
+ * DEL-STUDIO-B — We Are Creative Cat homepage verification.
  *
- * Read-only checks against the development laboratory. Covers the Canvas
- * baseline, the WebGL candidate, the shared ticker, pause/resume, pointer
- * attraction/recovery, theme switching, reduced motion, offscreen and hidden-tab
- * suspension, context loss/restoration, the static fallback, mobile layout and
- * the production 404.
+ * Read-only checks against the running site. Covers the section placement, the
+ * sticky stage, the central card stack, the intermediate spread, the final
+ * evenly spaced cards, reverse scrolling, natural release, independent
+ * sculpture motion, pointer attraction, live theme switching, the menu pause
+ * preference, context loss/restoration (development only), the static fallback,
+ * no-WebGL, reduced motion, no JavaScript, enlarged text, tablet/mobile, and the
+ * retired laboratory routes.
+ *
+ * Works against a development server and a fresh production build. Development
+ * exposes `window.__studio`; production does not, so the suite uses public DOM
+ * geometry and the `data-studio-*` contract instead.
  *
  * Usage:
  *   HERO_BASE_URL=http://localhost:3000/ node tests/e2e/studio-sculpture.js
@@ -17,8 +23,7 @@ const { chromium, launchOptions } = require("../lib/playwright");
 const { out } = require("../lib/paths");
 
 const BASE = process.env.HERO_BASE_URL || "http://localhost:3000/";
-const OUT = out("studio-a");
-const LAB = new URL("/dev/studio", BASE).href;
+const OUT = out("studio-b");
 
 const failures = [];
 const results = {};
@@ -30,480 +35,711 @@ function check(condition, message) {
   }
 }
 
+function near(actual, expected, tolerance) {
+  return Math.abs(actual - expected) <= tolerance;
+}
+
 async function open(browser, options = {}) {
   const context = await browser.newContext({
-    viewport: options.viewport || { width: 1440, height: 1000 },
-    deviceScaleFactor: 2,
+    viewport: options.viewport || { width: 1440, height: 900 },
+    deviceScaleFactor: options.dpr ?? 2,
     reducedMotion: options.reduced ? "reduce" : "no-preference",
+    javaScriptEnabled: options.javaScriptEnabled ?? true,
     colorScheme: "light",
   });
+
+  if (options.fontSize) {
+    await context.addInitScript((size) => {
+      const apply = () => {
+        if (!document.documentElement) {
+          window.setTimeout(apply, 0);
+          return;
+        }
+        const style = document.createElement("style");
+        style.textContent = `html { font-size: ${size}px !important; }`;
+        document.documentElement.appendChild(style);
+      };
+      apply();
+    }, options.fontSize);
+  }
+
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  const response = await page.goto(options.url || LAB, {
-    waitUntil: "networkidle",
-  });
-  if (response?.status() !== 404) {
-    await page.evaluate(() => document.fonts.ready);
-    await page.waitForTimeout(options.settle ?? 1200);
+
+  const url = options.hash ? BASE.replace(/#.*$/, "") + options.hash : BASE;
+  const response = await page.goto(url, { waitUntil: "networkidle" });
+  if (options.javaScriptEnabled !== false) {
+    await page.evaluate(() => document.fonts.ready).catch(() => {});
   }
+  await page.waitForTimeout(options.settle ?? 1400);
   return { context, page, errors, status: response?.status() ?? 0 };
 }
 
 const READ = () => {
-  const root = document.querySelector("[data-studio-sculpture]");
-  let report = null;
-  try {
-    report = JSON.parse(
-      document.querySelector("[data-studio-metrics]")?.textContent || "null",
-    );
-  } catch {
-    report = null;
-  }
+  const root = document.querySelector("[data-studio]");
+  const stage = document.querySelector("[data-studio-stage]");
+  const sculpture = document.querySelector("[data-studio-sculpture]");
+  const pane = document.querySelector('[data-sculpture-pane="webgl"]');
+  const canvas = pane?.querySelector("canvas");
+  const cards = [...document.querySelectorAll("[data-studio-card]")];
+  const rect = (element) => {
+    if (!element) return null;
+    const box = element.getBoundingClientRect();
+    return {
+      top: +box.top.toFixed(1),
+      left: +box.left.toFixed(1),
+      right: +box.right.toFixed(1),
+      bottom: +box.bottom.toFixed(1),
+      width: +box.width.toFixed(1),
+      height: +box.height.toFixed(1),
+    };
+  };
   return {
-    rect: root
-      ? (() => {
-          const box = root.getBoundingClientRect();
-          return {
-            width: +box.width.toFixed(1),
-            height: +box.height.toFixed(1),
-            left: +box.left.toFixed(1),
-            right: +box.right.toFixed(1),
-          };
-        })()
+    stage: rect(stage),
+    section: rect(root),
+    sculpture: rect(sculpture),
+    pane: rect(pane),
+    cardRects: cards.map(rect),
+    motion: root?.dataset.studioMotion ?? null,
+    progress: Number(root?.dataset.studioProgress ?? 0),
+    theme: sculpture?.dataset.theme ?? null,
+    renderer: sculpture?.dataset.renderer ?? null,
+    running: sculpture?.dataset.running ?? null,
+    visible: sculpture?.dataset.visible ?? null,
+    frames: Number(sculpture?.dataset.frames ?? 0),
+    time: Number(sculpture?.dataset.time ?? 0),
+    pointer: sculpture?.dataset.pointer ?? null,
+    paneStatus: pane?.dataset.paneStatus ?? null,
+    canvas: canvas
+      ? {
+          width: canvas.width,
+          height: canvas.height,
+          clientWidth: canvas.clientWidth,
+          clientHeight: canvas.clientHeight,
+          opacity: getComputedStyle(canvas).opacity,
+        }
       : null,
-    mode: root?.getAttribute("data-mode") ?? null,
-    theme: root?.getAttribute("data-theme") ?? null,
-    renderer: root?.getAttribute("data-renderer") ?? null,
-    running: root?.getAttribute("data-running") ?? null,
-    visible: root?.getAttribute("data-visible") ?? null,
-    frames: Number(root?.getAttribute("data-frames") ?? 0),
-    time: Number(root?.getAttribute("data-time") ?? 0),
-    pointer: root?.getAttribute("data-pointer") ?? null,
-    panes: [...document.querySelectorAll("[data-sculpture-pane]")].map((pane) => {
-      const canvas = pane.querySelector("canvas");
-      return {
-        kind: pane.getAttribute("data-sculpture-pane"),
-        status: pane.getAttribute("data-pane-status"),
-        canvas: canvas
-          ? {
-              width: canvas.width,
-              height: canvas.height,
-              clientWidth: canvas.clientWidth,
-              clientHeight: canvas.clientHeight,
-              opacity: getComputedStyle(canvas).opacity,
-            }
-          : null,
-        fallback: Boolean(pane.querySelector("[data-studio-fallback]")),
-        fallbackImage:
-          pane.querySelector('[data-studio-fallback-image="light"]') &&
-          getComputedStyle(
-            pane.querySelector('[data-studio-fallback-image="light"]'),
-          ).display !== "none",
-      };
-    }),
-    metrics: report?.metrics ?? null,
-    status: report?.status ?? null,
+    fallbackDisplay: (() => {
+      const image = pane?.querySelector('[data-studio-fallback-image="light"]');
+      return image ? getComputedStyle(image).display : null;
+    })(),
+    fallbackBackground: (() => {
+      const image = pane?.querySelector('[data-studio-fallback-image="light"]');
+      return image ? getComputedStyle(image).backgroundImage : null;
+    })(),
+    heading: document.querySelector("[data-studio-type]")?.textContent ?? "",
+    h2: document.querySelectorAll("[data-studio] h2").length,
+    h3: document.querySelectorAll("[data-studio] h3").length,
+    cardCount: cards.length,
+    sectionBackground: root ? getComputedStyle(root).backgroundColor : null,
+    cardBackground: cards[0] ? getComputedStyle(cards[0]).backgroundColor : null,
+    headingColor: (() => {
+      const heading = document.querySelector("[data-studio-type]");
+      return heading ? getComputedStyle(heading).color : null;
+    })(),
     overflowX:
       document.documentElement.scrollWidth >
       document.documentElement.clientWidth + 1,
-    errors: [],
+    scrollY: window.scrollY,
+    dev: Boolean(window.__studio),
   };
 };
-
-async function clickText(page, text) {
-  await page
-    .locator("button")
-    .filter({ hasText: new RegExp(`^${text}$`) })
-    .first()
-    .click();
-  await page.waitForTimeout(700);
-}
-
-async function chooseRenderer(page, label) {
-  await page
-    .getByRole("button", { name: label, exact: true })
-    .first()
-    .click();
-  await page.waitForTimeout(900);
-}
 
 async function read(page) {
   return page.evaluate(READ);
 }
 
-async function runLab(browser) {
-  const tag = "lab";
-  const { context, page, errors, status } = await open(browser);
-  results.labStatus = status;
-  if (status === 404) {
-    check(true, `${tag}: production laboratory 404`);
-    results.production404 = true;
-    await context.close();
-    return;
-  }
+/** Public geometry; works without development hooks. */
+async function scrollToProgress(page, progress, settle = 700) {
+  await page.evaluate((value) => {
+    const root = document.querySelector("[data-studio]");
+    if (!root) return;
+    const start = root.getBoundingClientRect().top + window.scrollY;
+    const travel = Math.max(0, root.offsetHeight - window.innerHeight);
+    const top = start + Math.max(0, Math.min(1, value)) * travel;
+    const lenis = window.__heroLenis?.instance?.();
+    if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+    else window.scrollTo({ top, behavior: "instant" });
+  }, progress);
+  await page.waitForTimeout(settle);
+}
 
-  check(status === 200, `${tag}: /dev/studio returned ${status}`);
+async function scrollTop(page) {
+  await page.evaluate(() => {
+    const lenis = window.__heroLenis?.instance?.();
+    if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  });
+  await page.waitForTimeout(600);
+}
 
-  // Default WebGL candidate.
-  const webgl = await read(page);
-  check(webgl.mode === "webgl", `${tag}: default mode ${webgl.mode}`);
-  check(webgl.renderer === "webgl", `${tag}: default renderer ${webgl.renderer}`);
-  check(webgl.running === "true", `${tag}: default not running`);
-  check(webgl.panes.length === 1, `${tag}: default pane count ${webgl.panes.length}`);
-  check(
-    webgl.panes[0]?.status === "live",
-    `${tag}: default pane ${webgl.panes[0]?.status}`,
-  );
-  check(
-    webgl.panes[0]?.canvas?.opacity === "1",
-    `${tag}: canvas not revealed`,
-  );
-  check(
-    (webgl.panes[0]?.canvas?.width ?? 0) > 0 &&
-      (webgl.panes[0]?.canvas?.height ?? 0) > 0,
-    `${tag}: canvas backing store ${JSON.stringify(webgl.panes[0]?.canvas)}`,
-  );
-  check(
-    (webgl.panes[0]?.canvas?.width ?? 0) <= 620 * 1.5 + 2,
-    `${tag}: desktop DPR exceeds 1.5 (${webgl.panes[0]?.canvas?.width})`,
-  );
-  check(webgl.status?.drawCalls === 1, `${tag}: draw calls ${webgl.status?.drawCalls}`);
-  check(
-    (webgl.metrics?.medianMs ?? 99) >= 5,
-    `${tag}: median interval ${webgl.metrics?.medianMs}`,
-  );
-  check(
-    (webgl.metrics?.medianMs ?? 99) <= 30,
-    `${tag}: median interval above 30ms (${webgl.metrics?.medianMs})`,
-  );
-  check(
-    (webgl.metrics?.cpuMs ?? 99) < 10,
-    `${tag}: CPU submission ${webgl.metrics?.cpuMs}ms`,
-  );
-  check(webgl.metrics?.gpuTiming === "unsupported", `${tag}: GPU timing not honest`);
+async function openMenu(page) {
+  await page.evaluate(() => {
+    document.querySelector("[data-menu-trigger]")?.click();
+  });
+  await page.waitForTimeout(500);
+}
 
-  // Frames advance.
+async function closeMenu(page) {
+  await page.getByRole("button", { name: "Close", exact: true }).click();
   await page.waitForTimeout(700);
-  const advanced = await read(page);
-  check(advanced.frames > webgl.frames, `${tag}: frames did not advance`);
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "webgl-light.png") });
+}
 
-  // Pause / resume.
-  await clickText(page, "Pause animation");
-  const paused = await read(page);
-  check(paused.running === "false", `${tag}: pause did not stop the ticker state`);
-  const pausedFrames = paused.frames;
+async function toggleSculptureMotion(page) {
+  await openMenu(page);
+  const control = page.getByRole("switch", { name: "Sculpture motion" });
+  await control.click();
+  await page.waitForTimeout(500);
+  await closeMenu(page);
+}
+
+async function sampleRaf(page) {
+  return page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const times = [];
+        let last = performance.now();
+        const tick = (now) => {
+          times.push(now - last);
+          last = now;
+          if (times.length >= 120) {
+            const sorted = [...times].sort((a, b) => a - b);
+            resolve({
+              samples: times.length,
+              medianMs: +sorted[Math.floor(sorted.length * 0.5)].toFixed(2),
+              p95Ms: +sorted[Math.floor(sorted.length * 0.95)].toFixed(2),
+              dropped: times.filter((time) => time > 20).length,
+              delayed: times.filter((time) => time > 33.4).length,
+              fps: +(
+                1000 /
+                (times.reduce((total, time) => total + time, 0) / times.length)
+              ).toFixed(1),
+            });
+          } else {
+            requestAnimationFrame(tick);
+          }
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+}
+
+async function hideHeaderForEvidence(page) {
+  await page.addStyleTag({
+    content: "header { display: none !important; }",
+  });
+}
+
+async function checkHeaderClearance(page, tag) {
+  const state = await page.evaluate(() => {
+    const header = document.querySelector("header");
+    const heading =
+      document.querySelector('[data-studio-word="we"]') ||
+      document.querySelector("[data-studio-type]");
+    if (!header || !heading) return null;
+    const headerBox = header.getBoundingClientRect();
+    const headingBox = heading.getBoundingClientRect();
+    return {
+      headerBottom: +headerBox.bottom.toFixed(1),
+      headingTop: +headingBox.top.toFixed(1),
+    };
+  });
+  check(
+    Boolean(state) && (state?.headingTop ?? 0) >= (state?.headerBottom ?? 0) - 1,
+    `${tag}: heading does not clear the navbar ${JSON.stringify(state)}`,
+  );
+}
+
+async function runDesktop(browser) {
+  const tag = "desktop";
+  const { context, page, errors } = await open(browser, {
+    hash: "#studio",
+    settle: 1600,
+  });
+
+  const initial = await read(page);
+  await checkHeaderClearance(page, tag);
+  check(initial.motion === "on", `${tag}: enhanced motion ${initial.motion}`);
+  check(initial.h2 === 1, `${tag}: h2 count ${initial.h2}`);
+  check(initial.h3 === 5, `${tag}: h3 count ${initial.h3}`);
+  check(initial.cardCount === 5, `${tag}: card count ${initial.cardCount}`);
+  check(
+    initial.heading.replace(/\s+/g, " ").trim() === "We are Creative Cat",
+    `${tag}: heading "${initial.heading.replace(/\s+/g, " ").trim()}"`,
+  );
+  check(
+    initial.sectionBackground === "rgb(233, 231, 239)",
+    `${tag}: light section ${initial.sectionBackground}`,
+  );
+  check(initial.renderer === "webgl", `${tag}: renderer ${initial.renderer}`);
+  check(initial.paneStatus === "live", `${tag}: pane ${initial.paneStatus}`);
+  check(initial.running === "true", `${tag}: running ${initial.running}`);
+  check(
+    near((initial.section?.height ?? 0) / 900, 1.7, 0.02),
+    `${tag}: section height ${initial.section?.height}`,
+  );
+  check(
+    near(initial.stage?.top ?? -99, 0, 2),
+    `${tag}: stage top ${initial.stage?.top}`,
+  );
+  check(
+    (initial.canvas?.width ?? 0) <= 620 * 1.5 + 2 &&
+      (initial.canvas?.width ?? 0) > 0,
+    `${tag}: canvas backing ${initial.canvas?.width}`,
+  );
+
+  // Opening cluster: all five cards visible, centred and overlapping.
+  const initialCentres = initial.cardRects.map(
+    (box) => (box.left + box.right) / 2,
+  );
+  const stageCentre = ((initial.stage?.left ?? 0) + (initial.stage?.right ?? 0)) / 2;
+  check(
+    initialCentres.every((centre) => Math.abs(centre - stageCentre) < 60),
+    `${tag}: opening centres ${initialCentres.join(",")}`,
+  );
+  const initialSpread =
+    Math.max(...initialCentres) - Math.min(...initialCentres);
+  check(initialSpread < 120, `${tag}: opening spread ${initialSpread}`);
+  check(
+    initial.cardRects.every((box) => box.width > 0 && box.height > 0),
+    `${tag}: opening card boxes`,
+  );
+  await page.screenshot({ path: path.join(OUT, "light-initial.png") });
+
+  // Independent sculpture motion while the scroll position is fixed.
+  const beforeFrames = initial.frames;
   await page.waitForTimeout(900);
-  const stillPaused = await read(page);
+  const stillScrolling = await read(page);
   check(
-    stillPaused.frames === pausedFrames,
-    `${tag}: frames advanced while paused (${pausedFrames} -> ${stillPaused.frames})`,
+    stillScrolling.frames > beforeFrames,
+    `${tag}: sculpture did not advance while scroll was fixed`,
   );
-  await clickText(page, "Resume animation");
-  await page.waitForTimeout(700);
-  const resumed = await read(page);
-  check(resumed.frames > stillPaused.frames, `${tag}: resume did not advance`);
+  check(
+    stillScrolling.progress === initial.progress,
+    `${tag}: progress moved while asserting sculpture motion`,
+  );
 
-  // Pointer attraction and time-based recovery.
+  // Pointer attraction: test above the cards, where the canvas is exposed.
   const fine = await page.evaluate(
     () => window.matchMedia("(hover: hover) and (pointer: fine)").matches,
   );
   if (fine) {
-    const box = await page.locator("[data-studio-sculpture]").boundingBox();
-    if (box) {
-      await page.mouse.move(box.x + box.width * 0.78, box.y + box.height * 0.3);
-      await page.waitForTimeout(600);
-      const right = await read(page);
-      const [rx] = (right.pointer || "0,0").split(",").map(Number);
-      check(rx > 0.1, `${tag}: pointer did not attract right (${right.pointer})`);
-      await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.7);
-      await page.waitForTimeout(600);
-      const left = await read(page);
-      const [lx] = (left.pointer || "0,0").split(",").map(Number);
-      check(lx < -0.1, `${tag}: pointer did not attract left (${left.pointer})`);
-      await page.mouse.move(2, 2);
-      await page.waitForTimeout(1300);
-      const recovered = await read(page);
-      const [cx, cy] = (recovered.pointer || "0,0").split(",").map(Number);
-      check(
-        Math.abs(cx) < 0.06 && Math.abs(cy) < 0.06,
-        `${tag}: pointer did not recover (${recovered.pointer})`,
-      );
-    }
+    const pane = initial.pane;
+    const canvasY = (pane?.top ?? 0) + 60;
+    await page.mouse.move(720, canvasY);
+    await page.waitForTimeout(650);
+    const topPointer = await read(page);
+    const [, py] = (topPointer.pointer || "0,0").split(",").map(Number);
+    check(py < -0.2, `${tag}: pointer did not attract upward (${topPointer.pointer})`);
+    await page.mouse.move(950, canvasY);
+    await page.waitForTimeout(650);
+    const rightPointer = await read(page);
+    const [rx] = (rightPointer.pointer || "0,0").split(",").map(Number);
+    check(rx > 0.15, `${tag}: pointer did not attract right (${rightPointer.pointer})`);
+    await page.mouse.move(4, 4);
+    await page.waitForTimeout(1200);
+    const recovered = await read(page);
+    const [cx, cy] = (recovered.pointer || "0,0").split(",").map(Number);
+    check(
+      Math.abs(cx) < 0.08 && Math.abs(cy) < 0.08,
+      `${tag}: pointer did not recover (${recovered.pointer})`,
+    );
   }
 
-  // Dark theme.
-  await clickText(page, "dark");
-  const dark = await read(page);
-  check(dark.theme === "dark", `${tag}: dark theme ${dark.theme}`);
-  const paneBackground = await page.evaluate(
-    () =>
-      getComputedStyle(
-        document.querySelector('[data-sculpture-pane="webgl"]'),
-      ).backgroundColor,
+  // Central stack.
+  await scrollToProgress(page, 0.27);
+  const stacked = await read(page);
+  const stackedCentres = stacked.cardRects.map(
+    (box) => (box.left + box.right) / 2,
   );
+  const stackedSpread = Math.max(...stackedCentres) - Math.min(...stackedCentres);
+  check(stacked.progress >= 0.2 && stacked.progress <= 0.35, `${tag}: stack progress ${stacked.progress}`);
+  check(stackedSpread < 90, `${tag}: stack spread ${stackedSpread}`);
   check(
-    paneBackground === "rgb(21, 14, 52)",
-    `${tag}: dark pane surface ${paneBackground}`,
+    stacked.cardRects.every((box) => box.width > 0 && box.height > 0),
+    `${tag}: stack card boxes`,
   );
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "webgl-dark.png") });
-  await clickText(page, "light");
+  await page.screenshot({ path: path.join(OUT, "light-stacked.png") });
 
-  // Canvas baseline.
-  await chooseRenderer(page, "Canvas");
-  const canvas = await read(page);
-  check(canvas.mode === "canvas", `${tag}: canvas mode ${canvas.mode}`);
-  check(canvas.renderer === "canvas", `${tag}: canvas renderer ${canvas.renderer}`);
-  check(canvas.panes.length === 1, `${tag}: canvas pane count ${canvas.panes.length}`);
-  check(
-    canvas.panes[0]?.kind === "canvas",
-    `${tag}: canvas pane ${canvas.panes[0]?.kind}`,
-  );
-  check(
-    (canvas.metrics?.cpuMs ?? 0) > (webgl.metrics?.cpuMs ?? 0),
-    `${tag}: canvas CPU was not higher (${canvas.metrics?.cpuMs} vs ${webgl.metrics?.cpuMs})`,
-  );
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "canvas-light.png") });
-  await clickText(page, "dark");
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "canvas-dark.png") });
-  await clickText(page, "light");
+  // Intermediate spread.
+  await scrollToProgress(page, 0.55);
+  const mid = await read(page);
+  const midCentres = mid.cardRects.map((box) => (box.left + box.right) / 2);
+  const midSpread = Math.max(...midCentres) - Math.min(...midCentres);
+  check(mid.progress >= 0.45 && mid.progress <= 0.65, `${tag}: mid progress ${mid.progress}`);
+  check(midSpread > stackedSpread + 60, `${tag}: mid spread ${midSpread}`);
+  check(midSpread < (mid.stage?.width ?? 0) * 0.85, `${tag}: mid overtravelled ${midSpread}`);
+  await page.screenshot({ path: path.join(OUT, "light-intermediate.png") });
 
-  // Compare.
-  await chooseRenderer(page, "Compare");
-  const compare = await read(page);
-  check(compare.mode === "both", `${tag}: compare mode ${compare.mode}`);
-  check(compare.panes.length === 2, `${tag}: compare pane count ${compare.panes.length}`);
-  check(
-    compare.panes.map((pane) => pane.kind).join(",") === "canvas,webgl",
-    `${tag}: compare panes ${compare.panes.map((pane) => pane.kind).join(",")}`,
+  // Final evenly spaced composition.
+  await scrollToProgress(page, 1);
+  const final = await read(page);
+  const finalCentres = final.cardRects.map(
+    (box) => (box.left + box.right) / 2,
   );
-  check(compare.status?.drawCalls === 2, `${tag}: compare draw calls ${compare.status?.drawCalls}`);
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "compare-light.png") });
-  await clickText(page, "dark");
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "compare-dark.png") });
-  await clickText(page, "light");
-
-  // Static fallback preview.
-  await chooseRenderer(page, "Fallback");
-  const fallback = await read(page);
-  check(fallback.renderer === "fallback", `${tag}: fallback renderer ${fallback.renderer}`);
-  check(
-    fallback.panes[0]?.status === "fallback",
-    `${tag}: fallback pane ${fallback.panes[0]?.status}`,
-  );
-  const fallbackVisible = await page.evaluate(() => {
-    const image = document.querySelector('[data-studio-fallback-image="light"]');
-    if (!image) return null;
-    const style = getComputedStyle(image);
-    return {
-      display: style.display,
-      background: style.backgroundImage,
-      box: image.getBoundingClientRect().width,
-    };
+  const gaps = final.cardRects.slice(1).map((box, index) => {
+    const previous = final.cardRects[index];
+    return box.left - previous.right;
   });
+  check(final.progress === 1, `${tag}: final progress ${final.progress}`);
   check(
-    fallbackVisible?.background.includes("sculpture-fallback-light.webp"),
-    `${tag}: fallback image ${fallbackVisible?.background}`,
+    gaps.every((gap) => gap >= 15 && gap <= 25),
+    `${tag}: final gaps ${gaps.map((gap) => gap.toFixed(1)).join(",")}`,
+  );
+  const ratio = final.cardRects[0].width / final.cardRects[0].height;
+  check(
+    ratio >= 0.79 && ratio <= 0.86,
+    `${tag}: card aspect ${ratio.toFixed(3)}`,
   );
   check(
-    (fallbackVisible?.box ?? 0) > 100,
-    `${tag}: fallback box ${fallbackVisible?.box}`,
+    finalCentres.every(
+      (centre, index) => index === 0 || centre > finalCentres[index - 1],
+    ),
+    `${tag}: final centres not ordered`,
   );
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "fallback-light.png") });
-  await clickText(page, "dark");
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "fallback-dark.png") });
-  await clickText(page, "light");
-  await chooseRenderer(page, "WebGL");
+  check(
+    (final.pane?.top ?? 0) < final.cardRects[0].top - 40,
+    `${tag}: sculpture not visible above cards`,
+  );
+  check(
+    (final.pane?.bottom ?? 0) > final.cardRects[0].bottom + 40,
+    `${tag}: sculpture not visible below cards`,
+  );
+  check(
+    near(final.stage?.top ?? -99, 0, 2),
+    `${tag}: stage released early (${final.stage?.top})`,
+  );
+  await page.screenshot({ path: path.join(OUT, "light-final.png") });
 
-  // Reduced motion.
-  await page.getByLabel("Reduced motion (single still)").check();
-  await page.waitForTimeout(500);
-  const reduced = await read(page);
-  check(reduced.running === "false", `${tag}: reduced motion still running`);
-  const reducedFrames = reduced.frames;
-  await page.waitForTimeout(900);
-  const reducedStill = await read(page);
-  check(
-    reducedStill.frames === reducedFrames,
-    `${tag}: reduced motion advanced (${reducedFrames} -> ${reducedStill.frames})`,
+  // Performance while the sculpture and the spread are active together.
+  await scrollToProgress(page, 0.5, 2200);
+  const raf = await sampleRaf(page);
+  const devMetrics = await page.evaluate(() =>
+    window.__studio?.metrics ? window.__studio.metrics() : null,
   );
+  const devStatus = await page.evaluate(() =>
+    window.__studio?.status ? window.__studio.status() : null,
+  );
+  check(raf.medianMs <= 20, `${tag}: integrated median ${raf.medianMs}ms`);
+  check(raf.p95Ms <= 34, `${tag}: integrated p95 ${raf.p95Ms}ms`);
+  results.performance = { raf, devMetrics, devStatus };
+
+  // Reverse scrolling returns to the central stack.
+  await scrollToProgress(page, 0);
+  const reversed = await read(page);
+  const reversedCentres = reversed.cardRects.map(
+    (box) => (box.left + box.right) / 2,
+  );
+  const reversedSpread =
+    Math.max(...reversedCentres) - Math.min(...reversedCentres);
+  check(reversed.progress === 0, `${tag}: reverse progress ${reversed.progress}`);
+  check(reversedSpread < 120, `${tag}: reverse spread ${reversedSpread}`);
+
+  // Natural sticky release after the reading state.
+  await scrollToProgress(page, 1);
+  await page.evaluate(() => {
+    const lenis = window.__heroLenis?.instance?.();
+    const top = window.scrollY + 180;
+    if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+    else window.scrollBy(0, 180);
+  });
+  await page.waitForTimeout(700);
+  const released = await read(page);
+  check(
+    (released.stage?.top ?? 0) < -60,
+    `${tag}: stage did not release (${released.stage?.top})`,
+  );
+
+  // Pause and resume through the menu preference.
+  await scrollToProgress(page, 1);
+  await toggleSculptureMotion(page);
+  await page.waitForTimeout(500);
+  const paused = await read(page);
+  check(paused.running === "false", `${tag}: pause did not stop the ticker`);
+  const pausedFrames = paused.frames;
+  await page.waitForTimeout(900);
+  const pausedStill = await read(page);
+  check(
+    pausedStill.frames === pausedFrames,
+    `${tag}: frames advanced while paused (${pausedFrames} -> ${pausedStill.frames})`,
+  );
+
+  // Theme switch while paused: the material must recolour without restarting.
+  await openMenu(page);
   await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "reduced.png") });
-  await page.getByLabel("Reduced motion (single still)").uncheck();
-  await page.waitForTimeout(600);
+    .locator("[data-menu-panel]")
+    .getByRole("button", { name: "Switch to dark theme" })
+    .click();
+  await page.waitForTimeout(900);
+  await closeMenu(page);
+  await scrollToProgress(page, 1);
+  const darkPaused = await read(page);
+  check(darkPaused.theme === "dark", `${tag}: paused theme ${darkPaused.theme}`);
+  check(
+    darkPaused.cardBackground === "rgb(30, 22, 66)",
+    `${tag}: dark card ${darkPaused.cardBackground}`,
+  );
+  check(
+    darkPaused.sectionBackground === "rgb(21, 14, 52)",
+    `${tag}: dark section ${darkPaused.sectionBackground}`,
+  );
+  check(
+    darkPaused.headingColor === "rgb(255, 255, 255)",
+    `${tag}: dark heading ${darkPaused.headingColor}`,
+  );
+  check(
+    darkPaused.frames === pausedStill.frames,
+    `${tag}: paused theme switch advanced frames`,
+  );
+  await page.screenshot({ path: path.join(OUT, "dark-final.png") });
+
+  await toggleSculptureMotion(page);
+  await page.waitForTimeout(700);
+  const resumed = await read(page);
+  check(resumed.running === "true", `${tag}: resume did not restart`);
+  check(resumed.frames > darkPaused.frames, `${tag}: resume did not advance`);
+
+  // Context loss and restoration (development hook only).
+  const hasDev = await page.evaluate(() => Boolean(window.__studio));
+  if (hasDev) {
+    await page.evaluate(() => window.__studio?.loseContext());
+    await page.waitForTimeout(800);
+    const lost = await read(page);
+    check(
+      lost.renderer === "fallback" || lost.paneStatus === "fallback",
+      `${tag}: context loss not reflected (${lost.renderer}/${lost.paneStatus})`,
+    );
+    check(
+      (lost.fallbackBackground || "").includes("sculpture-fallback"),
+      `${tag}: fallback image after loss`,
+    );
+    await page.evaluate(() => window.__studio?.restoreContext());
+    await page.waitForTimeout(1500);
+    const restored = await read(page);
+    check(
+      restored.renderer === "webgl" && restored.paneStatus === "live",
+      `${tag}: context not restored (${restored.renderer}/${restored.paneStatus})`,
+    );
+    const restoredFrames = restored.frames;
+    await page.waitForTimeout(700);
+    const restoredAdvanced = await read(page);
+    check(
+      restoredAdvanced.frames > restoredFrames,
+      `${tag}: restored renderer did not advance`,
+    );
+  } else {
+    results.contextLoss = "skipped: development hook unavailable";
+  }
 
   // Offscreen suspension.
-  await page.evaluate(() =>
-    window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
-  );
-  await page.waitForTimeout(700);
+  await scrollTop(page);
+  await page.waitForTimeout(900);
   const offscreen = await read(page);
-  check(offscreen.visible === "false", `${tag}: offscreen visibility ${offscreen.visible}`);
+  check(offscreen.visible === "false", `${tag}: offscreen visible ${offscreen.visible}`);
   check(offscreen.running === "false", `${tag}: offscreen still running`);
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-  await page.waitForTimeout(700);
-
-  // Hidden tab suspension.
-  await page.evaluate(() => {
-    Object.defineProperty(document, "hidden", {
-      configurable: true,
-      get: () => true,
-    });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await page.waitForTimeout(500);
-  const hidden = await read(page);
-  check(hidden.running === "false", `${tag}: hidden tab still running`);
-  await page.evaluate(() => {
-    delete document.hidden;
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await page.waitForTimeout(700);
-
-  // Context loss and restoration.
-  await page.getByRole("button", { name: "Lose context" }).click();
-  await page.waitForTimeout(700);
-  const lost = await read(page);
-  check(
-    lost.renderer === "fallback" || lost.status?.webgl === "lost",
-    `${tag}: context loss not reflected (${lost.renderer}/${lost.status?.webgl})`,
-  );
-  await page.getByRole("button", { name: "Restore context" }).click();
-  await page.waitForTimeout(1400);
-  const restored = await read(page);
-  check(
-    restored.renderer === "webgl",
-    `${tag}: context not restored (${restored.renderer}/${restored.status?.webgl})`,
-  );
-  const restoredFrames = restored.frames;
-  await page.waitForTimeout(700);
-  const restoredAdvanced = await read(page);
-  check(
-    restoredAdvanced.frames > restoredFrames,
-    `${tag}: restored renderer did not advance`,
-  );
-
-  // Unmount and remount: navigating away must remove the ticker, observers and
-  // listeners, and returning must build a fresh scene without console errors.
-  await page.goto(new URL("/", BASE).href, { waitUntil: "networkidle" });
-  await page.waitForTimeout(500);
-  await page.goto(LAB, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1100);
-  const remounted = await read(page);
-  check(remounted.renderer === "webgl", `${tag}: remount renderer ${remounted.renderer}`);
-  const remountedFrames = remounted.frames;
-  await page.waitForTimeout(700);
-  const remountedAdvanced = await read(page);
-  check(
-    remountedAdvanced.frames > remountedFrames,
-    `${tag}: remount did not animate`,
-  );
 
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
-  results.webgl = webgl.metrics;
-  results.canvas = canvas.metrics;
-  results.compare = compare.metrics;
-  results.fallback = fallbackVisible;
-  results.pointer = fine;
+  results.desktop = {
+    initialSpread,
+    stackedSpread,
+    midSpread,
+    gaps: gaps.map((gap) => +gap.toFixed(1)),
+    aspect: +ratio.toFixed(3),
+    sectionHeight: initial.section?.height,
+    stageHeight: initial.stage?.height,
+    canvas: initial.canvas,
+  };
 
-  await page.screenshot({ path: path.join(OUT, "lab-full.png"), fullPage: true });
   await context.close();
 }
 
-async function runReducedPreference(browser) {
-  const tag = "reduced-preference";
-  const { context, page, errors } = await open(browser, { reduced: true });
+async function runReduced(browser) {
+  const tag = "reduced";
+  const { context, page, errors } = await open(browser, {
+    reduced: true,
+    hash: "#studio",
+  });
   const state = await read(page);
-  check(state.running === "false", `${tag}: did not start static`);
+  await checkHeaderClearance(page, tag);
+  check(state.motion === "off", `${tag}: motion ${state.motion}`);
+  check(state.running === "false", `${tag}: running ${state.running}`);
+  check(state.cardCount === 5, `${tag}: cards ${state.cardCount}`);
   const frames = state.frames;
   await page.waitForTimeout(900);
   const still = await read(page);
-  check(still.frames === frames, `${tag}: advanced while reduced`);
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "reduced-preference.png") });
+  check(still.frames === frames, `${tag}: sculpture advanced while reduced`);
+  const centres = still.cardRects.map((box) => (box.left + box.right) / 2);
+  check(
+    new Set(still.cardRects.map((box) => Math.round(box.left))).size === 5,
+    `${tag}: cards not spread in natural flow`,
+  );
+  check(
+    centres.every((centre, index) => index === 0 || centre > centres[index - 1]),
+    `${tag}: reduced card order`,
+  );
+  check(still.h2 === 1 && still.h3 === 5, `${tag}: heading structure`);
+  await hideHeaderForEvidence(page);
+  await page.locator("[data-studio]").screenshot({
+    path: path.join(OUT, "reduced.png"),
+  });
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.reduced = { motion: state.motion, cardCount: state.cardCount };
   await context.close();
 }
 
-async function runMobile(browser) {
-  const tag = "mobile";
+async function runEnlarged(browser) {
+  const tag = "enlarged";
   const { context, page, errors } = await open(browser, {
-    viewport: { width: 390, height: 844 },
+    fontSize: 24,
+    hash: "#studio",
   });
   const state = await read(page);
+  await checkHeaderClearance(page, tag);
+  check(state.motion === "off", `${tag}: motion ${state.motion}`);
+  check(state.cardCount === 5, `${tag}: cards ${state.cardCount}`);
   check(state.overflowX === false, `${tag}: horizontal overflow`);
-  check(
-    (state.rect?.width ?? 999) <= 390,
-    `${tag}: stage width ${state.rect?.width}`,
-  );
-  check(state.renderer === "webgl", `${tag}: renderer ${state.renderer}`);
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "mobile-webgl.png") });
+  await page.screenshot({ path: path.join(OUT, "enlarged-text.png") });
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.enlarged = { motion: state.motion, overflowX: state.overflowX };
+  await context.close();
+}
+
+async function runNoJS(browser) {
+  const tag = "no-js";
+  const { context, page, errors } = await open(browser, {
+    javaScriptEnabled: false,
+    hash: "#studio",
+  });
+  const html = await page.content();
+  const articleCount = (html.match(/<article[^>]*data-studio-card/g) || []).length;
+  const h2Count = (html.match(/<h2/g) || []).length;
+  const h3Count = (html.match(/<h3/g) || []).length;
+  check(articleCount === 5, `${tag}: article count ${articleCount}`);
+  check(h2Count >= 1, `${tag}: h2 count ${h2Count}`);
+  check(h3Count >= 5, `${tag}: h3 count ${h3Count}`);
+  check(
+    ["Strategy", "Design", "Development", "Motion", "Growth"].every((title) =>
+      html.includes(title),
+    ),
+    `${tag}: card copy missing`,
+  );
+  check(
+    html.includes("data-studio-fallback-image"),
+    `${tag}: fallback markup missing`,
+  );
+  check(html.includes("data-studio-motion=\"off\""), `${tag}: server motion state missing`);
+  await page.locator("[data-studio]").scrollIntoViewIfNeeded().catch(() => {});
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: path.join(OUT, "no-js.png") });
+  check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.noJs = { articleCount, h2Count, h3Count };
   await context.close();
 }
 
 async function runNoWebGL() {
   const tag = "no-webgl";
   const base = launchOptions();
-  const browser = await chromium.launch({
+  const noGl = await chromium.launch({
     ...base,
     args: [...(base.args || []), "--disable-webgl", "--disable-webgl2"],
   });
-  const { context, page, errors } = await open(browser);
+  const { context, page, errors } = await open(noGl, {
+    hash: "#studio",
+    settle: 1200,
+  });
+  await scrollToProgress(page, 1);
   const state = await read(page);
   check(state.renderer === "fallback", `${tag}: renderer ${state.renderer}`);
+  check(state.paneStatus === "fallback", `${tag}: pane ${state.paneStatus}`);
   check(
-    state.status?.webgl === "fallback",
-    `${tag}: status ${state.status?.webgl}`,
+    (state.fallbackBackground || "").includes("sculpture-fallback-light.webp"),
+    `${tag}: fallback background ${state.fallbackBackground}`,
   );
-  const fallbackVisible = await page.evaluate(() => {
-    const image = document.querySelector('[data-studio-fallback-image="light"]');
-    return image ? getComputedStyle(image).display !== "none" : false;
-  });
-  check(fallbackVisible, `${tag}: fallback image hidden`);
-  await page
-    .locator("[data-studio-sculpture]")
-    .screenshot({ path: path.join(OUT, "no-webgl.png") });
+  check(
+    state.fallbackDisplay !== "none",
+    `${tag}: fallback display ${state.fallbackDisplay}`,
+  );
+  check(state.cardCount === 5, `${tag}: cards ${state.cardCount}`);
+  await page.screenshot({ path: path.join(OUT, "fallback.png") });
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.noWebgl = {
+    renderer: state.renderer,
+    paneStatus: state.paneStatus,
+    fallbackDisplay: state.fallbackDisplay,
+  };
   await context.close();
-  await browser.close();
+  await noGl.close();
+}
+
+async function runMobile(browser) {
+  const tag = "mobile";
+  const { context, page, errors } = await open(browser, {
+    viewport: { width: 390, height: 844 },
+    hash: "#studio",
+  });
+  const state = await read(page);
+  await checkHeaderClearance(page, tag);
+  check(state.motion === "off", `${tag}: motion ${state.motion}`);
+  check(state.overflowX === false, `${tag}: horizontal overflow`);
+  check(state.cardCount === 5, `${tag}: cards ${state.cardCount}`);
+  check(
+    state.cardRects.every((box) => box.left >= 0 && box.right <= 390),
+    `${tag}: card outside viewport`,
+  );
+  check(
+    (state.pane?.width ?? 999) <= 390,
+    `${tag}: sculpture width ${state.pane?.width}`,
+  );
+  await page.screenshot({ path: path.join(OUT, "mobile-intro.png") });
+  await page.evaluate(() => {
+    const card = document.querySelector("[data-studio-card]");
+    const top = card.getBoundingClientRect().top + window.scrollY - 80;
+    const lenis = window.__heroLenis?.instance?.();
+    if (lenis) lenis.scrollTo(top, { immediate: true, force: true });
+    else window.scrollTo({ top, behavior: "instant" });
+  });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: path.join(OUT, "mobile-cards.png") });
+  check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.mobile = {
+    motion: state.motion,
+    paneWidth: state.pane?.width,
+    overflowX: state.overflowX,
+  };
+  await context.close();
+}
+
+async function runTablet(browser) {
+  const tag = "tablet";
+  const { context, page, errors } = await open(browser, {
+    viewport: { width: 834, height: 1112 },
+    hash: "#studio",
+  });
+  const state = await read(page);
+  await checkHeaderClearance(page, tag);
+  check(state.motion === "off", `${tag}: motion ${state.motion}`);
+  check(state.overflowX === false, `${tag}: horizontal overflow`);
+  check(state.cardCount === 5, `${tag}: cards ${state.cardCount}`);
+  check(
+    state.cardRects.every((box) => box.left >= 0 && box.right <= 834),
+    `${tag}: card outside viewport`,
+  );
+  await page.screenshot({ path: path.join(OUT, "tablet-intro.png") });
+  check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.tablet = { motion: state.motion, overflowX: state.overflowX };
+  await context.close();
 }
 
 async function runRoutes() {
-  const context = await chromium.launch(launchOptions());
-  const browser = context;
+  const browser = await chromium.launch(launchOptions());
   const page = await browser.newPage();
   for (const route of ["/dev/studio", "/dev/studio/capture"]) {
     const response = await page.request.get(new URL(route, BASE).href);
-    const isDev = BASE.includes("3000");
-    check(
-      isDev ? response.ok() : response.status() === 404,
-      `${isDev ? "dev" : "prod"} ${route} returned ${response.status()}`,
-    );
+    check(response.status() === 404, `route ${route} returned ${response.status()}`);
   }
   await browser.close();
 }
@@ -512,30 +748,26 @@ async function runRoutes() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch(launchOptions());
 
-  await runLab(browser);
-  if (results.labStatus !== 404) {
-    await runReducedPreference(browser);
-    await runMobile(browser);
-    await runNoWebGL();
-  }
-
+  await runDesktop(browser);
+  await runReduced(browser);
+  await runEnlarged(browser);
+  await runNoJS(browser);
+  await runMobile(browser);
+  await runTablet(browser);
   await browser.close();
+
+  await runNoWebGL();
   await runRoutes();
 
+  results.base = BASE;
+  results.failures = failures;
   fs.writeFileSync(
     path.join(OUT, "report.json"),
-    JSON.stringify(
-      { base: BASE, generated: new Date().toISOString(), failures, results },
-      null,
-      1,
-    ),
+    JSON.stringify({ generated: new Date().toISOString(), results }, null, 1),
   );
-
-  console.log(JSON.stringify({ base: BASE, failures, results }, null, 1));
+  console.log(JSON.stringify(results, null, 1));
   process.exit(failures.length > 0 ? 1 : 0);
 })().catch((error) => {
   console.error(error);
   process.exit(1);
 });
-
-

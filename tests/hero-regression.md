@@ -1,6 +1,6 @@
-# Hero regression register - 70 hero cases + 40 delivery cases
+# Hero regression register - 70 hero cases + 61 delivery cases
 
-Last reconciled: 2026-11-27 (DEL-01B, delivery sprint).
+Last reconciled: 2026-11-30 (DEL-STUDIO-B, delivery sprint).
 
 The owner-supplied 70-case handoff register was **not present** in the workspace,
 `%LOCALAPPDATA%/Temp/opencode/`, Desktop, Downloads or Documents. This register
@@ -292,11 +292,31 @@ remains a Creative Cat presentation asset, not a photograph of deliverables.
 | SW-33 | Next Project keeps canonical order and wraps 13 → 01, with an eyebrow, canonical preview artwork, one accessible link and a restrained hover; Back to Work, metadata and the deterministic 404 remain; no automatic navigation or scroll takeover is introduced | same: right-sight → zero, … yogic-rhythm → right-sight; one `[data-project-next]` link per page with a preview image; Back to Work present; 13/13 routes 200 and `/work/not-a-project` 404; case-study intros supply the metadata description | D |
 | SW-34 | Both global themes, representative desktop/tablet/mobile viewports, reduced motion and no-JS keep the case studies complete and readable with zero horizontal overflow, no new Lenis/ScrollTrigger pin, and the frozen navbar/footer/archive behaviour intact; build, lint and the recording are clean | same: light `#FFFFFF`/`#150E34` and dark `#150E34`/`#FFFFFF` with `inherit` navbar; live toggle works without changing project swatches; 1920/1024/834/390 no overflow; 390 palette 2 columns and Next Project 1 column; reduced-motion reveals visible; no-JS 6 swatches + 5 sections + next link; `tsc`, scoped ESLint, `pnpm build` 21/21, selected-work and navbar 0 failures dev/prod; recording 14.6s, 1440×900, 15fps, 2.73MB | D |
 
-**Totals:** 58 currently verified, 10 historically passed, 56 deferred, 1 not yet
+## R. We Are Creative Cat (DEL-STUDIO-B)
+
+DEL-STUDIO-B mounts the owner-selected WebGL sculpture as a complete homepage
+section after Selected Work. The section has one semantic h2, five qualitative
+studio cards, a 170svh sticky runway on capable desktops, and natural-flow
+fallbacks for reduced motion, enlarged text, tablet, mobile, no-JS and no-WebGL.
+`e2e/studio-sculpture.js` passes with 0 failures on dev (:3000) and a fresh
+production build; the recording is regenerated from the production build. The
+rows remain **D** under the delivery-sprint policy because the consolidated hero
+matrix is not being rerun.
+
+| ID | Case | Evidence / script | Status |
+|---|---|---|---|
+| ST-01 | The section mounts immediately after Selected Work and before the footer, is independently mountable, exposes exactly one h2 and five h3 cards, and uses only qualitative studio attributes with no project counts, invented years, client totals, awards, market coverage or team size | `e2e/studio-sculpture.js`: one `[data-studio]` after `[data-selected-work]`; h2 1, h3 5, cards 5; heading "We are Creative Cat"; copy is Strategy/Design/Development/Motion/Growth; no statistics | D |
+| ST-02 | Three layers form one composition: oversized Clash Display heading, the selected WebGL sculpture and five foreground cards; the sculpture is visible above and below the final cards; light mode is a soft neutral studio with midnight type and white cards, dark mode is midnight with elevated cards and illuminated contours | same: light section `rgb(233,231,239)`, dark `rgb(21,14,52)`; card light white / dark `rgb(30,22,66)`; heading midnight / white; pane 620×620; final cards top 299.6 / bottom 599.9 inside the 140–760 sculpture | D |
+| ST-03 | The desktop stage is a 100svh native sticky stage inside a 170svh section (70svh travel), releases naturally after the reading state, and has no ScrollTrigger pin; reduced motion, enlarged root text, tablet and mobile use natural flow with all five cards visible | same: section 1530, stage 900, travel 630 at 1440×900; stage 0 through p100 and −180 after a 180px release; reduced/enlarged/834/390 report motion off and no sticky; heading clears the fixed navbar; no GSAP pin | D |
+| ST-04 | The cards form a central stacked opening, gather into one stack, expand horizontally to measured final grid positions, hold the complete reading state, and reverse exactly; transforms only, final gaps 16–24px and portrait cards approximately 0.80–0.85 width-to-height | same: opening spread 47.8px, stack 15.7px, mid 454.05px; final gaps 20.1/20.2/20.2/20.1, card 246.3×300.3 = 0.82; reverse returns to the stack; no per-frame layout width changes | D |
+| ST-05 | The sculpture keeps one owned ticker, independent time-based motion, pointer attraction and recovery, offscreen/hidden/paused/reduced suspension without a time jump, context loss/recovery, a static fallback visible until a successful live frame, and live theme recolouring while paused | same: 930×930 backing at 620 CSS/DPR 1.5, one draw call; frames advance while scroll is fixed; pointer recovers; pause freezes frames; dark pause recolours without advancing; lost context shows the fallback; restore returns live; offscreen stops running | D |
+| ST-06 | The integrated section meets the delivery gates: TypeScript, scoped ESLint, production build, `git diff --check`, no console errors, no horizontal overflow, no accessible laboratory route, no second renderer in the production bundle, and an integrated RAF sample that is reported separately from CPU submission | same: `tsc`, ESLint, `pnpm build`, diff check clean; `/dev/studio` and `/dev/studio/capture` 404; integrated production RAF median 16.7ms / p95 16.9ms / 0 dropped (dev rolling 3-5), dev CPU submission 1.9-2.8ms with GPU timing unsupported; recording 11.3s, 1440×900, 15fps | D |
+
+**Totals:** 58 currently verified, 10 historically passed, 62 deferred, 1 not yet
 tested, 0 failed.
 
 - 70 hero rows: 6+6+6+7+5+5+6+5+10+8+3+3.
-- 55 delivery rows: NL-01…NL-11, NLP-01…NLP-10, SW-01…SW-34 (all deferred).
+- 61 delivery rows: NL-01…NL-11, NLP-01…NLP-10, SW-01…SW-34, ST-01…ST-06 (all deferred).
 
 
 ## Script → case manifest
@@ -329,6 +349,8 @@ tested, 0 failed.
 | `e2e/work-archive-recording.js` | SW-21, SW-22, SW-24, SW-27, SW-28 | Short 1440x900 MP4: theme-following archive scroll through the full-width feature / staggered pair sequence, artwork hover zoom and recovery, navbar hide/reveal, and the editorial closing. |
 | `e2e/project-case-studies.js` | SW-29…SW-34 | DEL-02 shared case-study architecture, complete canonical cover framing, conditional content, 240px sticky rail and release, 58 provenance-labelled swatches, clipboard copy, Dipakkhik typography, canonical Next Project, themes, 1920/1024/834/390, reduced motion, no-JS, 404 and preserved archive/hero contracts. |
 | `e2e/case-study-recording.js` | SW-29, SW-31, SW-32, SW-33 | 14.6s, 1440×900, 15fps MP4: introduction → About/Work Scope with the sticky rail → Creative Direction → Style Guide → Crimson `#DE1B52` copy → gallery → Next Project. |
+| `e2e/studio-sculpture.js` | ST-01…ST-06 | DEL-STUDIO-B homepage section: placement, one-h2 structure, light/dark surfaces, 100svh sticky stage / 170svh runway / natural release, central stack → intermediate → final gaps and aspect, reverse scroll, independent sculpture motion, pointer, pause, theme recolour while paused, context loss/restore, static fallback, no-WebGL, reduced motion, no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated RAF pacing. |
+| `e2e/studio-recording.js` | ST-02, ST-03, ST-04, ST-06 | 11.3s, 1440×900, 15fps MP4: Selected Work exit → studio entrance → sculpture motion → central stack → horizontal expansion → final reading state → natural release. |
 
 Cases without a preserved script (H rows and shell cases) were verified by the
 one-off probes in the temporary directory and by the HERO-06A/06B reports; they
