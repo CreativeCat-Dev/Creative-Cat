@@ -26,6 +26,11 @@
   --studio-card-muted: #57506e;
   --studio-gutter: clamp(20px, 4.5vw, 64px);
   --studio-gap: clamp(16px, 1.4vw, 22px);
+  /* Description lines reserved by the shared content zone. The body is
+     bottom-anchored, so an equal description height puts every divider,
+     heading and description start on one line. Mobile keeps 0 (natural
+     height); tablet and desktop set the reserve per breakpoint below. */
+  --studio-card-desc-lines: 0;
 
   position: relative;
   z-index: 1;
@@ -173,6 +178,10 @@
   font-size: clamp(12px, 0.95vw, 14px);
   line-height: 1.5;
   color: var(--studio-card-muted);
+  /* 1.5em is exactly one line at the card's own line-height. Reserving the
+     longest description keeps the divider/heading/description start aligned;
+     shorter copy leaves its spare lines as whitespace below the text. */
+  min-height: calc(var(--studio-card-desc-lines) * 1.5em);
 }
 
 /* ------------------------------------------------- enhanced sticky stage */
@@ -279,6 +288,12 @@
 
 /* Tablet and below always use natural flow: 2 columns, no sticky runway. */
 @media (max-width: 1023.98px) {
+  [data-studio] {
+    /* Three lines covers the widest tablet wrap (640-1023px), so each grid row
+       shares one divider and heading line. */
+    --studio-card-desc-lines: 3;
+  }
+
   [data-studio-cards] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(14px, 2.6vw, 22px);
@@ -297,6 +312,9 @@
 
 @media (max-width: 639.98px) {
   [data-studio] {
+    /* Single-column mobile keeps natural description height: a reserve would
+       only add empty space because no two cards share a row. */
+    --studio-card-desc-lines: 0;
     padding-top: 88px;
     padding-bottom: clamp(56px, 12vw, 80px);
   }
@@ -318,6 +336,22 @@
   [data-studio-card]:last-child {
     grid-column: auto;
     min-height: 200px;
+  }
+}
+
+/* Desktop reserves the measured longest description in each five-column range.
+   At 1024-1199px the description wraps to five lines; from 1200px it tops out
+   at four. Both values are shared by all five cards and are not tied to any one
+   card's copy. */
+@media (min-width: 1024px) {
+  [data-studio] {
+    --studio-card-desc-lines: 4;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199.98px) {
+  [data-studio] {
+    --studio-card-desc-lines: 5;
   }
 }
 

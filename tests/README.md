@@ -100,8 +100,9 @@ runs against the real homepage section and also against a fresh production build
 (production simply skips the development-only context-loss hook). It covers the
 section placement and one-h2 structure, the 170svh sticky runway, the
 sculpture-only opening, the typography-only composition, the delayed central card
-stack, the intermediate spread, the final evenly spaced cards, reverse
-scrolling, natural release, independent sculpture motion, pointer attraction and
+stack, the intermediate spread, the final evenly spaced cards with a shared internal
+divider, heading and description-start line, reverse scrolling, natural
+release, independent sculpture motion, pointer attraction and
 recovery, live theme switching while paused, the menu's sculpture-motion
 preference, context loss/restoration in development, the enlarged static fallback,
 no WebGL, reduced motion, no JavaScript, enlarged text, tablet/mobile, no
@@ -188,5 +189,10 @@ DEL-STUDIO-B artefacts under `tests/.local/out/` (current homepage section):
   the integrated performance report.
 - `studio-b/studio.mp4` - 15.5s, 1440×900, 15fps complete forward and reverse section walkthrough
   from the production build.
+- `studio-b/cards-closeup.png` - the five expanded cards with their internal
+  divider, heading and description-start lines aligned.
+- `studio-b2/` - the DEL-STUDIO-B.2 before/after comparison: `before-*` and
+  `after-*` final desktop and card close-ups, dark final, mobile and tablet,
+  plus `alignment.json`.
 - `studio-b-dev/` - the development run, including the context-loss/restoration
   check and the dev-only renderer metrics.

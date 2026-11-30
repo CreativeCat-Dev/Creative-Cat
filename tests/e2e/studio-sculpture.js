@@ -4,7 +4,8 @@
  * Read-only checks against the running site. Covers the section placement, the
  * sticky stage, the sculpture-only opening, the typography-only composition,
  * the delayed central card stack, the intermediate spread, the final evenly
- * spaced cards, reverse state restoration, natural release, independent
+ * spaced cards and their shared internal divider/heading/description line,
+ * reverse state restoration, natural release, independent
  * sculpture motion, pointer attraction, live theme switching, the menu pause
  * preference, context loss/restoration (development only), the enlarged static
  * fallback, no-WebGL, reduced motion, no JavaScript, enlarged text,
@@ -142,6 +143,25 @@ const READ = () => {
     })(),
     cardOpacity: cards.map((card) => +getComputedStyle(card).opacity),
     cardVisibility: cards.map((card) => getComputedStyle(card).visibility),
+    cardDescriptions: cards.map(
+      (card) =>
+        card.querySelector("[data-studio-card-desc]")?.textContent?.trim() ??
+        "",
+    ),
+    cardInternals: cards.map((card) => {
+      const body = card.querySelector("[data-studio-card-body]");
+      const heading = card.querySelector("[data-studio-card-title]");
+      const desc = card.querySelector("[data-studio-card-desc]");
+      const box = card.getBoundingClientRect();
+      return {
+        cardTop: +box.top.toFixed(2),
+        cardBottom: +box.bottom.toFixed(2),
+        divider: +body.getBoundingClientRect().top.toFixed(2),
+        heading: +heading.getBoundingClientRect().top.toFixed(2),
+        desc: +desc.getBoundingClientRect().top.toFixed(2),
+        descBottom: +desc.getBoundingClientRect().bottom.toFixed(2),
+      };
+    }),
     headingRect: rect(document.querySelector("[data-studio-type]")),
     wordRects: ["we", "cat"].map((word) =>
       rect(document.querySelector(`[data-studio-word="${word}"]`)),
@@ -498,7 +518,39 @@ async function runDesktop(browser) {
     ),
     `${tag}: type geometry drifted ${JSON.stringify(final.wordRects)}`,
   );
+
+  // Internal editorial alignment: all five dividers, heading tops and
+  // description starts share one line in the expanded composition.
+  const spreadOf = (key) => {
+    const values = final.cardInternals.map(
+      (entry) => entry[key] - entry.cardTop,
+    );
+    return Math.max(...values) - Math.min(...values);
+  };
+  check(
+    spreadOf("divider") <= 1,
+    `${tag}: divider spread ${spreadOf("divider").toFixed(2)}px`,
+  );
+  check(
+    spreadOf("heading") <= 1,
+    `${tag}: heading spread ${spreadOf("heading").toFixed(2)}px`,
+  );
+  check(
+    spreadOf("desc") <= 1,
+    `${tag}: description start spread ${spreadOf("desc").toFixed(2)}px`,
+  );
+  check(
+    final.cardInternals.every(
+      (entry, index) =>
+        entry.descBottom <= entry.cardBottom + 0.5 &&
+        (final.cardDescriptions[index]?.length ?? 0) > 40,
+    ),
+    `${tag}: description clipped or incomplete`,
+  );
   await page.screenshot({ path: path.join(OUT, "light-final.png") });
+  await page.locator("[data-studio-cards]").screenshot({
+    path: path.join(OUT, "cards-closeup.png"),
+  });
 
   // Performance while the sculpture and the spread are active together.
   await scrollToProgress(page, 0.66, 2200);
@@ -657,6 +709,11 @@ async function runDesktop(browser) {
     canvas: initial.canvas,
     fallbackSize: initial.fallbackSize,
     fallbackPosition: initial.fallbackPosition,
+    alignment: {
+      dividerSpread: +spreadOf("divider").toFixed(2),
+      headingSpread: +spreadOf("heading").toFixed(2),
+      descStartSpread: +spreadOf("desc").toFixed(2),
+    },
   };
 
   await context.close();
@@ -707,6 +764,14 @@ async function runEnlarged(browser) {
   check(state.motion === "off", `${tag}: motion ${state.motion}`);
   check(state.cardCount === 5, `${tag}: cards ${state.cardCount}`);
   check(state.overflowX === false, `${tag}: horizontal overflow`);
+  check(
+    state.cardInternals.every(
+      (entry, index) =>
+        entry.descBottom <= entry.cardBottom + 0.5 &&
+        (state.cardDescriptions[index]?.length ?? 0) > 40,
+    ),
+    `${tag}: description clipped or incomplete`,
+  );
   await page.screenshot({ path: path.join(OUT, "enlarged-text.png") });
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
   results.enlarged = { motion: state.motion, overflowX: state.overflowX };
@@ -804,6 +869,14 @@ async function runMobile(browser) {
     (state.pane?.width ?? 999) <= 390,
     `${tag}: sculpture width ${state.pane?.width}`,
   );
+  check(
+    state.cardInternals.every(
+      (entry, index) =>
+        entry.descBottom <= entry.cardBottom + 0.5 &&
+        (state.cardDescriptions[index]?.length ?? 0) > 40,
+    ),
+    `${tag}: description clipped or incomplete`,
+  );
   await page.screenshot({ path: path.join(OUT, "mobile-intro.png") });
   await page.evaluate(() => {
     const card = document.querySelector("[data-studio-card]");
@@ -837,6 +910,32 @@ async function runTablet(browser) {
   check(
     state.cardRects.every((box) => box.left >= 0 && box.right <= 834),
     `${tag}: card outside viewport`,
+  );
+  // Within each tablet grid row, the divider, heading and description start
+  // must share a line. The full-width final card is its own row.
+  const rows = new Map();
+  for (const entry of state.cardInternals) {
+    const key = Math.round(entry.cardTop);
+    if (!rows.has(key)) rows.set(key, []);
+    rows.get(key).push(entry);
+  }
+  for (const row of rows.values()) {
+    for (const key of ["divider", "heading", "desc"]) {
+      const values = row.map((entry) => entry[key] - entry.cardTop);
+      const spread = Math.max(...values) - Math.min(...values);
+      check(
+        spread <= 1,
+        `${tag}: ${key} row spread ${spread.toFixed(2)}px`,
+      );
+    }
+  }
+  check(
+    state.cardInternals.every(
+      (entry, index) =>
+        entry.descBottom <= entry.cardBottom + 0.5 &&
+        (state.cardDescriptions[index]?.length ?? 0) > 40,
+    ),
+    `${tag}: description clipped or incomplete`,
   );
   await page.screenshot({ path: path.join(OUT, "tablet-intro.png") });
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);

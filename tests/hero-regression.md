@@ -314,7 +314,9 @@ matrix is not being rerun.
 
 | ST-07 | DEL-STUDIO-B.1 enlarges the visible sculpture and reorders the entrance to sculpture -> typography -> cards -> expansion: the visible body grows from 390.5x365.2 to 546.7x511.3px inside the unchanged 620px pane, the first 40% of progress shows no cards, typography reveals at 15-30%, cards arrive as the central stack at 40-50%, the existing expansion is retimed to 50-82%, and reverse restores every state | `e2e/studio-sculpture.js`: cards hidden and type hidden at p0, type visible and cards hidden at p0.34, stack at p0.49, mid 542.75, final gaps 20.1/20.2/20.2/20.1, reverse hidden at p0, fallback 140% at 50% 48.5%, backing 930x930 | D |
 
-**Totals:** 58 currently verified, 10 historically passed, 63 deferred, 1 not yet
+| ST-08 | All five expanded cards share one internal divider, heading top and description start; shorter descriptions leave whitespace below; external card dimensions, gaps, central stack and six-phase motion are unchanged | `e2e/studio-sculpture.js`: 1440 spreads divider 0.07px / heading 0.07px / description 0.06px, cards 246.3x300.3, gaps 20.1/20.2/20.2/20.1; 1024 spreads <=0.02px; tablet rows <=0.01px; mobile and enlarged descriptions unclipped; light and dark | D |
+
+**Totals:** 58 currently verified, 10 historically passed, 64 deferred, 1 not yet
 tested, 0 failed.
 
 - 70 hero rows: 6+6+6+7+5+5+6+5+10+8+3+3.
