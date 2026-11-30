@@ -95,6 +95,21 @@ Work Scope with the sticky information rail, Creative Direction, the Style Guide
 copying the Crimson `#DE1B52` swatch, the project gallery and the canonical Next
 Project. It needs `FFMPEG_PATH` and clipboard permission in the browser context.
 
+`e2e/studio-sculpture.js` is the DEL-STUDIO-A isolated prototype suite. It runs
+against the development-only `/dev/studio` laboratory (the route 404s in
+production; the script then reports `labStatus: 404` and checks both lab routes
+are inaccessible). It covers the Canvas baseline, the WebGL candidate, compare
+mode, pause/resume, pointer attraction and recovery, both themes, reduced motion,
+offscreen/hidden-tab suspension, context loss/restoration, the static fallback,
+the no-WebGL fallback, mobile and unmount/remount cleanup. The DEL-STUDIO-A suite
+is isolated and is not counted among the 55 integrated delivery cases until the
+section is actually shipped.
+
+`e2e/studio-recording.js` writes the DEL-STUDIO-A MP4 under
+`tests/.local/out/studio-a/` (8.1s, 720×720, 15fps): the WebGL candidate alone,
+a slow pointer orbit, right/left attraction, pointer leave and recovery. It needs
+`FFMPEG_PATH` and the dev lab.
+
 Recommended first runs after a fresh checkout:
 
 | Script | Runtime | Why |
@@ -103,6 +118,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/project-aperture.js` | ~4 min | DEL-00.3C tracking/width match, opposing entrance, measured capsule aperture, one persistent video playing through expansion and reverse, deferred source/poster, caption, lens, pause, sticky release, asset hash, themes, reduced/no-JS/touch and overflow. |
 | `e2e/selected-work.js` | ~7 min | DEL-01A circular Zero reveal and contract, scrubbed whole-card movement, asymmetric placement, descriptions/tags, hover/focus, light/dark surfaces, tablet/mobile, reduced/no-JS, all project routes and hero/aperture preservation; DEL-01B six-project perspective structure and recovery; DEL-01C canonical cover URLs/ratios; DEL-01D.2 theme-following Work archive, local feature/pair sequence, full-width cinematic features, hover zoom, editorial closing and removed hero link. |
 | `e2e/project-case-studies.js` | ~6 min | DEL-02 all 13 case studies: shared architecture and conditional content, complete cover framing, sticky rail and release, palette provenance/copy, Dipakkhik typography, canonical Next Project, themes, 1920/1024/834/390, reduced/no-JS and 404. |
+| `e2e/studio-sculpture.js` | ~4 min | DEL-STUDIO-A isolated lab: Canvas and WebGL renderers, compare, pause/resume, pointer, themes, reduced motion, offscreen/hidden, context loss/restore, fallback, no-WebGL, mobile, cleanup and production 404. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -116,7 +132,8 @@ Recommended first runs after a fresh checkout:
 - The scripts depend on hero `data-*` hooks and `window.__heroStory` /
   `window.__heroLenis` / `window.__heroCorridor` accessors, plus the Work
   `[data-work-card]` / `[data-work-frame]` / `[data-work-image]` hooks, the
-  case-study `[data-case-*]` hooks and the navbar `[data-nav-progress]` /
+  case-study `[data-case-*]` hooks, the studio `[data-studio-*]` /
+  `[data-sculpture-pane]` hooks and the navbar `[data-nav-progress]` /
   `[data-surface]` contract. Renaming those hooks breaks the scripts — update the
   selectors with the component.
 - `hero-responsive-matrix.js` writes ~170 screenshots; it needs disk space and
@@ -147,3 +164,11 @@ DEL-02 artefacts under `tests/.local/out/`:
   sticky rail, copied palette, light/dark, 1920/1024/834/390 and mobile Style
   Guide screenshots, plus `report.json`.
 - `case-study/case-study.mp4` — 14.6s, 1440×900, 15fps walkthrough.
+
+DEL-STUDIO-A artefacts under `tests/.local/out/`:
+
+- `studio-a/` — Canvas and WebGL light/dark, side-by-side compare, static
+  fallback, mobile, reduced-motion and no-WebGL captures, the full lab page and
+  `report.json`.
+- `studio-a/studio.mp4` — 8.1s, 720×720, 15fps WebGL motion/pointer study.
+- `studio-prod/studio-a/report.json` — production `labStatus: 404` check.

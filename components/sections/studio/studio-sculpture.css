@@ -1,0 +1,139 @@
+/*
+ * DEL-STUDIO-A — isolated sculpture surface.
+ *
+ * Scoped entirely to the new `[data-studio-*]` hooks. No global token, hero,
+ * navigation or section rule is touched. The component is presentation-light so
+ * the later studio section can place it without inheriting lab chrome.
+ */
+
+[data-studio-sculpture] {
+  --studio-stage: #f8f7f9;
+  --studio-line: rgb(21 14 52 / 0.1);
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(16px, 2vw, 28px);
+}
+
+[data-studio-sculpture][data-theme="light"] {
+  --studio-stage: #f8f7f9;
+  --studio-line: rgb(21 14 52 / 0.1);
+}
+
+[data-studio-sculpture][data-theme="dark"] {
+  --studio-stage: #150e34;
+  --studio-line: rgb(255 255 255 / 0.14);
+}
+
+[data-sculpture-pane] {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: clamp(12px, 1.4vw, 20px);
+  background: var(--studio-stage);
+}
+
+[data-studio-sculpture][data-mode="both"] [data-sculpture-pane] {
+  flex: 1 1 0;
+  max-width: 560px;
+}
+
+[data-studio-sculpture][data-mode="both"] [data-sculpture-pane]::before {
+  content: attr(data-label);
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 2;
+  pointer-events: none;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6f6884;
+}
+
+[data-studio-sculpture][data-theme="dark"][data-mode="both"]
+  [data-sculpture-pane]::before {
+  color: #b6afcb;
+}
+
+[data-studio-sculpture][data-mode="webgl"] [data-sculpture-pane],
+[data-studio-sculpture][data-mode="canvas"] [data-sculpture-pane] {
+  width: min(100%, 620px);
+}
+
+[data-sculpture-pane] canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-sculpture-pane][data-pane-status="live"] canvas {
+  opacity: 1;
+}
+
+/* Static fallback -------------------------------------------------------- */
+
+[data-studio-fallback] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-sculpture-pane][data-pane-status="live"] [data-studio-fallback] {
+  opacity: 0;
+}
+
+[data-studio-fallback-image] {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+[data-studio-fallback-image="light"] {
+  background-image: url("/studio/sculpture-fallback-light.webp");
+}
+
+[data-studio-fallback-image="dark"] {
+  display: none;
+  background-image: url("/studio/sculpture-fallback-dark.webp");
+}
+
+[data-studio-sculpture][data-theme="dark"] [data-studio-fallback-image="light"],
+.dark [data-studio-fallback-image="light"] {
+  display: none;
+}
+
+[data-studio-sculpture][data-theme="dark"] [data-studio-fallback-image="dark"],
+.dark [data-studio-fallback-image="dark"] {
+  display: block;
+}
+
+@media (max-width: 767.98px) {
+  [data-studio-sculpture][data-mode="both"] {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  [data-studio-sculpture][data-mode="both"] [data-sculpture-pane] {
+    flex: 0 0 auto;
+    width: min(100%, 480px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sculpture-pane] canvas,
+  [data-studio-fallback] {
+    transition: none;
+  }
+}
