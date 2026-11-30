@@ -1,13 +1,14 @@
 ﻿/*
- * DEL-STUDIO-B — We Are Creative Cat homepage verification.
+ * DEL-STUDIO-B.1 — We Are Creative Cat homepage verification.
  *
  * Read-only checks against the running site. Covers the section placement, the
- * sticky stage, the central card stack, the intermediate spread, the final
- * evenly spaced cards, reverse scrolling, natural release, independent
+ * sticky stage, the sculpture-only opening, the typography-only composition,
+ * the delayed central card stack, the intermediate spread, the final evenly
+ * spaced cards, reverse state restoration, natural release, independent
  * sculpture motion, pointer attraction, live theme switching, the menu pause
- * preference, context loss/restoration (development only), the static fallback,
- * no-WebGL, reduced motion, no JavaScript, enlarged text, tablet/mobile, and the
- * retired laboratory routes.
+ * preference, context loss/restoration (development only), the enlarged static
+ * fallback, no-WebGL, reduced motion, no JavaScript, enlarged text,
+ * tablet/mobile, and the retired laboratory routes.
  *
  * Works against a development server and a fresh production build. Development
  * exposes `window.__studio`; production does not, so the suite uses public DOM
@@ -131,6 +132,28 @@ const READ = () => {
       const image = pane?.querySelector('[data-studio-fallback-image="light"]');
       return image ? getComputedStyle(image).backgroundImage : null;
     })(),
+    fallbackSize: (() => {
+      const image = pane?.querySelector('[data-studio-fallback-image="light"]');
+      return image ? getComputedStyle(image).backgroundSize : null;
+    })(),
+    fallbackPosition: (() => {
+      const image = pane?.querySelector('[data-studio-fallback-image="light"]');
+      return image ? getComputedStyle(image).backgroundPosition : null;
+    })(),
+    cardOpacity: cards.map((card) => +getComputedStyle(card).opacity),
+    cardVisibility: cards.map((card) => getComputedStyle(card).visibility),
+    headingRect: rect(document.querySelector("[data-studio-type]")),
+    wordRects: ["we", "cat"].map((word) =>
+      rect(document.querySelector(`[data-studio-word="${word}"]`)),
+    ),
+    wordOpacity: ["we", "cat"].map((word) => {
+      const element = document.querySelector(`[data-studio-word="${word}"]`);
+      return element ? +getComputedStyle(element).opacity : null;
+    }),
+    wordVisibility: ["we", "cat"].map((word) => {
+      const element = document.querySelector(`[data-studio-word="${word}"]`);
+      return element ? getComputedStyle(element).visibility : null;
+    }),
     heading: document.querySelector("[data-studio-type]")?.textContent ?? "",
     h2: document.querySelectorAll("[data-studio] h2").length,
     h3: document.querySelectorAll("[data-studio] h3").length,
@@ -292,21 +315,30 @@ async function runDesktop(browser) {
     `${tag}: canvas backing ${initial.canvas?.width}`,
   );
 
-  // Opening cluster: all five cards visible, centred and overlapping.
-  const initialCentres = initial.cardRects.map(
-    (box) => (box.left + box.right) / 2,
-  );
-  const stageCentre = ((initial.stage?.left ?? 0) + (initial.stage?.right ?? 0)) / 2;
+  // Phase 1 (0–15%): sculpture-only. The enlarged sculpture is live and moving,
+  // the headings are unrevealed and all five cards are visually hidden.
   check(
-    initialCentres.every((centre) => Math.abs(centre - stageCentre) < 60),
-    `${tag}: opening centres ${initialCentres.join(",")}`,
+    initial.wordVisibility.every((value) => value === "hidden"),
+    `${tag}: type visible in sculpture-only state ${initial.wordVisibility}`,
   );
-  const initialSpread =
-    Math.max(...initialCentres) - Math.min(...initialCentres);
-  check(initialSpread < 120, `${tag}: opening spread ${initialSpread}`);
   check(
-    initial.cardRects.every((box) => box.width > 0 && box.height > 0),
-    `${tag}: opening card boxes`,
+    initial.cardOpacity.every((value) => value === 0) &&
+      initial.cardVisibility.every((value) => value === "hidden"),
+    `${tag}: cards visible in sculpture-only state ${JSON.stringify({
+      opacity: initial.cardOpacity,
+      visibility: initial.cardVisibility,
+    })}`,
+  );
+  // The opening settle scales the wrapper to 0.97, so compare the layout width
+  // (canvas client width), not the transformed pane rect.
+  check(
+    initial.canvas?.clientWidth === 620,
+    `${tag}: sculpture pane not at reference width ${initial.canvas?.clientWidth}`,
+  );
+  check(
+    (initial.fallbackSize || "").startsWith("140%") &&
+      initial.fallbackPosition === "50% 48.5%",
+    `${tag}: fallback not scaled to the live geometry ${initial.fallbackSize} / ${initial.fallbackPosition}`,
   );
   await page.screenshot({ path: path.join(OUT, "light-initial.png") });
 
@@ -350,14 +382,56 @@ async function runDesktop(browser) {
     );
   }
 
-  // Central stack.
-  await scrollToProgress(page, 0.27);
+  // Phase 3 (30–40%): complete typography and sculpture, no cards.
+  await scrollToProgress(page, 0.34);
+  const intro = await read(page);
+  check(
+    intro.progress >= 0.3 && intro.progress <= 0.4,
+    `${tag}: intro progress ${intro.progress}`,
+  );
+  check(
+    intro.wordVisibility.every((value) => value === "visible") &&
+      intro.wordOpacity.every((value) => value === 1),
+    `${tag}: type not fully revealed ${JSON.stringify({
+      visibility: intro.wordVisibility,
+      opacity: intro.wordOpacity,
+    })}`,
+  );
+  check(
+    intro.cardOpacity.every((value) => value === 0) &&
+      intro.cardVisibility.every((value) => value === "hidden"),
+    `${tag}: cards appeared before 40% ${JSON.stringify(intro.cardOpacity)}`,
+  );
+  // Settled heading geometry is the accepted geometry: 108/64 and
+  // right/bottom 1376/868.5 at 1440x900 from the unchanged type rules.
+  check(
+    near(intro.wordRects[0]?.top ?? -99, 108, 2) &&
+      near(intro.wordRects[0]?.left ?? -99, 64, 2),
+    `${tag}: We are geometry ${JSON.stringify(intro.wordRects[0])}`,
+  );
+  check(
+    near(intro.wordRects[1]?.right ?? -99, 1376, 2) &&
+      near(intro.wordRects[1]?.bottom ?? -99, 868.5, 2),
+    `${tag}: Creative Cat geometry ${JSON.stringify(intro.wordRects[1])}`,
+  );
+  await page.screenshot({ path: path.join(OUT, "light-typography.png") });
+
+  // Phase 4 (40–50%): the five cards arrive as the central stack.
+  await scrollToProgress(page, 0.49);
   const stacked = await read(page);
   const stackedCentres = stacked.cardRects.map(
     (box) => (box.left + box.right) / 2,
   );
   const stackedSpread = Math.max(...stackedCentres) - Math.min(...stackedCentres);
-  check(stacked.progress >= 0.2 && stacked.progress <= 0.35, `${tag}: stack progress ${stacked.progress}`);
+  check(
+    stacked.progress >= 0.42 && stacked.progress <= 0.52,
+    `${tag}: stack progress ${stacked.progress}`,
+  );
+  check(
+    stacked.cardOpacity.every((value) => value > 0.85) &&
+      stacked.cardVisibility.every((value) => value === "visible"),
+    `${tag}: cards not arrived ${JSON.stringify(stacked.cardOpacity)}`,
+  );
   check(stackedSpread < 90, `${tag}: stack spread ${stackedSpread}`);
   check(
     stacked.cardRects.every((box) => box.width > 0 && box.height > 0),
@@ -365,12 +439,12 @@ async function runDesktop(browser) {
   );
   await page.screenshot({ path: path.join(OUT, "light-stacked.png") });
 
-  // Intermediate spread.
-  await scrollToProgress(page, 0.55);
+  // Phase 5 (50–82%): the existing horizontal expansion, retimed only.
+  await scrollToProgress(page, 0.66);
   const mid = await read(page);
   const midCentres = mid.cardRects.map((box) => (box.left + box.right) / 2);
   const midSpread = Math.max(...midCentres) - Math.min(...midCentres);
-  check(mid.progress >= 0.45 && mid.progress <= 0.65, `${tag}: mid progress ${mid.progress}`);
+  check(mid.progress >= 0.58 && mid.progress <= 0.74, `${tag}: mid progress ${mid.progress}`);
   check(midSpread > stackedSpread + 60, `${tag}: mid spread ${midSpread}`);
   check(midSpread < (mid.stage?.width ?? 0) * 0.85, `${tag}: mid overtravelled ${midSpread}`);
   await page.screenshot({ path: path.join(OUT, "light-intermediate.png") });
@@ -413,10 +487,21 @@ async function runDesktop(browser) {
     near(final.stage?.top ?? -99, 0, 2),
     `${tag}: stage released early (${final.stage?.top})`,
   );
+  // The settled type geometry must be identical to the introduction phase.
+  check(
+    final.wordRects.every(
+      (box, index) =>
+        near(box.top, intro.wordRects[index].top, 1) &&
+        near(box.left, intro.wordRects[index].left, 1) &&
+        near(box.width, intro.wordRects[index].width, 1) &&
+        near(box.height, intro.wordRects[index].height, 1),
+    ),
+    `${tag}: type geometry drifted ${JSON.stringify(final.wordRects)}`,
+  );
   await page.screenshot({ path: path.join(OUT, "light-final.png") });
 
   // Performance while the sculpture and the spread are active together.
-  await scrollToProgress(page, 0.5, 2200);
+  await scrollToProgress(page, 0.66, 2200);
   const raf = await sampleRaf(page);
   const devMetrics = await page.evaluate(() =>
     window.__studio?.metrics ? window.__studio.metrics() : null,
@@ -428,16 +513,30 @@ async function runDesktop(browser) {
   check(raf.p95Ms <= 34, `${tag}: integrated p95 ${raf.p95Ms}ms`);
   results.performance = { raf, devMetrics, devStatus };
 
-  // Reverse scrolling returns to the central stack.
+  // Reverse scrolling restores the states in reverse order: expansion ->
+  // central stack -> hidden cards -> withdrawn typography -> sculpture.
+  await scrollToProgress(page, 0.49);
+  const reverseStack = await read(page);
+  check(
+    reverseStack.cardVisibility.every((value) => value === "visible") &&
+      reverseStack.wordVisibility.every((value) => value === "visible"),
+    `${tag}: reverse did not restore the central stack`,
+  );
+  await scrollToProgress(page, 0.34);
+  const reverseIntro = await read(page);
+  check(
+    reverseIntro.cardVisibility.every((value) => value === "hidden") &&
+      reverseIntro.wordVisibility.every((value) => value === "visible"),
+    `${tag}: reverse did not withdraw the cards before the type`,
+  );
   await scrollToProgress(page, 0);
   const reversed = await read(page);
-  const reversedCentres = reversed.cardRects.map(
-    (box) => (box.left + box.right) / 2,
-  );
-  const reversedSpread =
-    Math.max(...reversedCentres) - Math.min(...reversedCentres);
   check(reversed.progress === 0, `${tag}: reverse progress ${reversed.progress}`);
-  check(reversedSpread < 120, `${tag}: reverse spread ${reversedSpread}`);
+  check(
+    reversed.wordVisibility.every((value) => value === "hidden") &&
+      reversed.cardVisibility.every((value) => value === "hidden"),
+    `${tag}: reverse did not return to the sculpture-only state`,
+  );
 
   // Natural sticky release after the reading state.
   await scrollToProgress(page, 1);
@@ -544,14 +643,20 @@ async function runDesktop(browser) {
 
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
   results.desktop = {
-    initialSpread,
+    initialCardVisibility: initial.cardVisibility,
+    initialWordVisibility: initial.wordVisibility,
+    introWordRects: intro.wordRects,
+    finalWordRects: final.wordRects,
     stackedSpread,
     midSpread,
     gaps: gaps.map((gap) => +gap.toFixed(1)),
     aspect: +ratio.toFixed(3),
     sectionHeight: initial.section?.height,
     stageHeight: initial.stage?.height,
+    pane: initial.pane,
     canvas: initial.canvas,
+    fallbackSize: initial.fallbackSize,
+    fallbackPosition: initial.fallbackPosition,
   };
 
   await context.close();
@@ -662,6 +767,11 @@ async function runNoWebGL() {
   check(
     state.fallbackDisplay !== "none",
     `${tag}: fallback display ${state.fallbackDisplay}`,
+  );
+  check(
+    (state.fallbackSize || "").startsWith("140%") &&
+      state.fallbackPosition === "50% 48.5%",
+    `${tag}: fallback scale ${state.fallbackSize} / ${state.fallbackPosition}`,
   );
   check(state.cardCount === 5, `${tag}: cards ${state.cardCount}`);
   await page.screenshot({ path: path.join(OUT, "fallback.png") });

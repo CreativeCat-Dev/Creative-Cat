@@ -6,14 +6,20 @@ import type { RefObject } from "react";
 import { getScrollTrigger } from "@/lib/scroll-trigger";
 
 /**
- * DEL-STUDIO-B — one section-local ScrollTrigger and one scrubbed composition
+ * DEL-STUDIO-B.1 — one section-local ScrollTrigger and one scrubbed composition
  * timeline.
  *
+ * The owner's corrected order is Sculpture -> Typography -> Cards -> Expansion.
+ * The timeline therefore holds an empty introductory composition open long enough
+ * to read the sculpture, reveals the headings next, holds the complete
+ * sculpture-and-type composition, and only then brings the five cards in as a
+ * central stack before reusing the existing horizontal expansion.
+ *
  * The final CSS grid is the layout source of truth. The timeline never changes
- * layout widths: it only transforms the five cards from a loose central cluster
- * into a tight stack, then spreads them to their measured grid positions. Type
- * and sculpture settle in the opening phase. Reverse scrolling reverses every
- * tween because the whole composition is one scrubbed timeline.
+ * layout widths: it only transforms the five cards from hidden into the tight
+ * central stack, then spreads them to their measured grid positions. Reverse
+ * scrolling reverses every tween because the whole composition is one scrubbed
+ * timeline, and the sculpture's own clock is never seeked.
  *
  * Enhanced mode exists only when motion is allowed, the viewport is a desktop
  * width and height, and the root text size is not enlarged. Otherwise the
@@ -26,14 +32,6 @@ const ENHANCED = {
   desktop: "(min-width: 1024px)",
   tall: "(min-height: 720px)",
 } as const;
-
-type StackState = {
-  x: number;
-  y: number;
-  rotate: number;
-  scale: number;
-  autoAlpha: number;
-};
 
 export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
   useGSAP(
@@ -98,34 +96,27 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
           );
         };
 
-        const loose: StackState = {
-          x: 0,
-          y: 0,
-          rotate: 0,
-          scale: 0.94,
-          autoAlpha: 1,
-        };
-        const tight: StackState = {
-          x: 0,
-          y: 0,
-          rotate: 0,
-          scale: 0.94,
-          autoAlpha: 1,
-        };
+        const stackScale = 0.94;
+        const arrivalLift = 30;
 
-        const stackState = () => ({
-          x: (index: number) => stackX(index) + (index - 2) * 12,
-          y: (index: number) => (index - 2) * 6,
-          rotate: (index: number) => (index - 2) * 1,
-          scale: loose.scale,
-          autoAlpha: loose.autoAlpha,
+        // The tight central stack keeps the existing stacked appearance and the
+        // measured 15.7px spread; only its arrival timing is new.
+        // The sculpture-only and sculpture-plus-type phases must show no cards.
+        // They wait just below the stack, fully transparent, so the arrival is
+        // restrained opacity plus a short vertical settle.
+        const hiddenState = () => ({
+          x: (index: number) => stackX(index) + (index - 2) * 4,
+          y: (index: number) => (index - 2) * 3 + arrivalLift,
+          rotate: (index: number) => (index - 2) * 0.8,
+          scale: stackScale,
+          autoAlpha: 0,
           transformOrigin: "50% 50%",
         });
 
         // Apply the full opening state before the timeline is created. A
         // staggered fromTo alone can leave later cards at their final grid
         // position until their segment begins.
-        gsap.set(cards, stackState());
+        gsap.set(cards, hiddenState());
 
         const timeline = gsap.timeline({
           defaults: { ease: "none" },
@@ -143,25 +134,19 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
 
         const resetStack = () => {
           if ((timeline.scrollTrigger?.progress ?? 0) < 0.01) {
-            gsap.set(cards, stackState());
+            gsap.set(cards, hiddenState());
+            if (words.length) {
+              gsap.set(words, { autoAlpha: 0, yPercent: 14 });
+            }
+            if (sculpture) {
+              gsap.set(sculpture, { yPercent: 2.6, scale: 0.97 });
+            }
           }
         };
         ScrollTrigger.addEventListener("refreshInit", resetStack);
 
-        // 0–0.15: establish the typography and sculpture composition.
-        if (words.length) {
-          gsap.set(words, { yPercent: 14 });
-          timeline.to(
-            words,
-            {
-              yPercent: 0,
-              duration: 0.15,
-              ease: "power2.out",
-              stagger: 0.03,
-            },
-            0,
-          );
-        }
+        // Phase 1 (0–0.15): sculpture introduction. Type stays unrevealed and
+        // all five cards stay hidden. The sculpture's own ticker keeps moving.
         if (sculpture) {
           gsap.set(sculpture, { yPercent: 2.6, scale: 0.97 });
           timeline.to(
@@ -176,23 +161,50 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
           );
         }
 
-        // 0.02–0.31: a loose central cluster gathers into one stack.
+        // Phase 2 (0.15–0.30): reveal We are / Creative Cat at their fixed
+        // positions. Only visibility and a small settle change; geometry is
+        // untouched. Cards remain hidden.
+        if (words.length) {
+          gsap.set(words, { autoAlpha: 0, yPercent: 14 });
+          timeline.to(
+            words,
+            {
+              autoAlpha: 1,
+              yPercent: 0,
+              duration: 0.15,
+              ease: "power2.out",
+              stagger: 0.03,
+            },
+            0.15,
+          );
+        }
+
+        // Phase 3 (0.30–0.40) is a deliberate hold: the complete typography and
+        // animated sculpture with no cards. The gap before the next tween keeps
+        // that reading window.
+
+        // Phase 4 (0.40–0.50): the five cards arrive into their existing central
+        // stacked arrangement with restrained opacity and vertical movement.
+        // The per-card duration and stagger end before 0.50 so the expansion
+        // still begins on the phase boundary.
         timeline.to(
           cards,
           {
             x: (index) => stackX(index) + (index - 2) * 4,
             y: (index) => (index - 2) * 3,
             rotate: (index) => (index - 2) * 0.8,
-            scale: tight.scale,
-            autoAlpha: tight.autoAlpha,
-            duration: 0.26,
-            stagger: 0.006,
+            scale: stackScale,
+            autoAlpha: 1,
+            duration: 0.085,
+            stagger: 0.003,
             ease: "power2.out",
           },
-          0.02,
+          0.4,
         );
 
-        // 0.32–0.82: the stack expands horizontally to the final grid.
+        // Phase 5 (0.50–0.82): reuse the completed horizontal expansion. Only
+        // the duration is retimed so the final card lands on the 0.82 boundary;
+        // the transform targets, stagger and easing character are unchanged.
         timeline.to(
           cards,
           {
@@ -201,11 +213,11 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
             rotate: 0,
             scale: 1,
             autoAlpha: 1,
-            duration: 0.46,
+            duration: 0.28,
             stagger: 0.01,
             ease: "power1.inOut",
           },
-          0.32,
+          0.5,
         );
 
         // 0.82–1.00: the complete composition holds for reading while the
@@ -234,7 +246,11 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
           root.dataset.studioMotion = "off";
           delete root.dataset.studioProgress;
           gsap.set(cards, { clearProps: "transform,opacity,visibility" });
-          if (words.length) gsap.set(words, { clearProps: "transform" });
+          if (words.length) {
+            gsap.set(words, {
+              clearProps: "transform,opacity,visibility",
+            });
+          }
           if (sculpture) gsap.set(sculpture, { clearProps: "transform" });
         };
       });

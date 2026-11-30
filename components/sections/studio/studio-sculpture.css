@@ -63,12 +63,17 @@
   opacity: 0;
 }
 
+/* The stills were rendered at the original 0.29/0.36 radius. The live shader now
+   draws at 1.4x, so the same still is scaled by 1.4 and pinned to the shader's
+   0.5/0.4848 centre. Background-position percentages map the image fraction to
+   the same fraction of the pane, so the enlarged fallback stays aligned with the
+   live body at every pane size without regenerating the asset. */
 [data-studio-fallback-image] {
   position: absolute;
   inset: 0;
-  background-position: center;
+  background-position: 50% 48.5%;
   background-repeat: no-repeat;
-  background-size: contain;
+  background-size: 140%;
 }
 
 [data-studio-fallback-image="light"] {

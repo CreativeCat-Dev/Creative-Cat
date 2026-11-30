@@ -95,22 +95,26 @@ Work Scope with the sticky information rail, Creative Direction, the Style Guide
 copying the Crimson `#DE1B52` swatch, the project gallery and the canonical Next
 Project. It needs `FFMPEG_PATH` and clipboard permission in the browser context.
 
-`e2e/studio-sculpture.js` is the DEL-STUDIO-B We Are Creative Cat suite. It runs
-against the real homepage section and also against a fresh production build
+`e2e/studio-sculpture.js` is the DEL-STUDIO-B.1 We Are Creative Cat suite. It
+runs against the real homepage section and also against a fresh production build
 (production simply skips the development-only context-loss hook). It covers the
-section placement and one-h2 structure, the 170svh sticky runway, the central
-card stack, the intermediate spread, the final evenly spaced cards, reverse
+section placement and one-h2 structure, the 170svh sticky runway, the
+sculpture-only opening, the typography-only composition, the delayed central card
+stack, the intermediate spread, the final evenly spaced cards, reverse
 scrolling, natural release, independent sculpture motion, pointer attraction and
 recovery, live theme switching while paused, the menu's sculpture-motion
-preference, context loss/restoration in development, the static fallback, no
-WebGL, reduced motion, no JavaScript, enlarged text, tablet/mobile, no horizontal
-overflow and the retired laboratory routes. It reports an integrated 120-frame
-RAF sample and, in development, the renderer's own CPU-submission metrics.
+preference, context loss/restoration in development, the enlarged static fallback,
+no WebGL, reduced motion, no JavaScript, enlarged text, tablet/mobile, no
+horizontal overflow and the retired laboratory routes. It reports an integrated
+120-frame RAF sample and, in development, the renderer's own CPU-submission
+metrics.
 
-`e2e/studio-recording.js` writes the DEL-STUDIO-B MP4 under
-`tests/.local/out/studio-b/` (11.3s, 1440×900, 15fps): Selected Work exit, studio
-entrance, independent sculpture motion, the central card stack, the horizontal
-expansion, the final reading state and the natural sticky release. It needs
+`e2e/studio-recording.js` writes the DEL-STUDIO-B.1 MP4 under
+`tests/.local/out/studio-b/` (15.5s, 1440×900, 15fps): Selected Work exit, studio
+entrance, sculpture-only introduction, typography reveal, the complete
+sculpture-and-type hold, the delayed central card stack, the horizontal
+expansion, the final reading state, then the reverse walk back through the same
+states to sculpture-only. It needs
 `FFMPEG_PATH` and runs against either the dev server or a production build.
 
 Recommended first runs after a fresh checkout:
@@ -121,7 +125,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/project-aperture.js` | ~4 min | DEL-00.3C tracking/width match, opposing entrance, measured capsule aperture, one persistent video playing through expansion and reverse, deferred source/poster, caption, lens, pause, sticky release, asset hash, themes, reduced/no-JS/touch and overflow. |
 | `e2e/selected-work.js` | ~7 min | DEL-01A circular Zero reveal and contract, scrubbed whole-card movement, asymmetric placement, descriptions/tags, hover/focus, light/dark surfaces, tablet/mobile, reduced/no-JS, all project routes and hero/aperture preservation; DEL-01B six-project perspective structure and recovery; DEL-01C canonical cover URLs/ratios; DEL-01D.2 theme-following Work archive, local feature/pair sequence, full-width cinematic features, hover zoom, editorial closing and removed hero link. |
 | `e2e/project-case-studies.js` | ~6 min | DEL-02 all 13 case studies: shared architecture and conditional content, complete cover framing, sticky rail and release, palette provenance/copy, Dipakkhik typography, canonical Next Project, themes, 1920/1024/834/390, reduced/no-JS and 404. |
-| `e2e/studio-sculpture.js` | ~6 min | DEL-STUDIO-B homepage section: sticky stage and 170svh runway, central card stack, intermediate spread, final gaps, reverse scroll, natural release, sculpture motion, pointer, live theme switch while paused, menu pause, context loss/restore, static fallback, no-WebGL, reduced/no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated frame pacing. |
+| `e2e/studio-sculpture.js` | ~6 min | DEL-STUDIO-B.1 homepage section: sticky stage and 170svh runway, sculpture-only and type-only intros, delayed central card stack, intermediate spread, final gaps, reverse scroll, natural release, sculpture motion, pointer, live theme switch while paused, menu pause, context loss/restore, static fallback, no-WebGL, reduced/no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated frame pacing. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -179,10 +183,10 @@ DEL-STUDIO-A artefacts under `tests/.local/out/` (historical prototype review):
 
 DEL-STUDIO-B artefacts under `tests/.local/out/` (current homepage section):
 
-- `studio-b/` - the production run: light initial/stacked/intermediate/final,
+- `studio-b/` - the production run: light sculpture-only/typography/stacked/intermediate/final,
   dark final, mobile, tablet, reduced-motion, enlarged-text, no-JS, fallback and
   the integrated performance report.
-- `studio-b/studio.mp4` - 11.3s, 1440×900, 15fps complete section walkthrough
+- `studio-b/studio.mp4` - 15.5s, 1440×900, 15fps complete forward and reverse section walkthrough
   from the production build.
 - `studio-b-dev/` - the development run, including the context-loss/restoration
   check and the dev-only renderer metrics.

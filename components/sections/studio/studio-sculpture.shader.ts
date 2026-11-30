@@ -164,11 +164,25 @@ const FRAGMENT_SHADER = `
   void main() {
     vec2 uv = vec2(vUv.x, 1.0 - vUv.y);
     vec2 size = uSize;
-    float r = min(size.x * 0.29, size.y * 0.36);
 
-    vec2 floatOffset = vec2(sin(uTime * 0.21) * 4.0, cos(uTime * 0.17) * 6.0);
+    // DEL-STUDIO-B.1 — visible footprint. The owner-selected prototype drew the
+    // body at 0.29/0.36 of the pane, so the 620px pane only showed a ~360px
+    // sculpture. 1.4x is the largest uniform scale that keeps the complete
+    // silhouette, ears, deformation, float and pointer attraction inside the
+    // pane at every reference width (1.5x clips at maximum deformation).
+    // The internal material geometry is all expressed in terms of r, so this is
+    // a proportional geometry scale, not a new material.
+    float r = min(size.x * 0.29, size.y * 0.36) * 1.4;
+
+    // Float and pointer travel stay proportional to the pane so small responsive
+    // panes keep the same clearance ratio. At the 620px reference these are
+    // exactly the prototype's 4/6px float and 18/12px attraction.
+    vec2 floatOffset = vec2(
+      sin(uTime * 0.21) * size.x * 0.0064516,
+      cos(uTime * 0.17) * size.y * 0.0096774
+    );
     vec2 center = vec2(size.x * 0.5, size.y * 0.48)
-                + uPointer * vec2(18.0, 12.0)
+                + uPointer * vec2(size.x * 0.0290323, size.y * 0.0193548)
                 + floatOffset;
 
     vec2 p = uv * size - center;

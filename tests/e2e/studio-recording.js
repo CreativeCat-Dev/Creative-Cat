@@ -1,10 +1,11 @@
 /*
- * DEL-STUDIO-B — complete We Are Creative Cat recording.
+ * DEL-STUDIO-B.1 — complete We Are Creative Cat recording.
  *
- * Captures the real homepage sequence:
- *   Selected Work exit -> studio entrance -> independent sculpture motion
- *   -> central card stack -> horizontal expansion -> final reading state
- *   -> natural sticky release.
+ * Captures the corrected homepage sequence in both directions:
+ *   Selected Work exit -> studio entrance -> sculpture-only introduction
+ *   -> typography reveal -> complete sculpture-and-type hold -> card arrival
+ *   -> central stack -> horizontal expansion -> final reading state
+ *   -> reverse through the same states -> sculpture-only.
  *
  * Screenshot frames are encoded with a full ffmpeg build; Playwright's bundled
  * ffmpeg on this machine is muxer-only.
@@ -30,7 +31,6 @@ const TARGET = path.join(OUT, "studio.mp4");
 
 const FPS = 15;
 const VIEWPORT = { width: 1440, height: 900 };
-const VH = VIEWPORT.height;
 
 if (!FFMPEG || !fs.existsSync(FFMPEG)) {
   console.error(
@@ -86,8 +86,10 @@ const easeInOutCubic = (t) =>
   });
 
   const studioStart = await studioProgress(0);
-  const stack = await studioProgress(0.27);
-  const mid = await studioProgress(0.55);
+  const sculptureOnly = await studioProgress(0.08);
+  const intro = await studioProgress(0.34);
+  const stack = await studioProgress(0.49);
+  const mid = await studioProgress(0.66);
   const final = await studioProgress(1);
 
   let frame = 0;
@@ -118,25 +120,41 @@ const easeInOutCubic = (t) =>
   // Selected Work closing project.
   await scrollTo(selectedWorkExit);
   await page.waitForTimeout(700);
-  await hold(12);
-
-  // Natural entrance into the studio.
-  await walk(selectedWorkExit, studioStart, 20);
-  await hold(12);
-
-  // Sculpture motion in the opening stack.
-  await walk(studioStart, stack, 16);
   await hold(10);
 
-  // Central stack, then horizontal expansion.
-  await walk(stack, mid, 24);
+  // Natural entrance into the studio.
+  await walk(selectedWorkExit, studioStart, 16);
   await hold(8);
-  await walk(mid, final, 28);
-  await hold(18);
 
-  // Natural sticky release into the footer.
-  await walk(final, final + VH * 0.22, 14);
+  // Phase 1: sculpture-only, no type, no cards.
+  await walk(studioStart, sculptureOnly, 8);
+  await hold(12);
+
+  // Phase 2-3: typography reveal, complete sculpture-and-type hold.
+  await walk(sculptureOnly, intro, 12);
+  await hold(12);
+
+  // Phase 4: cards arrive into the central stack.
+  await walk(intro, stack, 14);
   await hold(8);
+
+  // Phase 5-6: horizontal expansion and the final reading state.
+  await walk(stack, mid, 16);
+  await hold(6);
+  await walk(mid, final, 18);
+  await hold(14);
+
+  // Reverse: expansion -> central stack -> hidden cards -> type withdrawal.
+  await walk(final, mid, 12);
+  await hold(4);
+  await walk(mid, stack, 12);
+  await hold(5);
+  await walk(stack, intro, 12);
+  await hold(6);
+  await walk(intro, sculptureOnly, 10);
+  await hold(8);
+  await walk(sculptureOnly, studioStart, 6);
+  await hold(4);
 
   await context.close();
   await browser.close();
