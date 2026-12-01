@@ -16,17 +16,19 @@ import "./testimonials.css";
  * Development builds fall back to clearly labelled fixtures so the carousel,
  * keyboard navigation, responsive layouts and video dialog can be verified.
  * The fixture module is imported dynamically inside the development-only branch
- * so it is not part of the production output.
+ * so it is not part of the production output. `data-tt-fixture` and the per-panel
+ * "Fixture" badges identify the placeholder records; no section-level banner is
+ * rendered (DEL-04.1).
  */
 export async function Testimonials() {
   const published = getPublishedTestimonials();
   let items: readonly Testimonial[] = published;
-  let fixtureNotice: string | null = null;
+  let fixture = false;
 
   if (items.length === 0 && process.env.NODE_ENV !== "production") {
     const fixtures = await import("./testimonials.fixtures");
     items = fixtures.TESTIMONIAL_FIXTURES;
-    fixtureNotice = fixtures.TESTIMONIAL_FIXTURE_NOTICE;
+    fixture = true;
   }
 
   if (items.length === 0) return null;
@@ -35,16 +37,11 @@ export async function Testimonials() {
     <section
       data-testimonials
       data-header-surface="inherit"
-      data-tt-fixture={fixtureNotice ? "true" : undefined}
+      data-tt-fixture={fixture ? "true" : undefined}
       aria-labelledby="testimonials-title"
     >
       <div data-tt-shell>
-        {fixtureNotice ? (
-          <p data-tt-fixture-note role="note">
-            {fixtureNotice}
-          </p>
-        ) : null}
-        <TestimonialsCarousel items={items} fixture={Boolean(fixtureNotice)} />
+        <TestimonialsCarousel items={items} fixture={fixture} />
       </div>
     </section>
   );

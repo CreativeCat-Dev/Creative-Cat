@@ -59,32 +59,6 @@
   padding-inline: var(--tt-gutter);
 }
 
-/* --------------------------------------------------------- development note */
-
-[data-tt-fixture-note] {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 clamp(22px, 2.6vw, 30px);
-  padding: 10px 14px;
-  border: 1px dashed var(--tt-accent);
-  border-radius: 10px;
-  color: var(--tt-ink);
-  font-family: var(--font-sans);
-  font-size: min(0.75rem, 5vw);
-  line-height: 1.4;
-  letter-spacing: 0.01em;
-}
-
-[data-tt-fixture-note]::before {
-  content: "";
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--tt-accent);
-}
-
 /* ------------------------------------------------------------- introduction */
 
 [data-tt-header] {

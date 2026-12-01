@@ -138,10 +138,11 @@ Marketing, alternating neighbours, Web & App Development and the natural exit.
 Without `FFMPEG_PATH` the verification still runs and the recording step is
 skipped.
 
-`e2e/testimonials.js` is the DEL-04 Client Relationships & Testimonials suite.
-It has two modes. `TT_EXPECT=fixtures` (development) drives the clearly labelled
-development fixtures: the finalized homepage order and section placement, the
-intro copy, the 880–940px editorial card, the 60/40 copy/media split, the
+`e2e/testimonials.js` is the DEL-04 / DEL-04.1 Client Relationships &
+Testimonials suite. It has two modes. `TT_EXPECT=fixtures` (development) drives
+the clearly labelled development fixtures: the finalized homepage order and
+section placement, the intro copy, the absence of the removed preview banner and
+its reserved space, the 880–940px editorial card, the 60/40 copy/media split, the
 deliberate next-card preview, previous/next boundaries, rapid-navigation
 overwrite recovery, `Home`/`End`/arrow-key navigation, horizontal and vertical
 touch swipes, light/dark surfaces, tablet, mobile, reduced motion, no-JS,
@@ -263,7 +264,8 @@ production section is intentionally absent until approved content exists):
   `desktop-position-2.png`, `carousel-mid.png`, `carousel-final.png`,
   `cards-closeup.png`, `tablet.png`, `mobile.png`, `mobile-cards.png`,
   `reduced.png`, `nojs.png`, `enlarged.png`, `video-dialog.png` and
-  `report.json`. Every image carries the visible development-fixture notice.
+  `report.json`. Every image keeps the per-panel "Fixture" badges; DEL-04.1
+  removed the section-level preview banner.
 - `testimonials/testimonials.mp4` - 4.8s, 1440x900, 15fps: the section
   entrance, first-to-second navigation, second-to-third navigation and the
   return step.

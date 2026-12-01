@@ -143,6 +143,7 @@ const READ = () => {
   if (!section) return base;
 
   const track = section.querySelector("[data-tt-track]");
+  const header = section.querySelector("[data-tt-header]");
   const cards = [...section.querySelectorAll("[data-tt-card]")];
   const rect = (element) => {
     if (!element) return null;
@@ -195,9 +196,14 @@ const READ = () => {
   return {
     ...base,
     fixture: section.getAttribute("data-tt-fixture"),
-    fixtureNote: section
-      .querySelector("[data-tt-fixture-note]")
-      ?.textContent?.trim() ?? "",
+    previewBanner: Boolean(section.querySelector("[data-tt-fixture-note]")),
+    gapAboveHeader: header
+      ? +(
+          header.getBoundingClientRect().top -
+          section.getBoundingClientRect().top -
+          parseFloat(getComputedStyle(section).paddingTop)
+        ).toFixed(2)
+      : null,
     eyebrow: section.querySelector("[data-tt-eyebrow]")?.textContent?.trim() ?? "",
     title: section.querySelector("[data-tt-title]")?.textContent?.trim() ?? "",
     support: section.querySelector("[data-tt-support]")?.textContent?.trim() ?? "",
@@ -354,9 +360,10 @@ async function runDesktop(browser) {
   check(initial.present, `${tag}: testimonial section missing`);
   checkOrder(initial, tag, true);
   check(initial.fixture === "true", `${tag}: fixture marker missing`);
+  check(!initial.previewBanner, `${tag}: development preview banner returned`);
   check(
-    initial.fixtureNote.includes("not approved for publication"),
-    `${tag}: fixture note ${initial.fixtureNote}`,
+    initial.gapAboveHeader !== null && Math.abs(initial.gapAboveHeader) <= 1,
+    `${tag}: space above the header ${initial.gapAboveHeader}`,
   );
   checkIntro(initial, tag);
   checkCards(initial, tag, 3);
@@ -970,7 +977,6 @@ async function runPublicGate(browser) {
     "Sample Client",
     "Fixture Client",
     "Example Group",
-    "Development preview",
   ];
   forbidden.forEach((needle) => {
     check(!body.includes(needle), `${tag}: unapproved fixture content "${needle}"`);

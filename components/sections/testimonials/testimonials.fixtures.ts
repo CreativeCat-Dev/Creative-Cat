@@ -6,13 +6,10 @@ import type { Testimonial } from "./testimonials.data";
  * These records exist so the carousel, attribution, text-only layout and video
  * dialog can be verified before the owner supplies genuine client feedback.
  * Every name, company and quotation is deliberately a labelled placeholder; the
- * section shows a visible fixture notice and each media panel carries a
+ * section keeps its `data-tt-fixture` marker and each media panel carries a
  * "Fixture" badge. They are imported only when `NODE_ENV !== "production"` and
  * can never pass `getPublishedTestimonials()`.
  */
-export const TESTIMONIAL_FIXTURE_NOTICE =
-  "Development preview — placeholder testimonials, not approved for publication.";
-
 export const TESTIMONIAL_FIXTURES: readonly Testimonial[] = [
   {
     id: "fixture-video",
