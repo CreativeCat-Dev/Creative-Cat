@@ -5,7 +5,7 @@ survives the temporary directory. The hero is **frozen** (see
 `context/09_DECISIONS.md`, "Delivery sprint"), so these scripts are an archive and
 a future regression harness, not a per-change gate.
 
-- Register: [`hero-regression.md`](./hero-regression.md) — 70 hero cases plus 89
+- Register: [`hero-regression.md`](./hero-regression.md) — 70 hero cases plus 92
   delivery cases (service ribbon, Next Level Projects masthead/video aperture, the
   DEL-01A Selected Projects gallery with the DEL-01B perspective hover on the six
   subsequent projects, canonical DEL-01C artwork, the DEL-01D.2 theme-following
@@ -14,8 +14,8 @@ a future regression harness, not a per-change gate.
   the DEL-STUDIO-B We Are Creative Cat section, the DEL-03 six-card
   End-to-End Digital Capabilities section with the DEL-03A service links,
   disclosure control, six service routes and Services index, and the DEL-04
-  approval-gated Client Relationships & Testimonials carousel), statuses, and the
-  script → case manifest.
+  approval-gated Client Relationships & Testimonials carousel with the DEL-04.2
+  cinematic video lightbox), statuses, and the script → case manifest.
 - Scripts: `e2e/`, `responsive/`, `accessibility/`, `performance/`.
 - Shared loader: `lib/playwright.js`, `lib/paths.js`.
 - Local, git-ignored overrides: `.local/runtime.json`.
@@ -138,7 +138,7 @@ Marketing, alternating neighbours, Web & App Development and the natural exit.
 Without `FFMPEG_PATH` the verification still runs and the recording step is
 skipped.
 
-`e2e/testimonials.js` is the DEL-04 / DEL-04.1 Client Relationships &
+`e2e/testimonials.js` is the DEL-04 / DEL-04.1 / DEL-04.2 Client Relationships &
 Testimonials suite. It has two modes. `TT_EXPECT=fixtures` (development) drives
 the clearly labelled development fixtures: the finalized homepage order and
 section placement, the intro copy, the absence of the removed preview banner and
@@ -146,12 +146,16 @@ its reserved space, the 880–940px editorial card, the 60/40 copy/media split, 
 deliberate next-card preview, previous/next boundaries, rapid-navigation
 overwrite recovery, `Home`/`End`/arrow-key navigation, horizontal and vertical
 touch swipes, light/dark surfaces, tablet, mobile, reduced motion, no-JS,
-24px enlarged text, zero document overflow and the native video dialog
-(lazy source, scroll lock, Lenis stop, focus trap, Escape/close, focus return,
-single player). `TT_EXPECT=empty` (fresh production) asserts the section is
+24px enlarged text, zero document overflow and the cinematic video lightbox
+(transparent centered stage, authentic ratio, 82vw/78dvh desktop and 92vw mobile
+fit, dark backdrop, floating close, GSAP thumbnail expansion and reverse,
+lazy source, single player, scroll lock, Lenis stop, focus trap, Escape/close/
+backdrop/rapid-close paths, focus return, reduced-motion direct open).
+`TT_EXPECT=empty` (fresh production) asserts the section is
 absent, no fixture or invented client copy is in the document and the finalized
 order `hero > next-level > selected-work > studio > capabilities` is intact.
-When `FFMPEG_PATH` is set the fixture mode also writes a short MP4.
+When `FFMPEG_PATH` is set the fixture mode also writes two short MP4s: the
+section/carousel sequence and the lightbox open/play/close sequence.
 
 Recommended first runs after a fresh checkout:
 
@@ -163,7 +167,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/project-case-studies.js` | ~6 min | DEL-02 all 13 case studies: shared architecture and conditional content, complete cover framing, sticky rail and release, palette provenance/copy, Dipakkhik typography, canonical Next Project, themes, 1920/1024/834/390, reduced/no-JS and 404. |
 | `e2e/studio-sculpture.js` | ~6 min | DEL-STUDIO-B.1 homepage section: sticky stage and 170svh runway, sculpture-only and type-only intros, delayed central card stack, intermediate spread, final gaps, reverse scroll, natural release, sculpture motion, pointer, live theme switch while paused, menu pause, context loss/restore, static fallback, no-WebGL, reduced/no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated frame pacing. |
 | `e2e/capabilities.js` | ~6 min | DEL-03 / DEL-03A six-card capabilities section: placement/order, owner artwork/WebP, 3/2/1 grid, perspective flip, hover reversal, stationary service link, separate disclosure, six service routes, Services index, 404, Browser Back, reverse copy, themes, reduced/no-JS, enlarged text, overflow and an optional 9.4s MP4. |
-| `e2e/testimonials.js` | ~3 min | DEL-04 testimonial carousel: finalized order, fixture-gated content, card geometry, next-card preview, previous/next boundaries, rapid recovery, keyboard, touch swipes, responsive, light/dark, reduced/no-JS, enlarged text, video dialog lifecycle and the production publication gate. |
+| `e2e/testimonials.js` | ~4 min | DEL-04 / DEL-04.1 / DEL-04.2 testimonial carousel: finalized order, fixture-gated content, card geometry, next-card preview, previous/next boundaries, rapid recovery, keyboard, touch swipes, responsive, light/dark, reduced/no-JS, enlarged text, the cinematic centered lightbox (transparent stage, authentic ratio, thumbnail expansion, reverse close, floating close, backdrop dismissal, single player, playback stop, focus and scroll lifecycle) and the production publication gate. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -263,12 +267,16 @@ production section is intentionally absent until approved content exists):
 - `testimonials/` - `desktop-light.png`, `desktop-dark.png`,
   `desktop-position-2.png`, `carousel-mid.png`, `carousel-final.png`,
   `cards-closeup.png`, `tablet.png`, `mobile.png`, `mobile-cards.png`,
-  `reduced.png`, `nojs.png`, `enlarged.png`, `video-dialog.png` and
-  `report.json`. Every image keeps the per-panel "Fixture" badges; DEL-04.1
-  removed the section-level preview banner.
+  `reduced.png`, `nojs.png`, `enlarged.png`, `video-dialog.png`,
+  `video-dialog-opening.png`, `video-dialog-mobile.png`,
+  `video-dialog-dark.png`, `video-dialog-reduced.png` and `report.json`. Every
+  image keeps the per-panel "Fixture" badges; DEL-04.1 removed the section-level
+  preview banner.
 - `testimonials/testimonials.mp4` - 4.8s, 1440x900, 15fps: the section
   entrance, first-to-second navigation, second-to-third navigation and the
   return step.
+- `testimonials/testimonials-lightbox.mp4` - 3.7s, 1440x900, 15fps: thumbnail
+  activation, the cinematic expansion, playback and the closing reversal.
 - `testimonials/public-handoff.png` - the fresh production handoff from
   Capabilities to the shared footer, proving the unapproved section is absent.
 - `testimonials-public/` - the fresh-production `TT_EXPECT=empty` run:

@@ -496,68 +496,123 @@
   }
 }
 
-/* --------------------------------------------------------------------- dialog */
+/* ------------------------------------------------------------------ lightbox */
 
+/*
+ * Tailwind's preflight sets `margin: 0` on every element, which cancels the UA
+ * `margin: auto` that normally centers a modal `<dialog>`. With the modal's
+ * `position: fixed; inset: 0`, that anchored the old panel to the viewport's
+ * top-left corner. The lightbox is deliberately a transparent, full-viewport
+ * stage instead: centering comes from flex alignment, never a translate offset.
+ */
 [data-tt-dialog] {
-  width: min(980px, calc(100vw - 40px));
-  max-width: calc(100vw - 40px);
-  max-height: calc(100svh - 40px);
+  --tt-video-ratio: 1.7778;
+
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--tt-card-line);
-  border-radius: 18px;
-  background: var(--tt-card);
-  color: var(--tt-ink);
-  overflow: auto;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+[data-tt-dialog][open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 [data-tt-dialog]::backdrop {
-  background: rgb(21 14 52 / 0.72);
+  background: transparent;
 }
 
-[data-tt-dialog-panel] {
-  padding: clamp(16px, 2vw, 24px);
+[data-tt-dialog-scrim] {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 72% 62% at 50% 44%,
+      rgb(99 19 57 / 0.38),
+      transparent 72%
+    ),
+    rgb(10 6 24 / 0.92);
+  -webkit-backdrop-filter: blur(14px) saturate(0.82);
+  backdrop-filter: blur(14px) saturate(0.82);
+  opacity: 0;
+  pointer-events: none;
 }
 
-[data-tt-dialog-head] {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 20px;
-  padding-bottom: clamp(14px, 1.6vw, 20px);
+[data-tt-dialog-media] {
+  position: relative;
+  z-index: 1;
+  width: min(82vw, 1280px, calc(78dvh * var(--tt-video-ratio)));
+  max-width: 94vw;
+  aspect-ratio: var(--tt-video-ratio);
+  border-radius: 8px;
+  background: #08050f;
+  box-shadow:
+    0 40px 90px -30px rgb(0 0 0 / 0.85),
+    0 0 0 1px rgb(255 255 255 / 0.06);
+  overflow: hidden;
 }
 
-[data-tt-dialog-eyebrow] {
-  margin: 0 0 6px;
-  color: var(--tt-accent-text);
-  font-family: var(--font-sans);
-  font-size: min(0.6875rem, 4.2vw);
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+[data-tt-dialog-video] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #08050f;
 }
 
-[data-tt-dialog-title] {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: min(clamp(1.5rem, 2.4vw, 2rem), 8vw);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  overflow-wrap: break-word;
+/*
+ * Decorative shared-element layer. It is `aria-hidden`, non-interactive and
+ * removed after the expansion; only the real, native-controls player remains.
+ */
+[data-tt-dialog-poster] {
+  position: fixed;
+  z-index: 2;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: none;
+  width: 0;
+  height: 0;
+  border-radius: 10px;
+  background-color: #150e34;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: left, top, width, height, border-radius;
 }
 
 [data-tt-dialog-close] {
+  position: fixed;
+  z-index: 3;
+  top: max(16px, calc(env(safe-area-inset-top, 0px) + 8px));
+  right: max(16px, calc(env(safe-area-inset-right, 0px) + 8px));
   display: grid;
-  flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  margin: 0;
   padding: 0;
-  border: 1px solid var(--tt-card-line);
+  border: 1px solid rgb(255 255 255 / 0.28);
   border-radius: 50%;
-  background: transparent;
-  color: var(--tt-ink);
+  background: rgb(21 14 52 / 0.62);
+  color: #ffffff;
   cursor: pointer;
+  opacity: 0;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   transition:
     background-color 200ms ease,
     border-color 200ms ease,
@@ -565,27 +620,20 @@
 }
 
 [data-tt-dialog-close] svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
 }
 
-[data-tt-dialog-close]:hover {
+[data-tt-dialog-close]:hover,
+[data-tt-dialog-close]:focus-visible {
   border-color: var(--tt-accent);
   background: var(--tt-accent);
   color: #ffffff;
 }
 
 [data-tt-dialog-close]:focus-visible {
-  outline: 2px solid var(--tt-accent);
+  outline: 2px solid #ffffff;
   outline-offset: 3px;
-}
-
-[data-tt-dialog-video] {
-  display: block;
-  width: 100%;
-  max-height: calc(100svh - 190px);
-  border-radius: 12px;
-  background: #150e34;
 }
 
 /* ------------------------------------------------------------- responsive */
@@ -644,15 +692,30 @@
   [data-tt-track] {
     gap: 16px;
   }
+}
 
-  [data-tt-dialog] {
-    width: calc(100vw - 24px);
-    max-width: calc(100vw - 24px);
-    max-height: calc(100svh - 24px);
+/*
+ * Phone lightbox: a wide, centered player, with the floating close control
+ * pulled into the safe area. The height term keeps portrait videos and short
+ * landscape viewports fully visible.
+ */
+@media (max-width: 767.98px) {
+  [data-tt-dialog-media] {
+    width: min(92vw, calc(78dvh * var(--tt-video-ratio)));
+    max-width: 92vw;
   }
 
-  [data-tt-dialog-video] {
-    max-height: calc(100svh - 210px);
+  [data-tt-dialog-close] {
+    top: max(12px, calc(env(safe-area-inset-top, 0px) + 6px));
+    right: max(12px, calc(env(safe-area-inset-right, 0px) + 6px));
+    width: 46px;
+    height: 46px;
+  }
+}
+
+@media (max-height: 540px) {
+  [data-tt-dialog-media] {
+    width: min(88vw, calc(68dvh * var(--tt-video-ratio)));
   }
 }
 

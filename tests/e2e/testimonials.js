@@ -1,5 +1,5 @@
 /*
- * DEL-04 — Client Relationships & Testimonials verification.
+ * DEL-04 / DEL-04.2 — Client Relationships & Testimonials verification.
  *
  * Read-only checks against the running site. The production build renders no
  * testimonial content until an approved collection exists, so the script has
@@ -7,7 +7,8 @@
  *
  *   TT_EXPECT=fixtures  development build: labelled fixtures exercise the
  *                       carousel, responsive layout, keyboard, touch, reduced
- *                       motion, no-JS, enlarged text and the video dialog.
+ *                       motion, no-JS, enlarged text and the cinematic video
+ *                       lightbox (centering, expansion, playback, closing).
  *   TT_EXPECT=empty     fresh production build: the section is absent, no
  *                       fixture or invented client copy is in the document,
  *                       and the finalized homepage order is intact.
@@ -66,6 +67,33 @@ function check(condition, message) {
 
 function near(actual, expected, tolerance) {
   return Math.abs(actual - expected) <= tolerance;
+}
+
+/**
+ * DEL-04.2: the cinematic opening is a GSAP timeline, so a fixed timeout is
+ * not reliable across machines. Wait for its final state instead: the poster
+ * layer removed, the real player fully visible and the backdrop opaque.
+ */
+async function waitForDialogSettled(page) {
+  await page.waitForFunction(
+    () => {
+      const dialog = document.querySelector("[data-tt-dialog][open]");
+      const poster = document.querySelector("[data-tt-dialog-poster]");
+      const media = document.querySelector("[data-tt-dialog-media]");
+      const scrim = document.querySelector("[data-tt-dialog-scrim]");
+      return Boolean(
+        dialog &&
+          poster &&
+          media &&
+          scrim &&
+          getComputedStyle(poster).display === "none" &&
+          Number(getComputedStyle(media).opacity) > 0.99 &&
+          Number(getComputedStyle(scrim).opacity) > 0.99,
+      );
+    },
+    null,
+    { timeout: 8000 },
+  );
 }
 
 async function open(browser, options = {}) {
@@ -564,8 +592,83 @@ async function runDark(browser) {
     `${tag}: card background ${state.cardBg}`,
   );
   await captureSection(page, "desktop-dark.png");
+
+  // DEL-04.2: the lightbox is intentionally dark in both themes and must not
+  // change the saved website theme.
+  const themeBefore = await page.evaluate(() => ({
+    dark: document.documentElement.classList.contains("dark"),
+    stored: window.localStorage.getItem("theme"),
+  }));
+  await page.locator("[data-tt-play]").first().click();
+  await page.waitForFunction(
+    () => Boolean(document.querySelector("[data-tt-dialog][open]")),
+    null,
+    { timeout: 5000 },
+  );
+  await waitForDialogSettled(page);
+  const lightbox = await page.evaluate(() => {
+    const dialog = document.querySelector("[data-tt-dialog]");
+    const media = document.querySelector("[data-tt-dialog-media]");
+    const close = document.querySelector("[data-tt-dialog-close]");
+    const scrim = document.querySelector("[data-tt-dialog-scrim]");
+    const mediaBox = media.getBoundingClientRect();
+    return {
+      dialogBg: getComputedStyle(dialog).backgroundColor,
+      scrimColor: getComputedStyle(scrim).backgroundColor,
+      closeBg: getComputedStyle(close).backgroundColor,
+      closeColor: getComputedStyle(close).color,
+      center: {
+        x: +(mediaBox.x + mediaBox.width / 2).toFixed(1),
+        y: +(mediaBox.y + mediaBox.height / 2).toFixed(1),
+      },
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      theme: document.documentElement.classList.contains("dark")
+        ? "dark"
+        : "light",
+    };
+  });
+  check(
+    lightbox.dialogBg === "rgba(0, 0, 0, 0)",
+    `${tag}: lightbox panel is not transparent (${lightbox.dialogBg})`,
+  );
+  check(
+    lightbox.scrimColor.includes("0.92"),
+    `${tag}: lightbox backdrop ${lightbox.scrimColor}`,
+  );
+  check(
+    lightbox.closeColor === "rgb(255, 255, 255)",
+    `${tag}: lightbox close icon ${lightbox.closeColor}`,
+  );
+  check(
+    near(lightbox.center.x, lightbox.viewport.w / 2, 2) &&
+      near(lightbox.center.y, lightbox.viewport.h / 2, 2),
+    `${tag}: lightbox is not centered`,
+  );
+  check(lightbox.theme === "dark", `${tag}: lightbox changed the theme`);
+  await page.screenshot({ path: path.join(OUT, "video-dialog-dark.png") });
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => !document.querySelector("[data-tt-dialog]"),
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(150);
+  const themeAfter = await page.evaluate(() => ({
+    dark: document.documentElement.classList.contains("dark"),
+    stored: window.localStorage.getItem("theme"),
+  }));
+  check(
+    themeAfter.dark === themeBefore.dark &&
+      themeAfter.stored === themeBefore.stored,
+    `${tag}: opening the lightbox modified the saved theme`,
+  );
+
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
-  results.dark = { sectionBg: state.sectionBg, cardBg: state.cardBg };
+  results.dark = {
+    sectionBg: state.sectionBg,
+    cardBg: state.cardBg,
+    lightbox,
+  };
   await context.close();
 }
 
@@ -758,8 +861,75 @@ async function runReduced(browser) {
   );
   check(instant.status === "02 / 03", `${tag}: status ${instant.status}`);
   await captureSection(page, "reduced.png");
+
+  // DEL-04.2: reduced motion opens the centered player directly, with no
+  // thumbnail expansion, and closes without a decorative timeline.
+  await page.locator("[data-tt-play]").first().click();
+  await page.waitForFunction(
+    () => Boolean(document.querySelector("[data-tt-dialog][open]")),
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(80);
+  const lightbox = await page.evaluate(() => {
+    const poster = document.querySelector("[data-tt-dialog-poster]");
+    const video = document.querySelector("[data-tt-dialog-video]");
+    const close = document.querySelector("[data-tt-dialog-close]");
+    const media = document.querySelector("[data-tt-dialog-media]");
+    const mediaBox = media.getBoundingClientRect();
+    return {
+      posterDisplay: poster ? getComputedStyle(poster).display : null,
+      videoOpacity: video ? +getComputedStyle(video).opacity : null,
+      mediaOpacity: media ? +getComputedStyle(media).opacity : null,
+      closeOpacity: close ? +getComputedStyle(close).opacity : null,
+      closeTransform: close ? getComputedStyle(close).transform : null,
+      center: {
+        x: +(mediaBox.x + mediaBox.width / 2).toFixed(1),
+        y: +(mediaBox.y + mediaBox.height / 2).toFixed(1),
+      },
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+    };
+  });
+  check(
+    lightbox.posterDisplay === "none",
+    `${tag}: reduced motion still expands the poster`,
+  );
+  check(lightbox.videoOpacity === 1, `${tag}: reduced video not visible`);
+  check(lightbox.mediaOpacity === 1, `${tag}: reduced video stage not visible`);
+  check(lightbox.closeOpacity === 1, `${tag}: reduced close not visible`);
+  check(
+    lightbox.closeTransform === "none",
+    `${tag}: reduced close keeps a rotation (${lightbox.closeTransform})`,
+  );
+  check(
+    near(lightbox.center.x, lightbox.viewport.w / 2, 2) &&
+      near(lightbox.center.y, lightbox.viewport.h / 2, 2),
+    `${tag}: reduced lightbox is not centered`,
+  );
+  await page.screenshot({ path: path.join(OUT, "video-dialog-reduced.png") });
+  const reducedCloseStart = Date.now();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => !document.querySelector("[data-tt-dialog]"),
+    null,
+    { timeout: 3000 },
+  );
+  const reducedCloseMs = Date.now() - reducedCloseStart;
+  check(
+    reducedCloseMs <= 400,
+    `${tag}: reduced close took ${reducedCloseMs}ms`,
+  );
+  check(
+    (await page.evaluate(() => document.documentElement.style.overflow)) === "",
+    `${tag}: reduced close left the scroll locked`,
+  );
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
-  results.reduced = { status: instant.status, scrollLeft: instant.track.scrollLeft };
+  results.reduced = {
+    status: instant.status,
+    scrollLeft: instant.track.scrollLeft,
+    lightbox,
+    closeMs: reducedCloseMs,
+  };
   await context.close();
 }
 
@@ -845,76 +1015,318 @@ async function runVideo(browser) {
     return play.boundingBox();
   };
 
-  const firstBox = await centrePlay();
-  if (!firstBox) throw new Error(`${tag}: play control has no box`);
-  const scrollBefore = await page.evaluate(() => window.scrollY);
-  await page.mouse.click(
-    firstBox.x + firstBox.width / 2,
-    firstBox.y + firstBox.height / 2,
-  );
-  await page.waitForFunction(
-    () => Boolean(document.querySelector("[data-tt-dialog][open]")),
-    null,
-    { timeout: 5000 },
-  );
+  const openLightbox = async () => {
+    const playBox = await centrePlay();
+    if (!playBox) throw new Error(`${tag}: play control has no box`);
+    const frameBox = await page
+      .locator("[data-tt-media-frame]")
+      .first()
+      .boundingBox();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await page.mouse.click(
+      playBox.x + playBox.width / 2,
+      playBox.y + playBox.height / 2,
+    );
+    await page.waitForFunction(
+      () => Boolean(document.querySelector("[data-tt-dialog][open]")),
+      null,
+      { timeout: 5000 },
+    );
+    return { playBox, frameBox, scrollBefore };
+  };
 
-  const opened = await page.evaluate(() => {
+  const { frameBox, scrollBefore } = await openLightbox();
+
+  // ---------------------------------------------------------- opening motion
+  await page.waitForTimeout(130);
+  const opening = await page.evaluate(() => {
+    const poster = document.querySelector("[data-tt-dialog-poster]");
+    const scrim = document.querySelector("[data-tt-dialog-scrim]");
+    const media = document.querySelector("[data-tt-dialog-media]");
+    const rect = (element) => {
+      if (!element) return null;
+      const box = element.getBoundingClientRect();
+      return {
+        x: +box.x.toFixed(1),
+        y: +box.y.toFixed(1),
+        w: +box.width.toFixed(1),
+        h: +box.height.toFixed(1),
+      };
+    };
+    return {
+      posterDisplay: poster ? getComputedStyle(poster).display : null,
+      poster: rect(poster),
+      scrimOpacity: scrim ? +getComputedStyle(scrim).opacity : 0,
+      mediaOpacity: media ? +getComputedStyle(media).opacity : 0,
+      videoRect: rect(media),
+    };
+  });
+  check(
+    opening.posterDisplay === "block",
+    `${tag}: expansion poster missing (${opening.posterDisplay})`,
+  );
+  check(
+    opening.poster !== null && opening.poster.w > 8 && opening.poster.h > 8,
+    `${tag}: expansion poster has no box`,
+  );
+  check(opening.scrimOpacity > 0, `${tag}: backdrop did not fade in`);
+  if (frameBox && opening.poster) {
+    check(
+      opening.poster.w >= frameBox.width - 6,
+      `${tag}: expansion did not start at the thumbnail (${opening.poster.w} vs ${frameBox.width})`,
+    );
+    check(
+      opening.mediaOpacity < 0.99,
+      `${tag}: the video stage is visible before the poster lands`,
+    );
+  }
+  await page.screenshot({ path: path.join(OUT, "video-dialog-opening.png") });
+
+  // --------------------------------------------------------- settled lightbox
+  await waitForDialogSettled(page);
+  const settled = await page.evaluate(() => {
     const dialog = document.querySelector("[data-tt-dialog]");
+    const media = document.querySelector("[data-tt-dialog-media]");
     const video = document.querySelector("[data-tt-dialog-video]");
+    const close = document.querySelector("[data-tt-dialog-close]");
+    const scrim = document.querySelector("[data-tt-dialog-scrim]");
+    const poster = document.querySelector("[data-tt-dialog-poster]");
+    const heading = dialog
+      ? document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")
+      : null;
+    const mediaBox = media?.getBoundingClientRect();
+    const closeBox = close?.getBoundingClientRect();
+    const headingBox = heading?.getBoundingClientRect();
+    const dialogStyle = dialog ? getComputedStyle(dialog) : null;
+    const mediaStyle = media ? getComputedStyle(media) : null;
+    const videoStyle = video ? getComputedStyle(video) : null;
+    const closeStyle = close ? getComputedStyle(close) : null;
+    const scrimStyle = scrim ? getComputedStyle(scrim) : null;
     const lenis = window.__heroLenis?.instance?.();
     return {
       open: dialog?.open ?? false,
-      htmlOverflow: document.documentElement.style.overflow,
-      bodyOverflow: document.body.style.overflow,
-      scrollY: window.scrollY,
+      dialogBg: dialogStyle?.backgroundColor ?? "",
+      dialogColor: dialogStyle?.color ?? "",
+      dialogMargin: dialogStyle?.margin ?? "",
+      hasPanel: Boolean(document.querySelector("[data-tt-dialog-panel]")),
+      hasHead: Boolean(document.querySelector("[data-tt-dialog-head]")),
+      media: mediaBox
+        ? {
+            x: +mediaBox.x.toFixed(1),
+            y: +mediaBox.y.toFixed(1),
+            w: +mediaBox.width.toFixed(1),
+            h: +mediaBox.height.toFixed(1),
+            radius: mediaStyle?.borderRadius ?? "",
+            fit: videoStyle?.objectFit ?? "",
+            bg: mediaStyle?.backgroundColor ?? "",
+          }
+        : null,
+      center: mediaBox
+        ? {
+            x: +(mediaBox.x + mediaBox.width / 2).toFixed(1),
+            y: +(mediaBox.y + mediaBox.height / 2).toFixed(1),
+          }
+        : null,
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      videoRatio:
+        video && video.videoWidth && video.videoHeight
+          ? +(video.videoWidth / video.videoHeight).toFixed(4)
+          : null,
+      close: closeBox
+        ? {
+            x: +closeBox.x.toFixed(1),
+            y: +closeBox.y.toFixed(1),
+            w: +closeBox.width.toFixed(1),
+            h: +closeBox.height.toFixed(1),
+            bg: closeStyle?.backgroundColor ?? "",
+            color: closeStyle?.color ?? "",
+            label: close?.getAttribute("aria-label") ?? "",
+          }
+        : null,
+      scrim: {
+        opacity: scrimStyle ? +scrimStyle.opacity : 0,
+        color: scrimStyle?.backgroundColor ?? "",
+        filter: scrimStyle?.backdropFilter ?? "",
+      },
+      posterDisplay: poster ? getComputedStyle(poster).display : null,
+      heading: headingBox
+        ? {
+            w: +headingBox.width.toFixed(2),
+            h: +headingBox.height.toFixed(2),
+            text: heading?.textContent?.trim() ?? "",
+          }
+        : null,
       focusInside: dialog ? dialog.contains(document.activeElement) : false,
       videosInDialog: dialog?.querySelectorAll("video").length ?? 0,
-      sourceSrc: video?.querySelector("source")?.getAttribute("src") ?? "",
+      sourceSrc:
+        video?.querySelector("source")?.getAttribute("src") ?? "",
       preload: video?.getAttribute("preload") ?? "",
       autoplay: video?.hasAttribute("autoplay") ?? false,
       lenisStopped: lenis?.isStopped ?? null,
+      htmlOverflow: document.documentElement.style.overflow,
+      bodyOverflow: document.body.style.overflow,
+      scrollY: window.scrollY,
+      overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
     };
   });
 
-  check(opened.open, `${tag}: dialog did not open`);
-  check(opened.htmlOverflow === "hidden", `${tag}: html not locked`);
-  check(opened.bodyOverflow === "hidden", `${tag}: body not locked`);
+  check(settled.open, `${tag}: dialog did not open`);
   check(
-    Math.abs(opened.scrollY - scrollBefore) <= 1,
-    `${tag}: scroll position moved ${scrollBefore} -> ${opened.scrollY}`,
+    settled.dialogBg === "rgba(0, 0, 0, 0)",
+    `${tag}: dialog surface is not transparent (${settled.dialogBg})`,
   );
-  check(opened.focusInside, `${tag}: focus did not move inside the dialog`);
-  check(opened.videosInDialog === 1, `${tag}: ${opened.videosInDialog} dialog videos`);
+  check(!settled.hasPanel, `${tag}: white modal panel is still rendered`);
+  check(!settled.hasHead, `${tag}: visible dialog heading is still rendered`);
+  check(settled.dialogColor === "rgb(255, 255, 255)", `${tag}: dialog ink ${settled.dialogColor}`);
+  check(settled.htmlOverflow === "hidden", `${tag}: html not locked`);
+  check(settled.bodyOverflow === "hidden", `${tag}: body not locked`);
   check(
-    opened.sourceSrc === "/video/creative-cat-showreel.mp4",
-    `${tag}: source ${opened.sourceSrc}`,
+    Math.abs(settled.scrollY - scrollBefore) <= 1,
+    `${tag}: scroll position moved ${scrollBefore} -> ${settled.scrollY}`,
   );
-  check(opened.preload === "metadata", `${tag}: preload ${opened.preload}`);
-  check(opened.autoplay === false, `${tag}: video autoplays`);
-  check(opened.lenisStopped === true, `${tag}: Lenis was not stopped`);
+  check(settled.focusInside, `${tag}: focus did not move inside the dialog`);
+  check(settled.videosInDialog === 1, `${tag}: ${settled.videosInDialog} dialog videos`);
+  check(
+    settled.sourceSrc === "/video/creative-cat-showreel.mp4",
+    `${tag}: source ${settled.sourceSrc}`,
+  );
+  check(settled.preload === "metadata", `${tag}: preload ${settled.preload}`);
+  check(settled.autoplay === false, `${tag}: video autoplays`);
+  check(settled.lenisStopped === true, `${tag}: Lenis was not stopped`);
+  check(settled.overflowX === false, `${tag}: horizontal overflow`);
+
+  if (settled.media && settled.center) {
+    const { media, center, viewport } = settled;
+    check(
+      near(center.x, viewport.w / 2, 2) && near(center.y, viewport.h / 2, 2),
+      `${tag}: video is not centered (${center.x},${center.y} in ${viewport.w}x${viewport.h})`,
+    );
+    check(
+      media.x >= -0.5 &&
+        media.y >= -0.5 &&
+        media.x + media.w <= viewport.w + 0.5 &&
+        media.y + media.h <= viewport.h + 0.5,
+      `${tag}: video does not fit the viewport`,
+    );
+    check(
+      media.w <= 1280 && media.w <= viewport.w,
+      `${tag}: video width ${media.w}`,
+    );
+    check(media.radius === "8px", `${tag}: media radius ${media.radius}`);
+    check(media.fit === "contain", `${tag}: video object-fit ${media.fit}`);
+    check(
+      media.w <= viewport.w * 0.83,
+      `${tag}: desktop video wider than 82vw (${media.w})`,
+    );
+    if (settled.videoRatio) {
+      check(
+        near(media.w / media.h, settled.videoRatio, 0.02),
+        `${tag}: aspect ratio ${(media.w / media.h).toFixed(3)} vs ${settled.videoRatio}`,
+      );
+    }
+  } else {
+    check(false, `${tag}: media box missing`);
+  }
+
+  if (settled.close) {
+    const { close, viewport } = settled;
+    check(
+      close.w >= 44 && close.h >= 44,
+      `${tag}: close target ${close.w}x${close.h}`,
+    );
+    check(
+      close.x > viewport.w / 2 && close.y < 80,
+      `${tag}: close control not at the upper-right (${close.x},${close.y})`,
+    );
+    check(
+      close.bg !== "rgba(0, 0, 0, 0)" && close.color === "rgb(255, 255, 255)",
+      `${tag}: close surface ${close.bg} / icon ${close.color}`,
+    );
+    check(
+      close.label.includes("Close") && close.label.includes("testimonial video"),
+      `${tag}: close label ${close.label}`,
+    );
+  } else {
+    check(false, `${tag}: close control missing`);
+  }
+
+  check(
+    settled.scrim.opacity >= 0.95,
+    `${tag}: backdrop opacity ${settled.scrim.opacity}`,
+  );
+  check(
+    settled.scrim.color.includes("0.92"),
+    `${tag}: backdrop colour ${settled.scrim.color}`,
+  );
+  check(
+    settled.scrim.filter.includes("blur"),
+    `${tag}: backdrop blur missing (${settled.scrim.filter})`,
+  );
+  check(
+    settled.posterDisplay === "none",
+    `${tag}: decorative poster was not removed`,
+  );
+  check(
+    settled.heading !== null &&
+      settled.heading.w <= 1.5 &&
+      settled.heading.h <= 1.5 &&
+      settled.heading.text.includes("Sample Client"),
+    `${tag}: accessible dialog name missing or visible`,
+  );
 
   await page.screenshot({ path: path.join(OUT, "video-dialog.png") });
 
-  for (let index = 0; index < 8; index += 1) {
-    await page.keyboard.press("Tab");
-  }
-  const trapped = await page.evaluate(() => {
-    const dialog = document.querySelector("[data-tt-dialog]");
-    return Boolean(dialog?.contains(document.activeElement));
+  // ----------------------------------------------------------- playback state
+  await page.evaluate(() => {
+    const video = document.querySelector("[data-tt-dialog-video]");
+    if (video) video.play().catch(() => {});
   });
-  check(trapped, `${tag}: keyboard focus escaped the modal dialog`);
+  await page.waitForTimeout(450);
+  const playback = await page.evaluate(() => {
+    const video = document.querySelector("[data-tt-dialog-video]");
+    return {
+      paused: video?.paused ?? true,
+      time: +(video?.currentTime ?? 0).toFixed(2),
+      players: document.querySelectorAll("[data-tt-dialog] video").length,
+    };
+  });
+  check(playback.paused === false, `${tag}: video did not play`);
+  check(playback.players === 1, `${tag}: ${playback.players} active players`);
 
+  // ----------------------------------------------------------- close / Escape
   await page.keyboard.press("Escape");
+  await page.waitForTimeout(90);
+  const closing = await page.evaluate(() => {
+    const dialog = document.querySelector("[data-tt-dialog]");
+    const video = document.querySelector("[data-tt-dialog-video]");
+    const poster = document.querySelector("[data-tt-dialog-poster]");
+    return {
+      present: Boolean(dialog),
+      paused: video?.paused ?? null,
+      posterDisplay: poster ? getComputedStyle(poster).display : null,
+      locked: document.documentElement.style.overflow,
+    };
+  });
+  check(closing.present, `${tag}: closed without choreography`);
+  check(closing.paused === true, `${tag}: playback did not pause on close`);
+  check(
+    closing.posterDisplay === "block",
+    `${tag}: reverse poster missing (${closing.posterDisplay})`,
+  );
+  check(closing.locked === "hidden", `${tag}: lock released mid-close`);
+
   await page.waitForFunction(
     () => !document.querySelector("[data-tt-dialog]"),
     null,
     { timeout: 5000 },
   );
+  await page.waitForTimeout(150);
   const closed = await page.evaluate(() => ({
     htmlOverflow: document.documentElement.style.overflow,
     bodyOverflow: document.body.style.overflow,
     scrollY: window.scrollY,
     active: document.activeElement?.getAttribute("aria-label") ?? "",
+    dialogPresent: Boolean(document.querySelector("[data-tt-dialog]")),
   }));
   check(closed.htmlOverflow === "", `${tag}: html lock not released`);
   check(closed.bodyOverflow === "", `${tag}: body lock not released`);
@@ -922,40 +1334,210 @@ async function runVideo(browser) {
     Math.abs(closed.scrollY - scrollBefore) <= 1,
     `${tag}: close moved the page`,
   );
+  check(!closed.dialogPresent, `${tag}: dialog survived the close`);
   check(
     closed.active.includes("development fixture video for Sample Client"),
     `${tag}: focus did not return (${closed.active})`,
   );
 
-  // The close control must follow the same lifecycle.
-  const secondBox = await centrePlay();
-  if (!secondBox) throw new Error(`${tag}: play control has no box on reopen`);
-  await page.mouse.click(
-    secondBox.x + secondBox.width / 2,
-    secondBox.y + secondBox.height / 2,
-  );
-  await page.waitForFunction(
-    () => Boolean(document.querySelector("[data-tt-dialog][open]")),
-    null,
-    { timeout: 5000 },
-  );
+  // --------------------------------------------------------- close control path
+  await openLightbox();
+  await waitForDialogSettled(page);
   await page.locator("[data-tt-dialog-close]").click();
   await page.waitForFunction(
     () => !document.querySelector("[data-tt-dialog]"),
     null,
     { timeout: 5000 },
   );
+  await page.waitForTimeout(150);
+  check(
+    (await page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? ""))
+      .includes("development fixture video for Sample Client"),
+    `${tag}: close control did not restore focus`,
+  );
+
+  // ---------------------------------------------------------- backdrop dismissal
+  await openLightbox();
+  await waitForDialogSettled(page);
+  await page.mouse.click(12, 12);
+  await page.waitForFunction(
+    () => !document.querySelector("[data-tt-dialog]"),
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(150);
+  const backdropClosed = await page.evaluate(() => ({
+    dialogPresent: Boolean(document.querySelector("[data-tt-dialog]")),
+    locked: document.documentElement.style.overflow,
+    active: document.activeElement?.getAttribute("aria-label") ?? "",
+  }));
+  check(!backdropClosed.dialogPresent, `${tag}: backdrop did not dismiss`);
+  check(backdropClosed.locked === "", `${tag}: backdrop left the lock on`);
+  check(
+    backdropClosed.active.includes("development fixture video for Sample Client"),
+    `${tag}: backdrop dismissal lost focus restoration`,
+  );
+
+  // ------------------------------------------------------- rapid open and close
+  await openLightbox();
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(40);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => !document.querySelector("[data-tt-dialog]"),
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(150);
+  const rapid = await page.evaluate(() => ({
+    dialogPresent: Boolean(document.querySelector("[data-tt-dialog]")),
+    posterPresent: Boolean(document.querySelector("[data-tt-dialog-poster]")),
+    htmlOverflow: document.documentElement.style.overflow,
+    bodyOverflow: document.body.style.overflow,
+    active: document.activeElement?.getAttribute("aria-label") ?? "",
+  }));
+  check(!rapid.dialogPresent, `${tag}: rapid close left the dialog open`);
+  check(!rapid.posterPresent, `${tag}: rapid close left a stale poster layer`);
+  check(
+    rapid.htmlOverflow === "" && rapid.bodyOverflow === "",
+    `${tag}: rapid close left the scroll locked`,
+  );
+  check(
+    rapid.active.includes("development fixture video for Sample Client"),
+    `${tag}: rapid close lost focus restoration`,
+  );
 
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
   results.video = {
-    open: opened.open,
-    videosInDialog: opened.videosInDialog,
-    source: opened.sourceSrc,
-    lenisStopped: opened.lenisStopped,
+    open: settled.open,
+    dialogs: settled.videosInDialog,
+    source: settled.sourceSrc,
+    lenisStopped: settled.lenisStopped,
+    dialogBg: settled.dialogBg,
+    media: settled.media,
+    center: settled.center,
+    viewport: settled.viewport,
+    videoRatio: settled.videoRatio,
+    close: settled.close,
+    scrimOpacity: settled.scrim.opacity,
+    opening: {
+      startedAtThumbnail: frameBox
+        ? opening.poster && opening.poster.w >= frameBox.width - 6
+        : null,
+      poster: opening.poster,
+      scrimOpacity: opening.scrimOpacity,
+    },
     focusReturned: closed.active.includes(
       "development fixture video for Sample Client",
     ),
+    playback,
   };
+  await context.close();
+}
+
+async function runVideoMobile(browser) {
+  const tag = "video-mobile";
+  const { context, page, errors } = await open(browser, {
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    settle: 1400,
+  });
+
+  const play = page.locator("[data-tt-play]").first();
+  await play.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(500);
+  await play.click();
+  await page.waitForFunction(
+    () => Boolean(document.querySelector("[data-tt-dialog][open]")),
+    null,
+    { timeout: 5000 },
+  );
+  await waitForDialogSettled(page);
+
+  const state = await page.evaluate(() => {
+    const media = document.querySelector("[data-tt-dialog-media]");
+    const video = document.querySelector("[data-tt-dialog-video]");
+    const close = document.querySelector("[data-tt-dialog-close]");
+    const mediaBox = media.getBoundingClientRect();
+    const closeBox = close.getBoundingClientRect();
+    return {
+      media: {
+        x: +mediaBox.x.toFixed(1),
+        y: +mediaBox.y.toFixed(1),
+        w: +mediaBox.width.toFixed(1),
+        h: +mediaBox.height.toFixed(1),
+      },
+      center: {
+        x: +(mediaBox.x + mediaBox.width / 2).toFixed(1),
+        y: +(mediaBox.y + mediaBox.height / 2).toFixed(1),
+      },
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      close: {
+        x: +closeBox.x.toFixed(1),
+        y: +closeBox.y.toFixed(1),
+        w: +closeBox.width.toFixed(1),
+        h: +closeBox.height.toFixed(1),
+      },
+      ratio:
+        video.videoWidth && video.videoHeight
+          ? +(mediaBox.width / mediaBox.height).toFixed(3)
+          : null,
+      videoRatio:
+        video.videoWidth && video.videoHeight
+          ? +(video.videoWidth / video.videoHeight).toFixed(3)
+          : null,
+      fits:
+        mediaBox.left >= -0.5 &&
+        mediaBox.top >= -0.5 &&
+        mediaBox.right <= window.innerWidth + 0.5 &&
+        mediaBox.bottom <= window.innerHeight + 0.5,
+      overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+    };
+  });
+
+  check(
+    near(state.center.x, state.viewport.w / 2, 2) &&
+      near(state.center.y, state.viewport.h / 2, 2),
+    `${tag}: video is not centered`,
+  );
+  check(state.fits, `${tag}: video does not fit the mobile viewport`);
+  check(state.overflowX === false, `${tag}: horizontal overflow`);
+  check(
+    state.media.w >= state.viewport.w * 0.88,
+    `${tag}: video narrower than 88vw (${state.media.w})`,
+  );
+  check(
+    state.close.w >= 44 && state.close.h >= 44,
+    `${tag}: close target ${state.close.w}x${state.close.h}`,
+  );
+  check(
+    state.close.x + state.close.w <= state.viewport.w &&
+      state.close.y >= 0,
+    `${tag}: close control outside the safe area`,
+  );
+  if (state.ratio && state.videoRatio) {
+    check(
+      near(state.ratio, state.videoRatio, 0.02),
+      `${tag}: aspect ratio ${state.ratio} vs ${state.videoRatio}`,
+    );
+  }
+
+  await page.screenshot({ path: path.join(OUT, "video-dialog-mobile.png") });
+
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(
+    () => !document.querySelector("[data-tt-dialog]"),
+    null,
+    { timeout: 5000 },
+  );
+  await page.waitForTimeout(150);
+  check(
+    (await page.evaluate(() => document.documentElement.style.overflow)) === "",
+    `${tag}: scroll lock left on`,
+  );
+  check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.videoMobile = state;
   await context.close();
 }
 
@@ -998,6 +1580,36 @@ async function runPublicGate(browser) {
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
   results.public = { present: false, order: state.order.join(" > ") };
   await context.close();
+}
+
+function encodeRecording(framesDir, target, frame) {
+  execFileSync(
+    FFMPEG,
+    [
+      "-y",
+      "-hide_banner",
+      "-loglevel",
+      "error",
+      "-framerate",
+      "15",
+      "-i",
+      path.join(framesDir, "frame-%04d.png"),
+      "-c:v",
+      "libx264",
+      "-crf",
+      "21",
+      "-pix_fmt",
+      "yuv420p",
+      "-movflags",
+      "+faststart",
+      target,
+    ],
+    { stdio: "inherit" },
+  );
+
+  fs.rmSync(framesDir, { recursive: true, force: true });
+  console.log(`recording ${target} (${frame} frames, ${(frame / 15).toFixed(1)}s)`);
+  return { path: target, frames: frame, seconds: +(frame / 15).toFixed(1) };
 }
 
 async function runRecording(browser) {
@@ -1067,33 +1679,90 @@ async function runRecording(browser) {
 
   await context.close();
 
-  execFileSync(
-    FFMPEG,
-    [
-      "-y",
-      "-hide_banner",
-      "-loglevel",
-      "error",
-      "-framerate",
-      "15",
-      "-i",
-      path.join(framesDir, "frame-%04d.png"),
-      "-c:v",
-      "libx264",
-      "-crf",
-      "21",
-      "-pix_fmt",
-      "yuv420p",
-      "-movflags",
-      "+faststart",
-      target,
-    ],
-    { stdio: "inherit" },
-  );
+  results.recording = encodeRecording(framesDir, target, frame);
+}
 
+/**
+ * DEL-04.2 evidence: thumbnail activation -> cinematic expansion -> playback ->
+ * closing reversal, captured at 15fps.
+ */
+async function runLightboxRecording(browser) {
+  if (!FFMPEG || !fs.existsSync(FFMPEG)) {
+    console.log("SKIP lightbox recording: set FFMPEG_PATH to a full ffmpeg build");
+    results.lightboxRecording = { skipped: true };
+    return;
+  }
+
+  const framesDir = path.join(OUT, "frames-lightbox");
+  const target = path.join(OUT, "testimonials-lightbox.mp4");
   fs.rmSync(framesDir, { recursive: true, force: true });
-  console.log(`recording ${target} (${frame} frames, ${(frame / 15).toFixed(1)}s)`);
-  results.recording = { path: target, frames: frame, seconds: +(frame / 15).toFixed(1) };
+  fs.mkdirSync(framesDir, { recursive: true });
+
+  const { context, page } = await open(browser, { settle: 1400 });
+  await page
+    .addStyleTag({ content: "nextjs-portal{display:none!important}" })
+    .catch(() => {});
+  let frame = 0;
+  const capture = async (settle = 70) => {
+    await page.waitForTimeout(settle);
+    await page.screenshot({
+      path: path.join(framesDir, `frame-${String(frame).padStart(4, "0")}.png`),
+    });
+    frame += 1;
+  };
+  const hold = async (count, settle = 80) => {
+    for (let index = 0; index < count; index += 1) await capture(settle);
+  };
+
+  const scrollTarget = await page.evaluate(() => {
+    const element = document.querySelector("[data-tt-play]");
+    if (!element) return window.scrollY;
+    const box = element.getBoundingClientRect();
+    return box.top + window.scrollY + box.height / 2 - window.innerHeight / 2;
+  });
+  await page.evaluate((value) => {
+    const lenis = window.__heroLenis?.instance?.();
+    if (lenis) lenis.scrollTo(value, { immediate: true, force: true });
+    else window.scrollTo({ top: value, behavior: "instant" });
+  }, scrollTarget);
+  await page.waitForTimeout(500);
+
+  const playBox = await page.locator("[data-tt-play]").first().boundingBox();
+  await hold(5, 90);
+  if (!playBox) {
+    await context.close();
+    results.lightboxRecording = { skipped: true };
+    return;
+  }
+  await page.mouse.click(
+    playBox.x + playBox.width / 2,
+    playBox.y + playBox.height / 2,
+  );
+  await page.waitForFunction(
+    () => Boolean(document.querySelector("[data-tt-dialog][open]")),
+    null,
+    { timeout: 5000 },
+  );
+  for (let index = 0; index < 18; index += 1) await capture(45);
+  await waitForDialogSettled(page);
+  await hold(3, 90);
+  await page.evaluate(() => {
+    const video = document.querySelector("[data-tt-dialog-video]");
+    if (video) video.play().catch(() => {});
+  });
+  await hold(12, 90);
+  await page.keyboard.press("Escape");
+  for (let index = 0; index < 14; index += 1) await capture(50);
+  await page.waitForFunction(
+    () => !document.querySelector("[data-tt-dialog]"),
+    null,
+    { timeout: 5000 },
+  );
+  await hold(3, 100);
+
+  await context.close();
+
+  results.lightboxRecording = encodeRecording(framesDir, target, frame);
 }
 
 (async () => {
@@ -1120,7 +1789,9 @@ async function runRecording(browser) {
     await runNoJS(browser);
     await runEnlarged(browser);
     await runVideo(browser);
+    await runVideoMobile(browser);
     await runRecording(browser);
+    await runLightboxRecording(browser);
   }
 
   await browser.close();

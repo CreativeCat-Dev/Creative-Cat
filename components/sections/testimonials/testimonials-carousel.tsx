@@ -12,7 +12,10 @@ import {
 import { getScrollTrigger, scheduleRefresh } from "@/lib/scroll-trigger";
 import type { Testimonial, TestimonialVideo } from "./testimonials.data";
 import { TestimonialCard } from "./testimonial-card";
-import { TestimonialVideoDialog } from "./testimonial-video-dialog";
+import {
+  TestimonialVideoDialog,
+  type VideoOrigin,
+} from "./testimonial-video-dialog";
 
 /**
  * DEL-04 — Client Relationships & Testimonials carousel.
@@ -39,6 +42,9 @@ type VideoRequest = {
   testimonial: Testimonial;
   video: TestimonialVideo;
   trigger: HTMLElement | null;
+  /** Measured card thumbnail; the lightbox expands from this rectangle. */
+  origin: VideoOrigin | null;
+  originElement: HTMLElement | null;
 };
 
 const pad = (value: number) => String(value).padStart(2, "0");
@@ -317,7 +323,34 @@ export function TestimonialsCarousel({
   const openVideo = useCallback(
     (testimonial: Testimonial, trigger: HTMLElement | null) => {
       if (!testimonial.video) return;
-      setVideoRequest({ testimonial, video: testimonial.video, trigger });
+      const frame = trigger?.closest<HTMLElement>("[data-tt-media-frame]") ?? null;
+      const box = frame?.getBoundingClientRect() ?? null;
+      const image = frame?.querySelector<HTMLImageElement>("[data-tt-media-image]");
+      const ratio =
+        image && image.naturalWidth > 0 && image.naturalHeight > 0
+          ? image.naturalWidth / image.naturalHeight
+          : null;
+      const radius = frame
+        ? Number.parseFloat(getComputedStyle(frame).borderTopLeftRadius) || 10
+        : 10;
+      const origin =
+        box && box.width > 8 && box.height > 8
+          ? {
+              x: box.x,
+              y: box.y,
+              width: box.width,
+              height: box.height,
+              ratio,
+              radius,
+            }
+          : null;
+      setVideoRequest({
+        testimonial,
+        video: testimonial.video,
+        trigger,
+        origin,
+        originElement: frame,
+      });
     },
     [],
   );
@@ -429,6 +462,13 @@ export function TestimonialsCarousel({
           key={videoRequest.testimonial.id}
           clientName={videoRequest.testimonial.clientName}
           video={videoRequest.video}
+          posterSrc={
+            videoRequest.video.poster ??
+            videoRequest.testimonial.portrait?.src ??
+            null
+          }
+          origin={videoRequest.origin}
+          originElement={videoRequest.originElement}
           onClose={closeVideo}
         />
       ) : null}
