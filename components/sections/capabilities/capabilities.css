@@ -7,10 +7,11 @@
  * `[data-cap-enhanced="true"]` (set by the section-local GSAP gate while motion
  * is allowed) promotes the same DOM into the 3D flip.
  *
- * The perspective container is stable: the pointer surface and the control do
- * not rotate. Only `[data-cap-rotator]` receives GSAP's rotationY, and the
- * scroll entrance owns the grid item, so no two systems write the same
- * transform. Face clipping lives on the faces, never on the perspective parent.
+ * The perspective container is stable: the pointer surface, the service link
+ * and the disclosure control do not rotate. Only `[data-cap-rotator]` receives
+ * GSAP's rotationY, and the scroll entrance owns the grid item, so no two
+ * systems write the same transform. Face clipping lives on the faces, never on
+ * the perspective parent.
  */
 
 [data-capabilities] {
@@ -228,6 +229,19 @@
   gap: clamp(8px, 0.8vw, 10px);
 }
 
+/*
+ * In the enhanced presentation the stationary controls sit over the reverse
+ * face. Reserve their column so a long title (Web & App Development) or a long
+ * description wraps before the circles instead of running underneath them.
+ * The padding is kept in the natural-flow fallback too, so the measure compares
+ * the same content width in both layouts and cannot oscillate. The static,
+ * reduced-motion and no-JS presentations place the reverse copy below the front
+ * face and keep the full measure.
+ */
+[data-cap-enhanced="true"] [data-cap-back-top] {
+  padding-right: 38px;
+}
+
 [data-cap-back-bottom] {
   gap: clamp(10px, 1vw, 12px);
 }
@@ -329,17 +343,71 @@
   display: none;
 }
 
-/* --------------------------------------------------------------- flip control */
+/* ----------------------------------------------------- service + disclosure */
 
-[data-cap-control] {
+/*
+ * DEL-03A: the upper-right circle is the canonical service destination. It is a
+ * real anchor, so it works before hydration, without JavaScript and in the
+ * reduced-motion / natural-flow presentations. It is a sibling of the rotator
+ * and never turns with the card.
+ */
+[data-cap-nav] {
   position: absolute;
   top: clamp(14px, 1.4vw, 18px);
   right: clamp(14px, 1.4vw, 18px);
   z-index: 4;
-  display: none;
+  display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  color: #150e34;
+  box-shadow: 0 8px 22px -10px rgb(21 14 52 / 0.55);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+[data-cap-nav]:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+[data-cap-nav]:focus-visible {
+  background: var(--primary);
+  color: #fff;
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+[data-cap-nav] svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 300ms ease;
+}
+
+[data-cap-nav]:hover svg,
+[data-cap-nav]:focus-visible svg {
+  transform: translate(2px, -2px);
+}
+
+/*
+ * The disclosure control is deliberately secondary: 36px visible with a 44px
+ * hit area from the pseudo-element. Fine pointers reveal it on hover/focus;
+ * coarse pointers always see it because hover is not available there.
+ */
+[data-cap-disclosure] {
+  position: absolute;
+  top: calc(clamp(14px, 1.4vw, 18px) + 52px);
+  right: clamp(14px, 1.4vw, 18px);
+  z-index: 4;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -348,31 +416,55 @@
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 8px 22px -10px rgb(21 14 52 / 0.55);
+  box-shadow: 0 6px 18px -10px rgb(21 14 52 / 0.5);
   transition:
     background-color 200ms ease,
     color 200ms ease;
 }
 
-[data-cap-control]:hover,
-[data-cap-control]:focus-visible {
+[data-cap-disclosure]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+
+[data-cap-disclosure]:hover,
+[data-cap-disclosure]:focus-visible {
   background: var(--primary);
   color: #fff;
 }
 
-[data-cap-control]:focus-visible {
+[data-cap-disclosure]:focus-visible {
   outline: 2px solid var(--primary);
-  outline-offset: 3px;
+  outline-offset: 4px;
 }
 
-[data-cap-control] svg {
-  width: 16px;
-  height: 16px;
+[data-cap-disclosure] svg {
+  width: 14px;
+  height: 14px;
   transition: transform 300ms ease;
 }
 
-[data-cap-control][aria-expanded="true"] svg {
+[data-cap-disclosure][aria-expanded="true"] svg {
   transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-cap-enhanced="true"] [data-cap-disclosure] {
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 180ms ease,
+      background-color 200ms ease,
+      color 200ms ease;
+  }
+
+  [data-cap-enhanced="true"] [data-cap-perspective]:hover [data-cap-disclosure],
+  [data-cap-enhanced="true"] [data-cap-perspective]:focus-within [data-cap-disclosure] {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* ------------------------------------------------------------- enhanced 3D */
@@ -406,7 +498,7 @@
   transform: rotateY(180deg);
 }
 
-[data-cap-enhanced="true"] [data-cap-control] {
+[data-cap-enhanced="true"] [data-cap-disclosure] {
   display: grid;
 }
 
@@ -443,7 +535,7 @@
   border-radius: 0 0 var(--cap-radius) var(--cap-radius);
 }
 
-[data-cap-card][data-cap-flow="true"] [data-cap-control] {
+[data-cap-card][data-cap-flow="true"] [data-cap-disclosure] {
   display: none;
 }
 
@@ -506,7 +598,7 @@
     border-radius: 0 0 var(--cap-radius) var(--cap-radius);
   }
 
-  [data-cap-control] {
+  [data-cap-disclosure] {
     display: none !important;
   }
 

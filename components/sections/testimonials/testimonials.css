@@ -1,0 +1,723 @@
+/*
+ * DEL-04 — Client Relationships & Testimonials.
+ *
+ * A light editorial surface on paper and an elevated midnight surface in the
+ * dark theme. One native horizontal scroller holds the cards; the section only
+ * clips at its own edges, so the carousel can never create document-level
+ * horizontal overflow.
+ *
+ * Motion ownership:
+ *   [data-tt-carousel] — section entrance (GSAP, once)
+ *   [data-tt-track]    — conscious navigation (GSAP scrollLeft, 600ms)
+ *   [data-tt-media]    — thumbnail scale (CSS only)
+ *
+ * Every selector is scoped to [data-testimonials]; no global token, other
+ * section or shared shell rule is touched.
+ */
+
+[data-testimonials] {
+  --tt-bg: #f7f6f3;
+  --tt-ink: #150e34;
+  --tt-muted: #57506e;
+  --tt-line: rgb(21 14 52 / 0.12);
+  --tt-card: #ffffff;
+  --tt-card-line: rgb(21 14 52 / 0.1);
+  --tt-control: #ffffff;
+  --tt-media-bg: #e9e7ef;
+  --tt-accent: #ff1c43;
+  /* Small coral text on paper uses the darker tone (5.1:1). */
+  --tt-accent-text: #d91438;
+  --tt-gap: clamp(24px, 2vw, 30px);
+  --tt-card-w: clamp(600px, 68vw, 940px);
+  --tt-gutter: clamp(20px, 4.5vw, 64px);
+  --tt-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  position: relative;
+  z-index: 1;
+  overflow-x: clip;
+  background: var(--tt-bg);
+  color: var(--tt-ink);
+  padding-block: clamp(72px, 8vw, 120px);
+}
+
+.dark [data-testimonials] {
+  --tt-bg: #150e34;
+  --tt-ink: #ffffff;
+  --tt-muted: #b6afcb;
+  --tt-line: rgb(255 255 255 / 0.14);
+  --tt-card: #1e1642;
+  --tt-card-line: rgb(255 255 255 / 0.16);
+  --tt-control: #1e1642;
+  --tt-media-bg: #241b4d;
+  --tt-accent-text: #ff1c43;
+}
+
+[data-tt-shell] {
+  width: 100%;
+  max-width: 1408px;
+  margin-inline: auto;
+  padding-inline: var(--tt-gutter);
+}
+
+/* --------------------------------------------------------- development note */
+
+[data-tt-fixture-note] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 clamp(22px, 2.6vw, 30px);
+  padding: 10px 14px;
+  border: 1px dashed var(--tt-accent);
+  border-radius: 10px;
+  color: var(--tt-ink);
+  font-family: var(--font-sans);
+  font-size: min(0.75rem, 5vw);
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+}
+
+[data-tt-fixture-note]::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tt-accent);
+}
+
+/* ------------------------------------------------------------- introduction */
+
+[data-tt-header] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: clamp(20px, 4vw, 56px);
+  padding-bottom: clamp(24px, 3vw, 36px);
+  border-bottom: 1px solid var(--tt-line);
+}
+
+[data-tt-intro] {
+  min-width: 0;
+}
+
+[data-tt-eyebrow] {
+  margin: 0 0 clamp(10px, 1vw, 14px);
+  color: var(--tt-accent-text);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-tt-title] {
+  margin: 0;
+  font-family: var(--font-heading);
+  /* The viewport term keeps the longest word inside the mobile measure when
+     root text is enlarged; the rem range still grows normally at 16px. */
+  font-size: min(clamp(2.5rem, 4.8vw, 4.5rem), 13vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+[data-tt-title-line] {
+  display: block;
+}
+
+[data-tt-stop] {
+  color: var(--tt-accent);
+}
+
+[data-tt-support] {
+  max-width: 44ch;
+  margin: clamp(16px, 1.8vw, 22px) 0 0;
+  color: var(--tt-muted);
+  font-family: var(--font-sans);
+  font-size: min(clamp(0.875rem, 1.15vw, 1.0625rem), 6vw);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+/* ----------------------------------------------------------------- controls */
+
+[data-tt-controls] {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.4vw, 20px);
+  padding-top: 2px;
+}
+
+[data-tt-status] {
+  margin: 0;
+  color: var(--tt-muted);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+[data-tt-status-current] {
+  color: var(--tt-accent-text);
+}
+
+[data-tt-buttons] {
+  display: flex;
+  gap: 8px;
+}
+
+[data-tt-prev],
+[data-tt-next] {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--tt-card-line);
+  border-radius: 50%;
+  background: var(--tt-control);
+  color: var(--tt-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    opacity 200ms ease;
+}
+
+[data-tt-prev] svg,
+[data-tt-next] svg {
+  width: 15px;
+  height: 15px;
+}
+
+[data-tt-prev]:hover:not(:disabled),
+[data-tt-next]:hover:not(:disabled) {
+  border-color: var(--tt-accent);
+  background: var(--tt-accent);
+  color: #ffffff;
+}
+
+[data-tt-prev]:focus-visible,
+[data-tt-next]:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 3px;
+}
+
+[data-tt-prev]:disabled,
+[data-tt-next]:disabled {
+  opacity: 0.34;
+  cursor: default;
+}
+
+/* --------------------------------------------------------------------- track */
+
+[data-tt-track] {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--tt-gap);
+  /* Room for focus outlines without moving the cards. */
+  padding-block: 6px;
+  margin-block: calc(clamp(28px, 3.2vw, 44px) - 6px) -6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+[data-tt-track]::-webkit-scrollbar {
+  display: none;
+}
+
+[data-tt-track]:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 6px;
+  border-radius: 18px;
+}
+
+/* ---------------------------------------------------------------------- card */
+
+[data-tt-card] {
+  position: relative;
+  flex: 0 0 var(--tt-card-w);
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  min-width: 0;
+  min-height: clamp(430px, 33vw, 480px);
+  overflow: hidden;
+  border: 1px solid var(--tt-card-line);
+  border-radius: 18px;
+  background: var(--tt-card);
+  box-shadow: 0 24px 60px -52px rgb(21 14 52 / 0.42);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.dark [data-tt-card] {
+  box-shadow: 0 24px 60px -44px rgb(0 0 0 / 0.55);
+}
+
+/* A text-only testimonial uses the whole card rather than an empty media well. */
+[data-tt-card][data-media="none"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-tt-copy] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(26px, 3vw, 46px);
+  padding-right: clamp(24px, 2.2vw, 34px);
+}
+
+[data-tt-card][data-media="none"] [data-tt-copy] {
+  padding-right: clamp(26px, 6vw, 96px);
+}
+
+/* ------------------------------------------------------------------- identity */
+
+[data-tt-logo] {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+}
+
+[data-tt-logo] img {
+  display: block;
+  width: auto;
+  max-width: 180px;
+  max-height: 26px;
+  object-fit: contain;
+}
+
+.dark [data-tt-logo] img[data-mono="true"] {
+  filter: brightness(0) invert(1);
+}
+
+[data-tt-logo-word] {
+  color: var(--tt-ink);
+  font-family: var(--font-heading);
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+/* --------------------------------------------------------------- quotation */
+
+[data-tt-mark] {
+  display: block;
+  margin-top: clamp(14px, 1.8vw, 22px);
+  color: var(--tt-accent);
+  font-family: var(--font-heading);
+  font-size: 2.25rem;
+  font-weight: 500;
+  line-height: 0.8;
+  user-select: none;
+}
+
+[data-tt-figure] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+}
+
+[data-tt-quote] {
+  max-width: 46ch;
+  margin: clamp(6px, 0.8vw, 10px) 0 0;
+  color: var(--tt-ink);
+  font-family: var(--font-heading);
+  font-size: min(clamp(1.25rem, 1.85vw, 1.6875rem), 6.2vw);
+  font-weight: 400;
+  font-variation-settings: "wght" 400;
+  line-height: 1.24;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+[data-tt-quote] p {
+  margin: 0;
+}
+
+[data-tt-card][data-media="none"] [data-tt-quote] {
+  max-width: 58ch;
+  font-size: min(clamp(1.5rem, 2.2vw, 2rem), 6.6vw);
+  line-height: 1.2;
+}
+
+[data-tt-attrib] {
+  margin-top: auto;
+  padding-top: clamp(18px, 2.2vw, 28px);
+}
+
+[data-tt-rule] {
+  display: block;
+  width: 44px;
+  height: 1px;
+  margin-bottom: clamp(12px, 1.4vw, 16px);
+  background: var(--tt-accent);
+}
+
+[data-tt-name] {
+  margin: 0;
+  color: var(--tt-ink);
+  font-family: var(--font-sans);
+  font-size: min(0.9375rem, 5.5vw);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+[data-tt-role] {
+  margin: 2px 0 0;
+  color: var(--tt-muted);
+  font-family: var(--font-sans);
+  font-size: min(0.8125rem, 5vw);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+[data-tt-project] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+  color: var(--tt-ink);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  transition: color 200ms ease;
+}
+
+[data-tt-project] svg {
+  width: 9px;
+  height: 9px;
+}
+
+[data-tt-project]:hover {
+  color: var(--tt-accent-text);
+}
+
+[data-tt-project]:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------------------- media */
+
+[data-tt-media] {
+  min-width: 0;
+  padding: 12px;
+  padding-left: 0;
+}
+
+[data-tt-media-frame] {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--tt-media-bg);
+}
+
+[data-tt-media-image] {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 560ms var(--tt-ease);
+}
+
+[data-tt-media-word] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: var(--tt-muted);
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+[data-tt-play] {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 4.4vw, 64px);
+  height: clamp(52px, 4.4vw, 64px);
+  border-radius: 50%;
+  background: var(--tt-accent);
+  color: #ffffff;
+  translate: -50% -50%;
+  box-shadow: 0 18px 38px -16px rgb(255 28 67 / 0.7);
+  transition:
+    transform 260ms var(--tt-ease),
+    background-color 200ms ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-tt-play] svg {
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+}
+
+[data-tt-play]:hover {
+  background: #ff4764;
+  transform: scale(1.06);
+}
+
+[data-tt-play]:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+  transform: scale(1.06);
+}
+
+[data-tt-fixture-badge] {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #150e34;
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-tt-media-frame]:hover [data-tt-media-image] {
+    transform: scale(1.03);
+  }
+
+  [data-tt-media-frame]:focus-within [data-tt-media-image] {
+    transform: scale(1.03);
+  }
+}
+
+/* --------------------------------------------------------------------- dialog */
+
+[data-tt-dialog] {
+  width: min(980px, calc(100vw - 40px));
+  max-width: calc(100vw - 40px);
+  max-height: calc(100svh - 40px);
+  padding: 0;
+  border: 1px solid var(--tt-card-line);
+  border-radius: 18px;
+  background: var(--tt-card);
+  color: var(--tt-ink);
+  overflow: auto;
+}
+
+[data-tt-dialog]::backdrop {
+  background: rgb(21 14 52 / 0.72);
+}
+
+[data-tt-dialog-panel] {
+  padding: clamp(16px, 2vw, 24px);
+}
+
+[data-tt-dialog-head] {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: clamp(14px, 1.6vw, 20px);
+}
+
+[data-tt-dialog-eyebrow] {
+  margin: 0 0 6px;
+  color: var(--tt-accent-text);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-tt-dialog-title] {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(1.5rem, 2.4vw, 2rem), 8vw);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+[data-tt-dialog-close] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--tt-card-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--tt-ink);
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+[data-tt-dialog-close] svg {
+  width: 14px;
+  height: 14px;
+}
+
+[data-tt-dialog-close]:hover {
+  border-color: var(--tt-accent);
+  background: var(--tt-accent);
+  color: #ffffff;
+}
+
+[data-tt-dialog-close]:focus-visible {
+  outline: 2px solid var(--tt-accent);
+  outline-offset: 3px;
+}
+
+[data-tt-dialog-video] {
+  display: block;
+  width: 100%;
+  max-height: calc(100svh - 190px);
+  border-radius: 12px;
+  background: #150e34;
+}
+
+/* ------------------------------------------------------------- responsive */
+
+@media (max-width: 1023.98px) {
+  [data-tt-header] {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  [data-tt-controls] {
+    justify-content: flex-end;
+  }
+
+  [data-tt-support] {
+    max-width: 48ch;
+  }
+
+  [data-tt-card] {
+    --tt-card-w: min(78vw, 700px);
+  }
+}
+
+@media (max-width: 767.98px) {
+  [data-tt-controls] {
+    justify-content: space-between;
+  }
+
+  [data-tt-card] {
+    --tt-card-w: 100%;
+    flex-basis: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  [data-tt-copy],
+  [data-tt-card][data-media="none"] [data-tt-copy] {
+    padding: clamp(22px, 6vw, 30px);
+  }
+
+  [data-tt-media] {
+    padding: 0 clamp(22px, 6vw, 30px) clamp(22px, 6vw, 30px);
+  }
+
+  [data-tt-media-frame] {
+    height: clamp(220px, 54vw, 320px);
+    min-height: 0;
+  }
+
+  [data-tt-quote],
+  [data-tt-card][data-media="none"] [data-tt-quote] {
+    max-width: 46ch;
+    font-size: min(clamp(1.25rem, 4.6vw, 1.5rem), 6.4vw);
+  }
+
+  [data-tt-track] {
+    gap: 16px;
+  }
+
+  [data-tt-dialog] {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: calc(100svh - 24px);
+  }
+
+  [data-tt-dialog-video] {
+    max-height: calc(100svh - 210px);
+  }
+}
+
+/*
+ * Phone headline: the owner's two-line composition ("Good work." / "Better
+ * relationships.") still fits the content measure below 480px at this size.
+ * The 12vw cap keeps the longest word inside very narrow viewports, including
+ * when root text is enlarged and the line wraps naturally.
+ */
+@media (max-width: 479.98px) {
+  [data-tt-title] {
+    font-size: min(clamp(2rem, 9.2vw, 2.6rem), 12vw);
+  }
+}
+
+/* ------------------------------------------------------------ reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tt-track] {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+  }
+
+  [data-tt-media-image],
+  [data-tt-play],
+  [data-tt-prev],
+  [data-tt-next],
+  [data-tt-project],
+  [data-tt-dialog-close] {
+    transition: none;
+  }
+
+  [data-tt-media-frame]:hover [data-tt-media-image],
+  [data-tt-media-frame]:focus-within [data-tt-media-image] {
+    transform: none;
+  }
+
+  [data-tt-play]:hover,
+  [data-tt-play]:focus-visible {
+    transform: none;
+  }
+}

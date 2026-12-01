@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { SERVICES } from "@/lib/services";
 import { CapabilityCard } from "./capability-card";
-import { CAPABILITIES } from "./capabilities.data";
 import { useCapabilitiesMotion } from "./capabilities-motion";
 import "./capabilities.css";
 
@@ -42,8 +42,8 @@ export function Capabilities() {
         </header>
 
         <ul data-cap-grid>
-          {CAPABILITIES.map((capability) => (
-            <CapabilityCard key={capability.id} capability={capability} />
+          {SERVICES.map((service) => (
+            <CapabilityCard key={service.id} service={service} />
           ))}
         </ul>
       </div>

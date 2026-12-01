@@ -1,12 +1,14 @@
 /*
- * DEL-03 - End-to-End Digital Capabilities verification.
+ * DEL-03 / DEL-03A - End-to-End Digital Capabilities verification.
  *
  * Read-only checks against the running site. Covers placement and homepage
  * order, the six owner-supplied illustrations, the 3/2/1 grid geometry, the
- * GSAP 180-degree flip, hover reversal, stationary neighbours, keyboard and
- * touch control, explicit/hover overlap, reverse-face orientation and complete
- * copy, light/dark surfaces, reduced motion, no JavaScript, enlarged text,
- * horizontal overflow, and a short MP4 walkthrough when FFMPEG_PATH is set.
+ * GSAP 180-degree flip, hover reversal, stationary neighbours, the stationary
+ * service link and separate disclosure control, keyboard and touch operation,
+ * explicit/hover overlap, reverse-face orientation and complete copy,
+ * light/dark surfaces, reduced motion, no JavaScript, enlarged text, horizontal
+ * overflow, all six `/services/[slug]` destinations, their 404 behavior, the
+ * Services index, and a short MP4 walkthrough when FFMPEG_PATH is set.
  *
  * Works against a development server and a fresh production build; it depends
  * only on public DOM hooks (`data-cap-*`), never on a development-only API.
@@ -14,9 +16,12 @@
  * Usage:
  *   HERO_BASE_URL=http://localhost:3000/ node tests/e2e/capabilities.js
  *
- * Recording (optional but used for the DEL-03 evidence):
+ * Recording (optional but used for the DEL-03A evidence):
  *   FFMPEG_PATH=C:/Users/<you>/AppData/Local/Programs/Stremio/ffmpeg.exe \
  *   node tests/e2e/capabilities.js
+ *
+ * Artefacts are written to `tests/.local/out/capabilities-del03a/` by default;
+ * set CAP_OUT to keep a separate run beside the DEL-03 evidence.
  */
 
 const fs = require("node:fs");
@@ -26,7 +31,7 @@ const { chromium, launchOptions } = require("../lib/playwright");
 const { out } = require("../lib/paths");
 
 const BASE = process.env.HERO_BASE_URL || "http://localhost:3000/";
-const OUT = out(process.env.CAP_OUT || "capabilities");
+const OUT = out(process.env.CAP_OUT || "capabilities-del03a");
 const FFMPEG = process.env.FFMPEG_PATH;
 
 const CARD_TITLES = [
@@ -38,7 +43,18 @@ const CARD_TITLES = [
   "UI/UX Design",
 ];
 
+// Public route slugs (DEL-03A). `video-motion` deliberately differs from the
+// owner's `viedo-and-motion` artwork directory, which is preserved verbatim.
 const CARD_SLUGS = [
+  "brand-design",
+  "digital-marketing",
+  "web-app-development",
+  "saas-design",
+  "video-motion",
+  "ui-ux-design",
+];
+
+const CARD_ARTWORK = [
   "brand-design",
   "digital-marketing",
   "web-and-app-development",
@@ -123,6 +139,37 @@ async function open(browser, options = {}) {
       )
       .catch(() => {});
   }
+
+  return { context, page, errors, status: response?.status() ?? 0 };
+}
+
+/**
+ * Open an arbitrary path without the homepage capabilities wait. Used by the
+ * DEL-03A route checks, which never mount the capabilities section.
+ */
+async function openPath(browser, pathname, options = {}) {
+  const context = await browser.newContext({
+    viewport: options.viewport || { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    colorScheme: options.colorScheme || "light",
+    reducedMotion: "no-preference",
+    javaScriptEnabled: options.javaScriptEnabled ?? true,
+  });
+
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+
+  const response = await page.goto(new URL(pathname, BASE).href, {
+    waitUntil: "networkidle",
+  });
+  if (options.javaScriptEnabled !== false) {
+    await page.evaluate(() => document.fonts.ready).catch(() => {});
+  }
+  await page.waitForTimeout(options.settle ?? 500);
 
   return { context, page, errors, status: response?.status() ?? 0 };
 }
@@ -222,7 +269,7 @@ const READ = () => {
   };
   const order = [
     ...document.querySelectorAll(
-      "main > [data-hero-story], main > [data-capabilities], main > [data-next-level], main > [data-selected-work], main > [data-studio]",
+      "main > [data-hero-story], main > [data-capabilities], main > [data-next-level], main > [data-selected-work], main > [data-studio], main > [data-testimonials]",
     ),
   ].map((el) => {
     if (el.hasAttribute("data-hero-story")) return "hero";
@@ -230,6 +277,7 @@ const READ = () => {
     if (el.hasAttribute("data-next-level")) return "next-level";
     if (el.hasAttribute("data-selected-work")) return "selected-work";
     if (el.hasAttribute("data-studio")) return "studio";
+    if (el.hasAttribute("data-testimonials")) return "testimonials";
     return "unknown";
   });
 
@@ -238,7 +286,8 @@ const READ = () => {
     const front = card.querySelector('[data-cap-face="front"]');
     const back = card.querySelector('[data-cap-face="back"]');
     const frontTitle = card.querySelector("[data-cap-front-title]");
-    const button = card.querySelector("[data-cap-control]");
+    const nav = card.querySelector("[data-cap-nav]");
+    const disclosure = card.querySelector("[data-cap-disclosure]");
     const image = front?.querySelector("img");
     const list = back?.querySelector("[data-cap-list]");
     const listItems = list ? [...list.querySelectorAll("li")] : [];
@@ -288,9 +337,14 @@ const READ = () => {
       backPosition: back ? getComputedStyle(back).position : null,
       frontTransform: front ? getComputedStyle(front).transform : null,
       backTransform: back ? getComputedStyle(back).transform : null,
-      controlDisplay: button ? getComputedStyle(button).display : null,
-      expanded: button?.getAttribute("aria-expanded") ?? null,
-      controlLabel: button?.getAttribute("aria-label") ?? null,
+      navHref: nav?.getAttribute("href") ?? "",
+      navLabel: nav?.getAttribute("aria-label") ?? "",
+      navDisplay: nav ? getComputedStyle(nav).display : null,
+      navRect: rect(nav),
+      disclosureDisplay: disclosure ? getComputedStyle(disclosure).display : null,
+      disclosureOpacity: disclosure ? getComputedStyle(disclosure).opacity : null,
+      expanded: disclosure?.getAttribute("aria-expanded") ?? null,
+      disclosureLabel: disclosure?.getAttribute("aria-label") ?? "",
       cardOpacity: getComputedStyle(card).opacity,
       cardTransform: getComputedStyle(card).transform,
       backBg: back ? getComputedStyle(back).backgroundColor : null,
@@ -310,7 +364,6 @@ const READ = () => {
         : false,
       descOverflow: desc ? desc.scrollWidth > desc.clientWidth + 1 : false,
       listOverflow: listItems.some((item) => item.scrollWidth > item.clientWidth + 1),
-      buttonRect: rect(button),
     };
   });
 
@@ -366,10 +419,26 @@ async function checkCopy(state, tag) {
     );
     const imageSrc = decodeURIComponent(card.image?.src ?? "");
     check(
-      imageSrc.includes(`/service/${CARD_SLUGS[index]}/cover.webp`),
+      imageSrc.includes(`/service/${CARD_ARTWORK[index]}/cover.webp`),
       `${tag}: card ${index} image ${card.image?.src}`,
     );
     check((card.image?.alt?.length ?? 0) > 10, `${tag}: card ${index} alt missing`);
+    check(
+      card.navHref === `/services/${CARD_SLUGS[index]}`,
+      `${tag}: card ${index} nav href ${card.navHref}`,
+    );
+    check(
+      card.navLabel.toLowerCase().includes(CARD_TITLES[index].toLowerCase()),
+      `${tag}: card ${index} nav label ${card.navLabel}`,
+    );
+    check(
+      card.disclosureLabel.toLowerCase().includes(CARD_TITLES[index].toLowerCase()),
+      `${tag}: card ${index} disclosure label ${card.disclosureLabel}`,
+    );
+    check(
+      card.navLabel !== card.disclosureLabel,
+      `${tag}: card ${index} nav and disclosure share an accessible name`,
+    );
     check(card.backText.includes(CARD_TITLES[index]), `${tag}: card ${index} reverse title`);
     check(card.backText.includes(card.description), `${tag}: card ${index} reverse description`);
     CARD_CAPABILITIES[index].forEach((capability) => {
@@ -387,9 +456,22 @@ async function runDesktop(browser) {
   check(status === 200, `${tag}: status ${status}`);
 
   const initial = await read(page);
+  // DEL-04 finalized order: capabilities permanently follows We Are Creative
+  // Cat; testimonials is the final section and is absent from production until
+  // an approved collection exists.
+  const orderWithoutTestimonials = initial.order
+    .filter((section) => section !== "testimonials")
+    .join(" > ");
   check(
-    initial.order.join(" > ") === "hero > capabilities > next-level > selected-work > studio",
+    orderWithoutTestimonials ===
+      "hero > next-level > selected-work > studio > capabilities",
     `${tag}: homepage order ${initial.order.join(" > ")}`,
+  );
+  check(
+    initial.order.join(" > ") === orderWithoutTestimonials ||
+      initial.order.join(" > ") ===
+        `${orderWithoutTestimonials} > testimonials`,
+    `${tag}: testimonials is not last ${initial.order.join(" > ")}`,
   );
   check(initial.enhanced === "true", `${tag}: enhanced mode ${initial.enhanced}`);
   check(
@@ -435,6 +517,23 @@ async function runDesktop(browser) {
     initial.cards.every((card) => card.rotation === 0),
     `${tag}: cards start rotated`,
   );
+  check(
+    initial.cards.every((card) => card.navDisplay === "grid"),
+    `${tag}: service link hidden ${initial.cards.map((card) => card.navDisplay).join(",")}`,
+  );
+  check(
+    initial.cards.every(
+      (card) =>
+        card.navRect &&
+        card.navRect.width >= 44 &&
+        card.navRect.height >= 44,
+    ),
+    `${tag}: service link target ${initial.cards.map((card) => card.navRect?.width).join(",")}`,
+  );
+  check(
+    initial.cards.every((card) => card.disclosureDisplay === "grid"),
+    `${tag}: disclosure hidden`,
+  );
 
   await scrollToGrid(page);
   const loaded = await read(page);
@@ -460,10 +559,14 @@ async function runDesktop(browser) {
   await page.locator("[data-cap-grid]").screenshot({
     path: path.join(OUT, "desktop-light-grid.png"),
   });
+  await page.locator("[data-cap-card]").first().screenshot({
+    path: path.join(OUT, "card-brand-front.png"),
+  });
   await scrollToGrid(page);
   await page.mouse.move(5, 5);
   await page.waitForTimeout(300);
 
+  const navBeforeHover = (await read(page)).cards[0].navRect;
   await hoverCard(page, 0);
   await page.waitForTimeout(900);
   let state = await read(page);
@@ -471,6 +574,17 @@ async function runDesktop(browser) {
   check(state.cards[1].rotation === 0, `${tag}: neighbour moved on Brand hover`);
   check(state.cards[2].rotation === 0, `${tag}: second neighbour moved on Brand hover`);
   check(state.cards[0].expanded === "true", `${tag}: Brand aria-expanded ${state.cards[0].expanded}`);
+  check(
+    navBeforeHover &&
+      near(navBeforeHover.left, state.cards[0].navRect.left, 0.5) &&
+      near(navBeforeHover.top, state.cards[0].navRect.top, 0.5),
+    `${tag}: service link moved with the card`,
+  );
+  check(
+    state.cards[0].navDisplay === "grid" &&
+      state.cards[0].navHref === "/services/brand-design",
+    `${tag}: service link unavailable on the reverse face`,
+  );
   check(
     state.cards[0].combinedM11 > 0.99,
     `${tag}: reverse face mirrored (combined m11 ${state.cards[0].combinedM11})`,
@@ -549,16 +663,19 @@ async function runDesktop(browser) {
   state = await read(page);
   check(state.cards.every((card) => card.rotation === 0), `${tag}: pointer leave did not close`);
 
-  const button = page.locator("[data-cap-card]").first().locator("[data-cap-control]");
-  await button.focus();
+  const disclosure = page
+    .locator("[data-cap-card]")
+    .first()
+    .locator("[data-cap-disclosure]");
+  await disclosure.focus();
   await page.keyboard.press("Enter");
   await page.waitForTimeout(900);
   state = await read(page);
   check(state.cards[0].rotation === 180, `${tag}: Enter did not open`);
   check(state.cards[0].expanded === "true", `${tag}: Enter aria-expanded ${state.cards[0].expanded}`);
   check(
-    await page.evaluate(() => document.activeElement?.hasAttribute("data-cap-control")),
-    `${tag}: focus left the flip control after Enter`,
+    await page.evaluate(() => document.activeElement?.hasAttribute("data-cap-disclosure")),
+    `${tag}: focus left the disclosure control after Enter`,
   );
   await page.keyboard.press("Space");
   await page.waitForTimeout(900);
@@ -566,13 +683,13 @@ async function runDesktop(browser) {
   check(state.cards[0].rotation === 0, `${tag}: Space did not close`);
   check(state.cards[0].expanded === "false", `${tag}: Space aria-expanded ${state.cards[0].expanded}`);
   check(
-    await page.evaluate(() => document.activeElement?.hasAttribute("data-cap-control")),
-    `${tag}: focus left the flip control after Space`,
+    await page.evaluate(() => document.activeElement?.hasAttribute("data-cap-disclosure")),
+    `${tag}: focus left the disclosure control after Space`,
   );
 
   await page.mouse.move(first.x, first.y);
   await page.waitForTimeout(900);
-  await button.click();
+  await disclosure.click();
   await page.waitForTimeout(900);
   state = await read(page);
   check(state.cards[0].rotation === 0, `${tag}: explicit collapse lost to hover`);
@@ -632,8 +749,12 @@ async function runTablet(browser) {
     `${tag}: card aspect ${state.cards.map((card) => card.aspect).join(",")}`,
   );
   check(
-    state.cards.every((card) => card.controlDisplay === "grid"),
-    `${tag}: flip control missing`,
+    state.cards.every((card) => card.disclosureDisplay === "grid"),
+    `${tag}: disclosure missing`,
+  );
+  check(
+    state.cards.every((card) => card.navDisplay === "grid"),
+    `${tag}: service link missing`,
   );
   await page.screenshot({ path: path.join(OUT, "tablet-front.png") });
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
@@ -656,8 +777,11 @@ async function runMobile(browser) {
   check(state.cards[0].rotation === 0, `${tag}: initial rotation ${state.cards[0].rotation}`);
   await page.screenshot({ path: path.join(OUT, "mobile-front.png") });
 
-  const control = page.locator("[data-cap-card]").first().locator("[data-cap-control]");
-  await control.tap();
+  const disclosure = page
+    .locator("[data-cap-card]")
+    .first()
+    .locator("[data-cap-disclosure]");
+  await disclosure.tap();
   await page.waitForTimeout(1000);
   const opened = await read(page);
   check(opened.cards[0].rotation === 180, `${tag}: tap rotation ${opened.cards[0].rotation}`);
@@ -665,15 +789,35 @@ async function runMobile(browser) {
   await page.waitForTimeout(1200);
   const held = await read(page);
   check(held.cards[0].rotation === 180, `${tag}: tap state did not hold`);
+  check(
+    opened.cards[0].navDisplay === "grid" && opened.cards[0].disclosureDisplay === "grid",
+    `${tag}: controls unavailable on touch`,
+  );
   await page.locator("[data-cap-card]").first().screenshot({
     path: path.join(OUT, "mobile-reverse.png"),
   });
 
-  await control.tap();
+  await disclosure.tap();
   await page.waitForTimeout(1000);
   const closed = await read(page);
   check(closed.cards[0].rotation === 0, `${tag}: second tap rotation ${closed.cards[0].rotation}`);
   check(closed.cards[0].expanded === "false", `${tag}: second tap aria-expanded ${closed.cards[0].expanded}`);
+
+  // Touch navigation is a separate action from the disclosure tap above.
+  await page.locator("[data-cap-card]").first().locator("[data-cap-nav]").tap();
+  await page.waitForFunction(
+    () => window.location.pathname === "/services/brand-design",
+    null,
+    { timeout: 10000 },
+  );
+  check(
+    new URL(page.url()).pathname === "/services/brand-design",
+    `${tag}: service link did not navigate (${page.url()})`,
+  );
+  check(
+    (await page.locator("h1").first().textContent())?.trim() === "Brand Design",
+    `${tag}: destination heading`,
+  );
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
   results.mobile = { columns: state.gridCols.length, overflow: state.overflow };
   await context.close();
@@ -687,8 +831,12 @@ async function runReduced(browser) {
   check(state.enhanced === null, `${tag}: enhanced ${state.enhanced}`);
   check(state.motion === "off", `${tag}: motion ${state.motion}`);
   check(
-    state.cards.every((card) => card.controlDisplay === "none"),
-    `${tag}: flip control still visible`,
+    state.cards.every((card) => card.disclosureDisplay === "none"),
+    `${tag}: disclosure still visible`,
+  );
+  check(
+    state.cards.every((card) => card.navDisplay === "grid"),
+    `${tag}: service link hidden`,
   );
   check(
     state.cards.every((card) => card.frontPosition === "relative" && card.backPosition === "relative"),
@@ -724,8 +872,12 @@ async function runNoJS(browser) {
   const state = await read(page);
   check(state.enhanced === null, `${tag}: enhanced ${state.enhanced}`);
   check(
-    state.cards.every((card) => card.controlDisplay === "none"),
-    `${tag}: flip control visible`,
+    state.cards.every((card) => card.disclosureDisplay === "none"),
+    `${tag}: disclosure visible`,
+  );
+  check(
+    state.cards.every((card) => card.navDisplay === "grid"),
+    `${tag}: service link hidden`,
   );
   check(
     state.cards.every((card) => card.frontPosition === "relative" && card.backPosition === "relative"),
@@ -734,6 +886,18 @@ async function runNoJS(browser) {
   checkCopy(state, tag);
   check(state.overflow === false, `${tag}: horizontal overflow`);
   await page.screenshot({ path: path.join(OUT, "desktop-nojs.png") });
+
+  // The link is a plain anchor, so it must still reach its destination.
+  await page.locator("[data-cap-card]").first().locator("[data-cap-nav]").click();
+  await page.waitForFunction(
+    () => window.location.pathname === "/services/brand-design",
+    null,
+    { timeout: 10000 },
+  );
+  check(
+    new URL(page.url()).pathname === "/services/brand-design",
+    `${tag}: service link did not navigate`,
+  );
   results.noJs = { cards: state.cards.length };
   await context.close();
 }
@@ -759,7 +923,8 @@ async function runEnlarged(browser) {
       `${tag}: card ${index} front title clipped (${card.frontOver})`,
     );
     if (card.flow === "true") {
-      check(card.controlDisplay === "none", `${tag}: flowed card ${index} kept its control`);
+      check(card.disclosureDisplay === "none", `${tag}: flowed card ${index} kept its disclosure`);
+      check(card.navDisplay === "grid", `${tag}: flowed card ${index} lost its service link`);
     }
   });
   await page.screenshot({ path: path.join(OUT, "enlarged-32.png") });
@@ -790,7 +955,8 @@ async function runEnlarged(browser) {
       `${mobileTag}: card ${index} description clipped`,
     );
     if (card.flow === "true") {
-      check(card.controlDisplay === "none", `${mobileTag}: flowed card ${index} kept its control`);
+      check(card.disclosureDisplay === "none", `${mobileTag}: flowed card ${index} kept its disclosure`);
+      check(card.navDisplay === "grid", `${mobileTag}: flowed card ${index} lost its service link`);
     }
   });
   await mobile.page.screenshot({ path: path.join(OUT, "mobile-enlarged.png") });
@@ -803,6 +969,285 @@ async function runEnlarged(browser) {
     flow: mobileState.cards.filter((card) => card.flow === "true").length,
   };
   await mobile.context.close();
+}
+
+async function runNavigation(browser) {
+  const tag = "navigation";
+  const { context, page, errors } = await openPath(browser, "/");
+
+  await scrollToGrid(page);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(300);
+
+  const firstNav = page
+    .locator("[data-cap-card]")
+    .first()
+    .locator("[data-cap-nav]");
+
+  // Front face + keyboard: focus does not flip the card, Enter follows the
+  // link, and the disclosure control is a separate focus target.
+  await firstNav.focus();
+  check(
+    await page.evaluate(
+      () =>
+        document.activeElement?.getAttribute("aria-label") ===
+        "View Brand Design service page",
+    ),
+    `${tag}: service link accessible name`,
+  );
+  const frontState = await read(page);
+  check(
+    frontState.cards[0].rotation === 0,
+    `${tag}: focusing the link flipped the card`,
+  );
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(
+    () => window.location.pathname === "/services/brand-design",
+    null,
+    { timeout: 10000 },
+  );
+  check(
+    new URL(page.url()).pathname === "/services/brand-design",
+    `${tag}: keyboard navigation ended at ${page.url()}`,
+  );
+  check(
+    (await page.locator("h1").first().textContent())?.trim() === "Brand Design",
+    `${tag}: keyboard destination heading`,
+  );
+
+  // Browser Back must restore the normal homepage interaction state.
+  await page.goBack({ waitUntil: "networkidle" });
+  await page.waitForFunction(
+    () => document.querySelectorAll("[data-cap-card]").length === 6,
+    null,
+    { timeout: 10000 },
+  );
+  await page.waitForTimeout(1500);
+  await scrollToGrid(page);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(300);
+  const backState = await read(page);
+  check(
+    backState.enhanced === "true",
+    `${tag}: Back lost the enhanced presentation`,
+  );
+  check(
+    backState.cards.every((card) => card.rotation === 0),
+    `${tag}: Back restored a rotated card`,
+  );
+  await hoverCard(page, 0);
+  await page.waitForTimeout(900);
+  const backHover = await read(page);
+  check(backHover.cards[0].rotation === 180, `${tag}: hover broken after Back`);
+  check(backHover.cards[1].rotation === 0, `${tag}: neighbour moved after Back`);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(900);
+
+  // Reverse face + mouse: the link stays put and navigates while the reverse
+  // copy is showing.
+  await hoverCard(page, 0);
+  await page.waitForTimeout(900);
+  const reverseState = await read(page);
+  check(reverseState.cards[0].rotation === 180, `${tag}: reverse not shown`);
+  await firstNav.click();
+  await page.waitForFunction(
+    () => window.location.pathname === "/services/brand-design",
+    null,
+    { timeout: 10000 },
+  );
+  check(
+    new URL(page.url()).pathname === "/services/brand-design",
+    `${tag}: reverse-face navigation ended at ${page.url()}`,
+  );
+
+  check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
+  results.navigation = {
+    keyboard: "/services/brand-design",
+    reverseFace: "/services/brand-design",
+    backRestored: true,
+  };
+  await context.close();
+}
+
+async function runServiceRoutes(browser) {
+  const tag = "services";
+  const index = await openPath(browser, "/services");
+  check(index.status === 200, `${tag}: index status ${index.status}`);
+
+  const hrefs = await index.page
+    .locator("[data-services-page] ul a")
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
+  check(
+    hrefs.length === 6,
+    `${tag}: index has ${hrefs.length} service links`,
+  );
+  check(
+    hrefs.join(" ") ===
+      CARD_SLUGS.map((slug) => `/services/${slug}`).join(" "),
+    `${tag}: index hrefs ${hrefs.join(" ")}`,
+  );
+  check(
+    (await index.page.locator("h1").first().textContent())?.trim() ===
+      "End-to-end digital capabilities.",
+    `${tag}: index heading`,
+  );
+  await index.page.screenshot({
+    path: path.join(OUT, "services-index.png"),
+  });
+  check(index.errors.length === 0, `${tag}: index console ${index.errors.join(" | ")}`);
+  await index.context.close();
+
+  const routes = [];
+  for (let index = 0; index < CARD_SLUGS.length; index += 1) {
+    const slug = CARD_SLUGS[index];
+    const view = await openPath(browser, `/services/${slug}`);
+    const label = `${tag}:${slug}`;
+    check(view.status === 200, `${label}: status ${view.status}`);
+
+    const detail = view.page.locator("[data-service-detail]");
+    check((await detail.count()) === 1, `${label}: detail component missing`);
+    check(
+      (await view.page.locator("h1").first().textContent())?.trim() ===
+        CARD_TITLES[index],
+      `${label}: heading`,
+    );
+
+    const detailText = await detail.textContent();
+    check(
+      detailText?.includes(CARD_TITLES[index]),
+      `${label}: title missing from detail`,
+    );
+    CARD_CAPABILITIES[index].forEach((capability) => {
+      check(
+        detailText?.includes(capability),
+        `${label}: capability missing ${capability}`,
+      );
+    });
+    check(
+      (await detail.locator("section ul li").count()) === 3,
+      `${label}: capability count`,
+    );
+
+    const image = detail.locator("img").first();
+    const imageSrc = decodeURIComponent(
+      (await image.getAttribute("src")) ?? "",
+    );
+    check(
+      imageSrc.includes(`/service/${CARD_ARTWORK[index]}/cover.webp`),
+      `${label}: artwork ${imageSrc}`,
+    );
+    await image
+      .evaluate(
+        (node) =>
+          node.complete && node.naturalWidth > 0
+            ? true
+            : new Promise((resolve) => {
+                node.addEventListener("load", () => resolve(true), {
+                  once: true,
+                });
+                node.addEventListener("error", () => resolve(false), {
+                  once: true,
+                });
+              }),
+      )
+      .then((decoded) => check(decoded, `${label}: artwork did not decode`))
+      .catch(() => check(false, `${label}: artwork load check failed`));
+
+    check(
+      (await detail.locator('a[href="/services"]').count()) === 1,
+      `${label}: back link`,
+    );
+    check(
+      (await detail.locator('a[href="/contact"]').count()) === 1,
+      `${label}: contact destination`,
+    );
+    check(
+      (await view.page.locator("header").count()) >= 1 &&
+        (await view.page.locator("footer").count()) === 1,
+      `${label}: shared shell missing`,
+    );
+    check(
+      (await view.page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      )) === true,
+      `${label}: horizontal overflow`,
+    );
+    check(view.errors.length === 0, `${label}: console ${view.errors.join(" | ")}`);
+
+    if (slug === "brand-design") {
+      await view.page.screenshot({
+        path: path.join(OUT, "service-brand-design.png"),
+      });
+    }
+
+    routes.push(`/services/${slug}`);
+    await view.context.close();
+  }
+
+  const dark = await openPath(browser, "/services/brand-design", {
+    colorScheme: "dark",
+  });
+  const darkSurface = await dark.page.evaluate(() => {
+    const main = document.querySelector("[data-service-page]");
+    return main ? getComputedStyle(main).backgroundColor : "";
+  });
+  check(
+    darkSurface === "rgb(21, 14, 52)",
+    `${tag}: dark service surface ${darkSurface}`,
+  );
+  await dark.page.screenshot({
+    path: path.join(OUT, "service-brand-design-dark.png"),
+  });
+  check(dark.errors.length === 0, `${tag}: dark console ${dark.errors.join(" | ")}`);
+  await dark.context.close();
+
+  const mobile = await openPath(browser, "/services/brand-design", {
+    viewport: { width: 390, height: 844 },
+  });
+  check(
+    (await mobile.page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    )) === true,
+    `${tag}: mobile route overflow`,
+  );
+  check(
+    (await mobile.page.locator("h1").first().textContent())?.trim() ===
+      "Brand Design",
+    `${tag}: mobile route heading`,
+  );
+  await mobile.page.screenshot({
+    path: path.join(OUT, "service-brand-design-mobile.png"),
+  });
+  check(
+    mobile.errors.length === 0,
+    `${tag}: mobile console ${mobile.errors.join(" | ")}`,
+  );
+  await mobile.context.close();
+
+  const nojs = await openPath(browser, "/services/brand-design", {
+    javaScriptEnabled: false,
+  });
+  check(nojs.status === 200, `${tag}: no-js status ${nojs.status}`);
+  check(
+    (await nojs.page.locator("h1").first().textContent())?.trim() ===
+      "Brand Design",
+    `${tag}: no-js heading`,
+  );
+  check(
+    (await nojs.page.locator("[data-service-detail] section ul li").count()) ===
+      3,
+    `${tag}: no-js capabilities`,
+  );
+  await nojs.context.close();
+
+  const missing = await openPath(browser, "/services/not-a-service");
+  check(missing.status === 404, `${tag}: unknown slug status ${missing.status}`);
+  await missing.page.screenshot({
+    path: path.join(OUT, "service-not-found.png"),
+  });
+  await missing.context.close();
+
+  results.services = { index: hrefs, routes, notFound: 404 };
 }
 
 function easeInOutCubic(t) {
@@ -922,6 +1367,8 @@ async function runRecording(browser) {
   const browser = await chromium.launch(launchOptions());
 
   await runDesktop(browser);
+  await runNavigation(browser);
+  await runServiceRoutes(browser);
   await runTablet(browser);
   await runMobile(browser);
   await runReduced(browser);

@@ -1,11 +1,21 @@
 /**
- * DEL-03 — End-to-End Digital Capabilities.
+ * DEL-03 / DEL-03A — the canonical Creative Cat service collection.
  *
- * One typed, reusable collection for the homepage cards and the future
- * `/services` route. The six presentation categories are the owner's DEL-03
- * order; the `taxonomy` field records how they reconcile with the published
- * Creative Cat service ribbon (`service-ribbon.data.ts`) without inventing a
- * second service taxonomy:
+ * This is the one authoritative collection. The homepage capability cards and
+ * the `/services` routes both read it, so an id, title, description, capability
+ * or artwork path can never drift between the two. Presentation order is the
+ * owner's DEL-03 order and array order *is* that order; nothing re-sorts it at a
+ * call site.
+ *
+ * `id` is both the lookup key and the public route slug. `href` is derived from
+ * it by `defineService`, so a card link and a generated route parameter cannot
+ * disagree. Artwork directory names stay independent of route slugs: the owner's
+ * `viedo-and-motion` folder is used verbatim for the Video & Motion route
+ * `/services/video-motion`.
+ *
+ * The `taxonomy` field records how the six presentation categories reconcile
+ * with the published Creative Cat service ribbon (`service-ribbon.data.ts`)
+ * without inventing a second service taxonomy:
  *
  *   Brand Design            <- Brand Identity, Graphic Design,
  *                              Strategy & Consulting (brand strategy)
@@ -16,31 +26,47 @@
  *   UI/UX Design            <- UI/UX & Web Development
  *
  * Artwork provenance: the owner supplied six 1122x1402 PNGs under
- * `public/service/<slug>/cover.png`. `cover.webp` is a genuine WebP derivative
- * written beside each original; the PNG originals are untouched. The directory
- * name `viedo-and-motion` is the owner's actual path and is used verbatim.
+ * `public/service/<directory>/cover.png`. `cover.webp` is a genuine WebP
+ * derivative written beside each original; the PNG originals are untouched.
+ *
+ * Copy policy: the descriptions and exactly three supporting capabilities per
+ * service are the owner-supplied DEL-03 content. No stack expertise, client
+ * outcome, certification, timeline, statistic or performance guarantee is
+ * invented here. `capabilities` is a fixed-length tuple so a future edit cannot
+ * silently ship a fourth item.
  */
 
-export type CapabilityImage = {
+export type ServiceImage = {
   src: string;
   width: number;
   height: number;
   alt: string;
 };
 
-export type Capability = {
+export type Service = {
+  /** URL-safe identity, also the `/services/[slug]` parameter. */
   id: string;
+  /** Owner presentation order, 1-based. */
   order: number;
   title: string;
   description: string;
   capabilities: readonly [string, string, string];
-  image: CapabilityImage;
-  /** Published Creative Cat service labels this card reconciles with. */
+  image: ServiceImage;
+  /** Published Creative Cat service labels this service reconciles with. */
   taxonomy: readonly string[];
+  /** Canonical destination, derived from `id` in `defineService`. */
+  href: string;
 };
 
-export const CAPABILITIES: readonly Capability[] = [
-  {
+type ServiceInput = Omit<Service, "href">;
+
+const defineService = (input: ServiceInput): Service => ({
+  ...input,
+  href: `/services/${input.id}`,
+});
+
+export const SERVICES: readonly Service[] = [
+  defineService({
     id: "brand-design",
     order: 1,
     title: "Brand Design",
@@ -58,8 +84,8 @@ export const CAPABILITIES: readonly Capability[] = [
       alt: "Brand identity stationery, packaging and colour swatches arranged on a studio surface.",
     },
     taxonomy: ["Brand Identity", "Graphic Design", "Strategy & Consulting"],
-  },
-  {
+  }),
+  defineService({
     id: "digital-marketing",
     order: 2,
     title: "Digital Marketing",
@@ -77,8 +103,8 @@ export const CAPABILITIES: readonly Capability[] = [
       alt: "A digital campaign composition of screens, social platforms, analytics and a target.",
     },
     taxonomy: ["SEO & Performance Marketing"],
-  },
-  {
+  }),
+  defineService({
     id: "web-app-development",
     order: 3,
     title: "Web & App Development",
@@ -95,8 +121,8 @@ export const CAPABILITIES: readonly Capability[] = [
       alt: "A laptop and phone showing a responsive product interface on a lit plinth.",
     },
     taxonomy: ["UI/UX & Web Development"],
-  },
-  {
+  }),
+  defineService({
     id: "saas-design",
     order: 4,
     title: "SaaS Design",
@@ -113,8 +139,8 @@ export const CAPABILITIES: readonly Capability[] = [
       alt: "A dashboard product interface with charts and data panels on a laptop.",
     },
     taxonomy: ["CRM Solutions", "UI/UX & Web Development"],
-  },
-  {
+  }),
+  defineService({
     id: "video-motion",
     order: 5,
     title: "Video & Motion",
@@ -132,8 +158,8 @@ export const CAPABILITIES: readonly Capability[] = [
       alt: "A video editing timeline with film stills, playback controls and motion graphics.",
     },
     taxonomy: ["Video & Motion"],
-  },
-  {
+  }),
+  defineService({
     id: "ui-ux-design",
     order: 6,
     title: "UI/UX Design",
@@ -150,5 +176,10 @@ export const CAPABILITIES: readonly Capability[] = [
       alt: "Interface wireframes, mobile screens and component patterns in an editorial layout.",
     },
     taxonomy: ["UI/UX & Web Development"],
-  },
+  }),
 ];
+
+/** Resolve one canonical service by its route slug. */
+export function getService(id: string): Service | undefined {
+  return SERVICES.find((service) => service.id === id);
+}

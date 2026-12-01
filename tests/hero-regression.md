@@ -1,6 +1,6 @@
-# Hero regression register - 70 hero cases + 73 delivery cases
+# Hero regression register - 70 hero cases + 79 delivery cases
 
-Last reconciled: 2026-12-01 (DEL-03, delivery sprint).
+Last reconciled: 2026-12-01 (DEL-03A, delivery sprint).
 
 The owner-supplied 70-case handoff register was **not present** in the workspace,
 `%LOCALAPPDATA%/Temp/opencode/`, Desktop, Downloads or Documents. This register
@@ -196,9 +196,10 @@ owner-selected 25px band / 10.5px type / 20px gap inside a 76px strip.
 ## N. Next Level Projects masthead + video aperture (10)
 
 DEL-00.3C keeps the DEL-00.3B kinetic masthead and Animata aperture and replaces
-the four-image slideshow with one persistent Creative Cat video. The section is
-still mounted directly after the hero until Capabilities and Selected Work exist.
-`e2e/project-aperture.js` was updated for video playback and continuity and passes
+the four-image slideshow with one persistent Creative Cat video. DEL-04 finalizes
+its position directly after the hero; Selected Work, We Are Creative Cat and
+Capabilities now follow it. `e2e/project-aperture.js` was updated for video
+playback and continuity and passes
 on dev (:3000) and production (:3100) with 0 failures on 2026-11-27; the cases
 remain **D** under the delivery-sprint policy because the consolidated hero matrix
 is not being rerun for this change.
@@ -305,7 +306,7 @@ matrix is not being rerun.
 
 | ID | Case | Evidence / script | Status |
 |---|---|---|---|
-| ST-01 | The section mounts immediately after Selected Work and before the footer, is independently mountable, exposes exactly one h2 and five h3 cards, and uses only qualitative studio attributes with no project counts, invented years, client totals, awards, market coverage or team size | `e2e/studio-sculpture.js`: one `[data-studio]` after `[data-selected-work]`; h2 1, h3 5, cards 5; heading "We are Creative Cat"; copy is Strategy/Design/Development/Motion/Growth; no statistics | D |
+| ST-01 | The section mounts immediately after Selected Work and before End-to-End Digital Capabilities, is independently mountable, exposes exactly one h2 and five h3 cards, and uses only qualitative studio attributes with no project counts, invented years, client totals, awards, market coverage or team size | `e2e/studio-sculpture.js`: one `[data-studio]` after `[data-selected-work]` and before `[data-capabilities]`; h2 1, h3 5, cards 5; heading "We are Creative Cat"; copy is Strategy/Design/Development/Motion/Growth; no statistics | D |
 | ST-02 | Three layers form one composition: oversized Clash Display heading, the selected WebGL sculpture and five foreground cards; the sculpture is visible above and below the final cards; light mode is a soft neutral studio with midnight type and white cards, dark mode is midnight with elevated cards and illuminated contours | same: light section `rgb(233,231,239)`, dark `rgb(21,14,52)`; card light white / dark `rgb(30,22,66)`; heading midnight / white; pane 620×620; final cards top 299.6 / bottom 599.9 inside the 140–760 sculpture | D |
 | ST-03 | The desktop stage is a 100svh native sticky stage inside a 170svh section (70svh travel), releases naturally after the reading state, and has no ScrollTrigger pin; reduced motion, enlarged root text, tablet and mobile use natural flow with all five cards visible | same: section 1530, stage 900, travel 630 at 1440×900; stage 0 through p100 and −180 after a 180px release; reduced/enlarged/834/390 report motion off and no sticky; heading clears the fixed navbar; no GSAP pin | D |
 | ST-04 | The cards stay hidden through the sculpture and typography introduction, arrive as one central stack, expand horizontally to measured final grid positions, hold the complete reading state, and reverse exactly; transforms only, final gaps 16–24px and portrait cards approximately 0.80–0.85 width-to-height | same: sculpture-only and type-only intro states hold zero visible cards; stack 15.7px, mid 542.75px; final gaps 20.1/20.2/20.2/20.1, card 246.3×300.3 = 0.82; reverse restores the stack, then hidden cards, then type withdrawal; no per-frame layout width changes | D |
@@ -316,34 +317,67 @@ matrix is not being rerun.
 
 | ST-08 | All five expanded cards share one internal divider, heading top and description start; shorter descriptions leave whitespace below; external card dimensions, gaps, central stack and six-phase motion are unchanged | `e2e/studio-sculpture.js`: 1440 spreads divider 0.07px / heading 0.07px / description 0.06px, cards 246.3x300.3, gaps 20.1/20.2/20.2/20.1; 1024 spreads <=0.02px; tablet rows <=0.01px; mobile and enlarged descriptions unclipped; light and dark | D |
 
-## S. End-to-End Digital Capabilities (DEL-03)
+## S. End-to-End Digital Capabilities (DEL-03 / DEL-03A)
 
-DEL-03 mounts the six-card editorial capabilities section immediately after the
-hero and its kinetic service ribbon, before Next Level Projects. The owner's
-six 1122x1402 illustrations are served as genuine WebP derivatives beside the
-untouched PNG originals. `e2e/capabilities.js` passes 0 failures on dev (:3000)
-and a fresh production build (:3100); the recording is regenerated from the
-production build. Rows remain **D** under the delivery-sprint policy because the
-consolidated matrix is not being rerun.
+DEL-03 built the six-card editorial capabilities section. DEL-04 finalizes its
+permanent homepage position after We Are Creative Cat and before Client
+Relationships & Testimonials; the earlier capabilities-after-hero placement is
+superseded. The owner's six 1122x1402 illustrations are served as genuine WebP
+derivatives beside the untouched PNG originals. DEL-03A replaces the upper-right
+flip control with a real `/services/<id>` link and adds a separate disclosure
+control; the canonical collection moves to `lib/services.ts` so the homepage
+cards and the six service routes share one authority. `e2e/capabilities.js`
+passes 0 failures against the fresh DEL-04 production build (:3100); the
+recording is regenerated from that build. Rows remain **D** under the
+delivery-sprint policy because the consolidated matrix is not being rerun.
 
 | ID | Case | Evidence / script | Status |
 |---|---|---|---|
-| CP-01 | The section mounts immediately after the hero/ribbon and before Next Level Projects, with one h2, the approved eyebrow, heading and supporting copy, and no extra masthead, counters or invented claims | `e2e/capabilities.js`: DOM order hero > capabilities > next-level > selected-work > studio; eyebrow, title and support text match; one `[data-capabilities]` | D |
-| CP-02 | Exactly six cards in the owner's order, each with a stable id, title, description and three supporting capabilities, reconciled with the published service ribbon taxonomy; no fabricated project collection | same: 6/6 titles, descriptions and 18 capabilities; `capabilities.data.ts` is the one typed collection; taxonomy mapping recorded in the data module | D |
+| CP-01 | The section mounts permanently after We Are Creative Cat and before Client Relationships & Testimonials, with one h2, the approved eyebrow, heading and supporting copy, and no extra masthead, counters or invented claims | `e2e/capabilities.js`: DOM order hero > next-level > selected-work > studio > capabilities, with an optional trailing testimonials node; eyebrow, title and support text match; one `[data-capabilities]` | D |
+| CP-02 | Exactly six cards in the owner's order, each with a stable id, title, description and three supporting capabilities, reconciled with the published service ribbon taxonomy; no fabricated project collection | same: 6/6 titles, descriptions and 18 capabilities; `lib/services.ts` is the one typed collection; taxonomy mapping recorded in the data module | D |
 | CP-03 | The six owner illustrations are the correct service identities, 1122x1402 (4:5), no baked-in headings, decoded at runtime; WebP derivatives reduce 10.78MB to 451KB without touching the PNG originals; Next Image uses intrinsic dimensions, responsive sizes and lazy loading | same: all six `/service/<slug>/cover.webp` paths, alt text and decoded dimensions; 0 broken images; PNG originals unchanged; 96% byte reduction | D |
 | CP-04 | Desktop is a 3x2 grid of equal 4:5 cards with a 1200-1320px measure, 20-24px gaps, 12px radius and zero horizontal overflow; tablet is 2 columns and mobile 1 column | same: 1440 grid 1292.8 wide, card 415.6x519.5 (0.800), gaps 23.04; 834 two columns; 390 one column; no overflow at any checked width | D |
-| CP-05 | The flip uses a stable 1200px perspective container, `preserve-3d` rotating element, hidden backfaces, front 0deg / reverse 180deg, 650ms `power3.inOut`, and a control that does not rotate with the card | same: computed perspective 1200px, transform-style preserve-3d, backface hidden, reverse `rotateY(180deg)`; control remains in the stable container | D |
+| CP-05 | The flip uses a stable 1200px perspective container, `preserve-3d` rotating element, hidden backfaces, front 0deg / reverse 180deg, 650ms `power3.inOut`, and controls that do not rotate with the card | same: computed perspective 1200px, transform-style preserve-3d, backface hidden, reverse `rotateY(180deg)`; the service link and disclosure remain in the stable container | D |
 | CP-06 | Hover reveals the reverse, neighbours stay stationary, the reverse text is not mirrored, rapid entry/departure reverses from the current state, and an explicit collapse wins over a still-hovering pointer until it leaves | same: Brand 180 / neighbours 0; combined reverse matrix m11 > 0.99; rapid alternation settles only at 0 or 180; explicit collapse holds at 0 while hovered, then hover re-arms after leave | D |
-| CP-07 | A real keyboard/touch control toggles the card, keeps focus on the stable control, exposes `aria-expanded` and `aria-controls`, and does not simulate sticky hover on touch | same: Enter and Space toggle with focus retained; mobile tap opens, holds, and closes on a second tap; aria-expanded follows the state | D |
-| CP-08 | The reverse face carries the expertise label, title, description, divider and three capabilities on midnight (light theme) or wine (dark theme), with coral accents, a low-contrast index and no redundant CTA or dead service route | same: light reverse `rgb(21,14,52)`, dark reverse `rgb(99,19,57)`; all copy complete; no link or button beyond the flip control | D |
-| CP-09 | The scroll entrance owns the grid item, not the rotator: heading first, copy next, cards rise 48px in a 100ms stagger with `power3.out`, once, no pin and no continuous loop; reduced motion and no-JS keep all copy in natural flow | same: entrance transform identity at rest; reduced motion `motion=off`, control hidden, faces relative; no-JS all six descriptions and 18 capabilities present | D |
-| CP-10 | Enlarged text, themes, responsive layouts, console hygiene and the delivery gates are clean; the recording demonstrates entrance, stagger, hover, flip back, neighbouring alternation, Web & App Development and the natural exit | same: 32px desktop / 40px mobile no clipping; light/dark; 0 console errors; `tsc`, scoped ESLint, `pnpm build` 21/21 and `git diff --check` clean; 9.4s, 1440x900, 15fps MP4 | D |
+| CP-07 | A real keyboard/touch disclosure toggles the card, keeps focus on the stable control, exposes `aria-expanded` and `aria-controls`, and does not simulate sticky hover on touch | same: Enter and Space toggle with focus retained; mobile tap opens, holds, and closes on a second tap; aria-expanded follows the state | D |
+| CP-08 | The reverse face carries the expertise label, title, description, divider and three capabilities on midnight (light theme) or wine (dark theme), with coral accents, a low-contrast index and no redundant CTA | same: light reverse `rgb(21,14,52)`, dark reverse `rgb(99,19,57)`; all copy complete; the only interactive elements are the service link and disclosure | D |
+| CP-09 | The scroll entrance owns the grid item, not the rotator: heading first, copy next, cards rise 48px in a 100ms stagger with `power3.out`, once, no pin and no continuous loop; reduced motion and no-JS keep all copy in natural flow | same: entrance transform identity at rest; reduced motion `motion=off`, disclosure hidden, faces relative; no-JS all six descriptions and 18 capabilities present | D |
+| CP-10 | Enlarged text, themes, responsive layouts, console hygiene and the delivery gates are clean; the recording demonstrates entrance, stagger, hover, flip back, neighbouring alternation, Web & App Development and the natural exit | same: 32px desktop / 40px mobile fallback behaves without clipping; light/dark; 0 console errors; `tsc`, scoped ESLint, `pnpm build` 28/28 and `git diff --check` clean; 9.4s, 1440x900, 15fps MP4 | D |
+| CP-11 | The upper-right circle is one semantic link per card to `/services/<id>`, 44px, white with a midnight up-right arrow and coral active state, with a meaningful accessible name; it stays stationary while the card rotates, works on both faces, and never toggles the flip | `e2e/capabilities.js`: six hrefs in owner order, 44x44 targets, distinct labels, nav rect unchanged at 180deg, keyboard navigation from the front and pointer navigation from the reverse | D |
+| CP-12 | A separate disclosure control reveals and dismisses the reverse for keyboard and touch, keeps focus, exposes state, has a name distinct from navigation, stays out of the inactive face, and preserves explicit-over-hover precedence | same: 36px visible / 44px hit control below the link; Enter and Space; tap open/hold/close; focus retained; fine pointers reveal on hover/focus, coarse pointers always see it | D |
+| CP-13 | All six `/services/[slug]` routes exist from one shared component and the canonical collection: exact URLs, static params, service metadata, title, description, three capabilities, canonical artwork, back-to-Services and contact links; unknown slugs are 404 | same: `/services/{brand-design,digital-marketing,web-app-development,saas-design,video-motion,ui-ux-design}` return 200 with the expected copy/artwork; `/services/not-a-service` returns 404 | D |
+| CP-14 | `/services` is a populated index built from the same canonical data, links to all six destinations, and does not duplicate the homepage GSAP card architecture | same: six links in owner order, one h1, 0 console errors; no capability-card import or animation code | D |
+| CP-15 | Navigation works independently of disclosure, Back restores normal homepage interaction, and links survive reduced motion, no JavaScript, enlarged text and both themes | same: keyboard front navigation, reverse-face pointer navigation, Back returns 6 idle cards with hover flip working; no-JS anchor navigation; dark service surface `rgb(21,14,52)` | D |
+| CP-16 | DEL-03A introduces no regression in geometry, hover reversal, stationary neighbours, entrance ownership or overflow, and adds no dependency or global config change | same: 0 failures across desktop/tablet/mobile/reduced/no-JS/enlarged; 3/2/1 grid, 415.6x519.5 cards, 23.04 gaps; `pnpm build` 28/28; no horizontal overflow | D |
 
-**Totals:** 58 currently verified, 10 historically passed, 74 deferred, 1 not yet
+## T. Client Relationships & Testimonials (DEL-04)
+
+DEL-04 finalizes the homepage order and adds the reusable testimonial carousel
+after End-to-End Digital Capabilities. No client testimonial has been supplied
+with publication approval, so the production section renders nothing; the
+carousel is verified with clearly labelled development fixtures under
+`e2e/testimonials.js`. The production build is separately checked for the
+absence of every fixture and invented client string. Rows remain **D** under
+the delivery-sprint policy.
+
+| ID | Case | Evidence / script | Status |
+|---|---|---|---|
+| TT-01 | The section is mounted at position six, after End-to-End Digital Capabilities and before the shared footer, with one semantic section labelled by its h2, the approved eyebrow, two-line heading and supporting copy; the public production build renders no section until an approved collection exists | `e2e/testimonials.js`: fixture order `hero > next-level > selected-work > studio > capabilities > testimonials`; production order `hero > next-level > selected-work > studio > capabilities`; eyebrow "Client relationships", heading "Good work. / Better relationships.", support exact | D |
+| TT-02 | One typed collection stores stable id, client, company, designation, optional location, quote, logo, optional portrait, optional video/poster/captions, optional canonical project, provenance and approval; only approved records render; no demo quotation, invented name, logo or endorsement is published | `components/sections/testimonials/testimonials.data.ts`: `TESTIMONIALS` intentionally empty; `getPublishedTestimonials()` filters on approval; fixtures are development-only and visibly marked; production body contains no `data-testimonials`, `Placeholder Studio`, `Sample Client`, `Fixture Client` or `Development preview` | D |
+| TT-03 | Desktop is a wide editorial carousel inside a 1280px measure: approximately 940x475 cards, 28-30px gaps, a 60/40 copy-media split, one complete testimonial and a deliberate preview of the next, with zero document-level horizontal overflow | same: 1440 card 940x475.2, gap 28.8, ratio 0.599, 311px preview; track `overflow-x: auto`; document overflow false | D |
+| TT-04 | The card carries a client logo/wordmark, restrained quotation mark, authentic blockquote, thin coral separator, name, designation and company, optional location and canonical project, and an optional media column; text-only records use a single-column layout with no empty media well or fake play control | same: three fixtures render video/image/text-only; the image card has no play anchor; the text-only card has zero media width and a full-width quote; semantic `blockquote` and `figcaption` markup | D |
+| TT-05 | The carousel uses native horizontal scrolling and scroll-snap, with previous/next controls, correct active tracking, disabled boundaries, responsive measurements, resize recovery, rapid-navigation overwrite protection, optional progress and no automatic cycling, duplicated slides or second scroll manager | same: 01/03 → 02/03 → 03/03, next disabled at the end, previous disabled at the start; 600ms `power3.out` `scrollLeft` tween with `overwrite`; two rapid clicks settle at 03/03; resize keeps the active card aligned; `role="region"` + `aria-roledescription="carousel"` | D |
+| TT-06 | Tablet keeps readable side-by-side cards; mobile shows one full-width card with stacked copy and media, comfortable 44px controls and no truncation; horizontal swipes move the carousel without moving the page, while vertical swipes over the carousel still scroll the page | same: 834 card 650.5x430 (0.598); 390 card 350x614 stacked; CDP touch swipe moved the track 215px with the page fixed; vertical swipe moved the page 245px with the track fixed; 44x44 controls | D |
+| TT-07 | The entrance is one ScrollTrigger timeline (intro rise 32px/650ms, cards 36px/700ms with an 80ms stagger, `power3.out`, once); carousel movement owns `scrollLeft`, the entrance owns card transforms and the media effect owns CSS scale; no continuous RAF loop, pin, sticky runway or second Lenis; reduced motion has no entrance and instant navigation; no-JS keeps every testimonial in a native scroller | same: reduced `data-tt-motion="off"`, card transforms none, next lands at 969px within 90ms; no-JS three complete quotes and `scrollWidth > clientWidth`; hover media scale 1.03 and play feedback 1.06 | D |
+| TT-08 | Light mode is #F7F6F3 with white cards and midnight type; dark mode is midnight #150E34 with #1E1642 cards and white type; coral remains the interaction accent; focus is visible, reading order is logical, and 24px enlarged text grows cards naturally without clipping or horizontal overflow | same: light `rgb(247,246,243)`/`rgb(255,255,255)`, dark `rgb(21,14,52)`/`rgb(30,22,66)`; 24px cards report no internal overflow, 44px controls and zero document overflow; `:focus-visible` outlines on controls, track and play | D |
+| TT-09 | Where a real video exists, a native modal dialog opens on user activation, loads the source lazily, provides controls, stops playback on close, traps focus, returns focus to the play control, preserves the scroll position, coordinates with the Lenis/native lock, prevents a second player and never autoplays; missing captions or transcripts are recorded as a limitation | same: fixture dialog `[open]`, one dialog video, source `/video/creative-cat-showreel.mp4`, `html`/`body` overflow hidden, Lenis stopped, scroll unchanged at 14325, eight Tab presses stay inside, Escape and the close button restore focus; the fixture has no captions | D |
+| TT-10 | The integrated delivery gates are clean: TypeScript, scoped ESLint, production build, `git diff --check`, zero new dependencies, no new console errors, no horizontal overflow, the existing service-card interaction still works and no unapproved testimonial content reaches production | same: `tsc`, scoped ESLint, `pnpm build` 28/28 and diff check clean; `capabilities.js` 0 failures on the same build; fixture suite 0 failures; production gate 0 failures; the only console error is the pre-existing Studio dark-theme `data-theme` hydration warning, recorded separately | D |
+
+**Totals:** 58 currently verified, 10 historically passed, 90 deferred, 1 not yet
 tested, 0 failed.
 
 - 70 hero rows: 6+6+6+7+5+5+6+5+10+8+3+3.
-- 73 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to ST-08, CP-01 to CP-10 (all deferred).
+- 89 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to ST-08, CP-01 to CP-16, TT-01 to TT-10 (all deferred).
 
 
 ## Script → case manifest
@@ -378,7 +412,8 @@ tested, 0 failed.
 | `e2e/case-study-recording.js` | SW-29, SW-31, SW-32, SW-33 | 14.6s, 1440×900, 15fps MP4: introduction → About/Work Scope with the sticky rail → Creative Direction → Style Guide → Crimson `#DE1B52` copy → gallery → Next Project. |
 | `e2e/studio-sculpture.js` | ST-01…ST-06 | DEL-STUDIO-B homepage section: placement, one-h2 structure, light/dark surfaces, 100svh sticky stage / 170svh runway / natural release, central stack → intermediate → final gaps and aspect, reverse scroll, independent sculpture-only introduction, pointer, pause, theme recolour while paused, context loss/restore, static fallback, no-WebGL, reduced motion, no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated RAF pacing. |
 | `e2e/studio-recording.js` | ST-02, ST-03, ST-04, ST-06 | 15.5s, 1440×900, 15fps MP4: Selected Work exit → studio entrance, typography reveal → sculpture-only introduction → central stack → horizontal expansion → final reading state, then reverse to sculpture-only → natural release. |
-| `e2e/capabilities.js` | CP-01 to CP-10 | DEL-03 six-card capabilities section: placement/order, owner artwork and WebP derivatives, 3/2/1 geometry, 1200px perspective flip, hover reversal and stationary neighbours, keyboard/touch control, reverse copy, light/dark, entrance, reduced motion, no-JS, enlarged text, overflow and a 9.4s recording. |
+| `e2e/capabilities.js` | CP-01 to CP-16 | DEL-03 / DEL-03A six-card capabilities section: placement/order, owner artwork and WebP derivatives, 3/2/1 geometry, 1200px perspective flip, hover reversal and stationary neighbours, stationary service link, separate keyboard/touch disclosure, six service routes, the Services index, 404 behavior, Browser Back, reverse copy, light/dark, entrance, reduced motion, no-JS, enlarged text, overflow and a 9.4s recording. |
+| `e2e/testimonials.js` | TT-01 to TT-10 | DEL-04 testimonial carousel: finalized order, typed approval gate, fixture-marked development content, desktop/tablet/mobile geometry, next-card preview, previous/next boundaries, rapid overwrite recovery, keyboard, horizontal/vertical touch swipes, light/dark, reduced motion, no-JS, enlarged text, video-dialog lifecycle, zero overflow and the fresh-production publication gate. |
 
 Cases without a preserved script (H rows and shell cases) were verified by the
 one-off probes in the temporary directory and by the HERO-06A/06B reports; they

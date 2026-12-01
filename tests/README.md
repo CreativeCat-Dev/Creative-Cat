@@ -5,15 +5,17 @@ survives the temporary directory. The hero is **frozen** (see
 `context/09_DECISIONS.md`, "Delivery sprint"), so these scripts are an archive and
 a future regression harness, not a per-change gate.
 
-- Register: [`hero-regression.md`](./hero-regression.md) — 70 hero cases plus 73
+- Register: [`hero-regression.md`](./hero-regression.md) — 70 hero cases plus 89
   delivery cases (service ribbon, Next Level Projects masthead/video aperture, the
   DEL-01A Selected Projects gallery with the DEL-01B perspective hover on the six
   subsequent projects, canonical DEL-01C artwork, the DEL-01D.2 theme-following
   full-width Work archive with a local feature/pair sequence and editorial
   closing, the intelligent navbar, the DEL-02 individual project case studies,
-  the DEL-STUDIO-B We Are Creative Cat section, and the DEL-03 six-card
-  End-to-End Digital Capabilities section), statuses, and the script → case
-  manifest.
+  the DEL-STUDIO-B We Are Creative Cat section, the DEL-03 six-card
+  End-to-End Digital Capabilities section with the DEL-03A service links,
+  disclosure control, six service routes and Services index, and the DEL-04
+  approval-gated Client Relationships & Testimonials carousel), statuses, and the
+  script → case manifest.
 - Scripts: `e2e/`, `responsive/`, `accessibility/`, `performance/`.
 - Shared loader: `lib/playwright.js`, `lib/paths.js`.
 - Local, git-ignored overrides: `.local/runtime.json`.
@@ -120,17 +122,35 @@ expansion, the final reading state, then the reverse walk back through the same
 states to sculpture-only. It needs
 `FFMPEG_PATH` and runs against either the dev server or a production build.
 
-`e2e/capabilities.js` is the DEL-03 End-to-End Digital Capabilities suite. It
-checks placement and homepage order, the six owner illustrations and their WebP
-derivatives, the 3/2/1 grid, the 1200px perspective flip, hover reversal,
-stationary neighbours, keyboard and touch control, reverse-face orientation and
-copy, light/dark surfaces, reduced motion, no JavaScript, enlarged text and
-horizontal overflow. It works against dev and production. When `FFMPEG_PATH` is
-set it also writes `tests/.local/out/capabilities/capabilities.mp4` (9.4s,
-1440×900, 15fps): section entrance, staggered cards, Brand Design hover and flip
-back, Digital Marketing, alternating neighbours, Web & App Development and the
-natural exit. Without `FFMPEG_PATH` the verification still runs and the
-recording step is skipped.
+`e2e/capabilities.js` is the DEL-03 / DEL-03A End-to-End Digital Capabilities
+suite. It checks placement and homepage order, the six owner illustrations and
+their WebP derivatives, the 3/2/1 grid, the 1200px perspective flip, hover
+reversal, stationary neighbours, the stationary `/services/<id>` link, the
+separate keyboard/touch disclosure, reverse-face orientation and copy,
+light/dark surfaces, reduced motion, no JavaScript, enlarged text and horizontal
+overflow. DEL-03A also drives all six service routes, the 404 for an unknown
+slug, the Services index, keyboard navigation from the front face, pointer
+navigation from the reverse face and Browser Back restoration. It works against
+dev and production. When `FFMPEG_PATH` is set it also writes
+`tests/.local/out/capabilities-del03a/capabilities.mp4` (9.4s, 1440×900, 15fps):
+section entrance, staggered cards, Brand Design hover and flip back, Digital
+Marketing, alternating neighbours, Web & App Development and the natural exit.
+Without `FFMPEG_PATH` the verification still runs and the recording step is
+skipped.
+
+`e2e/testimonials.js` is the DEL-04 Client Relationships & Testimonials suite.
+It has two modes. `TT_EXPECT=fixtures` (development) drives the clearly labelled
+development fixtures: the finalized homepage order and section placement, the
+intro copy, the 880–940px editorial card, the 60/40 copy/media split, the
+deliberate next-card preview, previous/next boundaries, rapid-navigation
+overwrite recovery, `Home`/`End`/arrow-key navigation, horizontal and vertical
+touch swipes, light/dark surfaces, tablet, mobile, reduced motion, no-JS,
+24px enlarged text, zero document overflow and the native video dialog
+(lazy source, scroll lock, Lenis stop, focus trap, Escape/close, focus return,
+single player). `TT_EXPECT=empty` (fresh production) asserts the section is
+absent, no fixture or invented client copy is in the document and the finalized
+order `hero > next-level > selected-work > studio > capabilities` is intact.
+When `FFMPEG_PATH` is set the fixture mode also writes a short MP4.
 
 Recommended first runs after a fresh checkout:
 
@@ -141,7 +161,8 @@ Recommended first runs after a fresh checkout:
 | `e2e/selected-work.js` | ~7 min | DEL-01A circular Zero reveal and contract, scrubbed whole-card movement, asymmetric placement, descriptions/tags, hover/focus, light/dark surfaces, tablet/mobile, reduced/no-JS, all project routes and hero/aperture preservation; DEL-01B six-project perspective structure and recovery; DEL-01C canonical cover URLs/ratios; DEL-01D.2 theme-following Work archive, local feature/pair sequence, full-width cinematic features, hover zoom, editorial closing and removed hero link. |
 | `e2e/project-case-studies.js` | ~6 min | DEL-02 all 13 case studies: shared architecture and conditional content, complete cover framing, sticky rail and release, palette provenance/copy, Dipakkhik typography, canonical Next Project, themes, 1920/1024/834/390, reduced/no-JS and 404. |
 | `e2e/studio-sculpture.js` | ~6 min | DEL-STUDIO-B.1 homepage section: sticky stage and 170svh runway, sculpture-only and type-only intros, delayed central card stack, intermediate spread, final gaps, reverse scroll, natural release, sculpture motion, pointer, live theme switch while paused, menu pause, context loss/restore, static fallback, no-WebGL, reduced/no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated frame pacing. |
-| `e2e/capabilities.js` | ~4 min | DEL-03 six-card capabilities section: placement/order, owner artwork/WebP, 3/2/1 grid, perspective flip, hover reversal, keyboard/touch, reverse copy, themes, reduced/no-JS, enlarged text, overflow and an optional 9.4s MP4. |
+| `e2e/capabilities.js` | ~6 min | DEL-03 / DEL-03A six-card capabilities section: placement/order, owner artwork/WebP, 3/2/1 grid, perspective flip, hover reversal, stationary service link, separate disclosure, six service routes, Services index, 404, Browser Back, reverse copy, themes, reduced/no-JS, enlarged text, overflow and an optional 9.4s MP4. |
+| `e2e/testimonials.js` | ~3 min | DEL-04 testimonial carousel: finalized order, fixture-gated content, card geometry, next-card preview, previous/next boundaries, rapid recovery, keyboard, touch swipes, responsive, light/dark, reduced/no-JS, enlarged text, video dialog lifecycle and the production publication gate. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -157,7 +178,8 @@ Recommended first runs after a fresh checkout:
   `[data-work-card]` / `[data-work-frame]` / `[data-work-image]` hooks, the
   case-study `[data-case-*]` hooks, the studio `[data-studio]`,
   `[data-studio-motion]`, `[data-studio-card]`, `[data-studio-progress]` and
-  `[data-sculpture-pane]` hooks, the capabilities `[data-cap-*]` contract and the
+  `[data-sculpture-pane]` hooks, the capabilities `[data-cap-*]` contract, the
+  testimonials `[data-testimonials]` / `[data-tt-*]` contract and the
   navbar `[data-nav-progress]` / `[data-surface]` contract. Renaming those hooks
   breaks the scripts — update the selectors with the component.
 - `hero-responsive-matrix.js` writes ~170 screenshots; it needs disk space and
@@ -222,5 +244,31 @@ DEL-03 artefacts under `tests/.local/out/` (current homepage section):
   staggered card arrival, Brand Design hover and flip back, Digital Marketing,
   alternating neighbours, Web & App Development and the natural exit into Next
   Level Projects.
-- `capabilities-dev/` - the development run used for the same checks; the final
-  evidence set is the production `capabilities/` directory.
+- `capabilities-dev/` - the development run used for the DEL-03 checks.
+
+DEL-03A artefacts under `tests/.local/out/` (current homepage section and routes):
+
+- `capabilities-del03a/` - the production run: light/dark grids, the Brand
+  Design front with the service link and hidden/visible disclosure, reverse
+  faces, mid-flip, tablet, mobile front/reverse, reduced motion, no-JS, enlarged
+  text, `services-index.png`, `service-brand-design.png`,
+  `service-brand-design-dark.png`, `service-not-found.png` and `report.json`.
+  This is the current evidence set.
+- `capabilities-del03a/capabilities.mp4` - 9.4s, 1440×900, 15fps: the same
+  entrance, hover, reversal and natural-exit walkthrough as DEL-03.
+DEL-04 artefacts under `tests/.local/out/` (development fixtures; the public
+production section is intentionally absent until approved content exists):
+
+- `testimonials/` - `desktop-light.png`, `desktop-dark.png`,
+  `desktop-position-2.png`, `carousel-mid.png`, `carousel-final.png`,
+  `cards-closeup.png`, `tablet.png`, `mobile.png`, `mobile-cards.png`,
+  `reduced.png`, `nojs.png`, `enlarged.png`, `video-dialog.png` and
+  `report.json`. Every image carries the visible development-fixture notice.
+- `testimonials/testimonials.mp4` - 4.8s, 1440x900, 15fps: the section
+  entrance, first-to-second navigation, second-to-third navigation and the
+  return step.
+- `testimonials/public-handoff.png` - the fresh production handoff from
+  Capabilities to the shared footer, proving the unapproved section is absent.
+- `testimonials-public/` - the fresh-production `TT_EXPECT=empty` run:
+  `report.json` with `present: false`, the finalized order and zero failures,
+  plus its own `public-handoff.png`.

@@ -1,33 +1,42 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useId, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { scheduleRefresh } from "@/lib/scroll-trigger";
+import type { Service } from "@/lib/services";
 import { focusRing } from "@/lib/ui";
-import type { Capability } from "./capabilities.data";
 
 /**
- * DEL-03 — one independently reversible capability card.
+ * DEL-03 / DEL-03A — one independently reversible capability card.
  *
- * DOM ownership (the rotation and the scroll entrance never share an element):
+ * DOM ownership (the rotation, the entrance and the controls never fight over
+ * the same element):
  *
  *   li[data-cap-card]                 scroll entrance target
  *     div[data-cap-perspective]       stable perspective + pointer surface
+ *       a[data-cap-nav]               stationary service destination
+ *       button[data-cap-disclosure]   stationary flip/disclosure control
  *       div[data-cap-rotator]         GSAP rotationY owner
  *         front face / reverse face
- *       button[data-cap-control]      stable keyboard/touch control
+ *
+ * DEL-03A separates the two jobs the old single control used to do. The
+ * upper-right circle is now a real link to `/services/<id>`; a smaller control
+ * below it toggles the reverse face for touch and keyboard users. Both are
+ * siblings of the rotator, so they stay still while the card turns and remain
+ * available on either face.
  *
  * Hover is only a preview: `expanded` is the explicit state and always wins.
  * When an explicit collapse happens while the pointer is still inside, hover is
  * suppressed until the pointer leaves, so the card cannot immediately re-open.
- * Touch and keyboard use the stable control, which never rotates with the card.
  *
  * Static-first: the server HTML and CSS present the artwork with its complete
  * reverse copy below it. The section only promotes cards to the 3D flip when
  * motion is allowed, and a card whose reverse copy cannot fit its 4:5 face
- * falls back to that natural-flow presentation instead of clipping text.
+ * falls back to that natural-flow presentation instead of clipping text. The
+ * service link is a plain anchor, so it works in every one of those modes.
  */
 
 const FLIP_DURATION = 0.65;
@@ -44,12 +53,12 @@ type CardState = {
   tween: gsap.core.Tween | null;
 };
 
-export function CapabilityCard({ capability }: { capability: Capability }) {
+export function CapabilityCard({ service }: { service: Service }) {
   const cardRef = useRef<HTMLLIElement>(null);
   const perspectiveRef = useRef<HTMLDivElement>(null);
   const rotatorRef = useRef<HTMLDivElement>(null);
   const backRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const disclosureRef = useRef<HTMLButtonElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const stateRef = useRef<CardState>({
     hovered: false,
@@ -66,8 +75,8 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
       const perspective = perspectiveRef.current;
       const rotator = rotatorRef.current;
       const back = backRef.current;
-      const button = buttonRef.current;
-      if (!card || !perspective || !rotator || !back || !button) return;
+      const disclosure = disclosureRef.current;
+      if (!card || !perspective || !rotator || !back || !disclosure) return;
 
       const front = card.querySelector<HTMLElement>('[data-cap-face="front"]');
       const frontTitle = card.querySelector<HTMLElement>("[data-cap-front-title]");
@@ -86,11 +95,11 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
       const effectiveOpen = () =>
         state.expanded || (state.hovered && !state.suppressHover);
 
-      const setButtonState = (open: boolean) => {
-        button.setAttribute("aria-expanded", String(open));
-        button.setAttribute(
+      const setDisclosureState = (open: boolean) => {
+        disclosure.setAttribute("aria-expanded", String(open));
+        disclosure.setAttribute(
           "aria-label",
-          `${open ? "Hide" : "Show"} ${capability.title} details`,
+          `${open ? "Hide" : "Show"} ${service.title} details`,
         );
       };
 
@@ -99,7 +108,7 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
           state.tween?.kill();
           state.tween = null;
           gsap.set(rotator, { rotationY: 0 });
-          setButtonState(false);
+          setDisclosureState(false);
           return;
         }
 
@@ -115,7 +124,7 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
             overwrite: true,
           });
         }
-        setButtonState(open);
+        setDisclosureState(open);
       };
 
       const commit = (next: boolean) => {
@@ -214,14 +223,26 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
 
       const onPointerChange = () => syncPointer();
 
+      /*
+       * The faces are absolutely positioned in the enhanced layout, so the
+       * face box keeps its 4:5 size even when its copy grows. Observing only
+       * the card/face would miss a late font swap that pushes the reverse copy
+       * past the limit. The two content blocks grow with the text, so they are
+       * the reliable resize signals.
+       */
+      const backTop = back.querySelector<HTMLElement>("[data-cap-back-top]");
+      const backList = back.querySelector<HTMLElement>("[data-cap-list]");
+
       const observer =
         typeof ResizeObserver === "undefined"
           ? null
           : new ResizeObserver(scheduleMeasure);
       observer?.observe(card);
       observer?.observe(back);
+      if (backTop) observer?.observe(backTop);
+      if (backList) observer?.observe(backList);
 
-      button.addEventListener("click", toggle);
+      disclosure.addEventListener("click", toggle);
       motionQuery.addEventListener("change", onMotionChange);
       pointerQuery.addEventListener("change", onPointerChange);
       window.addEventListener("resize", scheduleMeasure, { passive: true });
@@ -234,7 +255,7 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
       return () => {
         if (frame) cancelAnimationFrame(frame);
         observer?.disconnect();
-        button.removeEventListener("click", toggle);
+        disclosure.removeEventListener("click", toggle);
         motionQuery.removeEventListener("change", onMotionChange);
         pointerQuery.removeEventListener("change", onPointerChange);
         window.removeEventListener("resize", scheduleMeasure);
@@ -250,59 +271,44 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
     { scope: cardRef },
   );
 
-  const number = String(capability.order).padStart(2, "0");
-  const label = `${isExpanded ? "Hide" : "Show"} ${capability.title} details`;
+  const number = String(service.order).padStart(2, "0");
+  const label = `${isExpanded ? "Hide" : "Show"} ${service.title} details`;
 
   return (
     <li ref={cardRef} data-cap-card>
       <div ref={perspectiveRef} data-cap-perspective>
-        <div ref={rotatorRef} data-cap-rotator>
-          <div data-cap-face="front" aria-hidden="true">
-            <Image
-              src={capability.image.src}
-              alt={capability.image.alt}
-              width={capability.image.width}
-              height={capability.image.height}
-              sizes="(min-width: 1320px) 424px, (min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw"
-              className="cap-art"
+        <Link
+          href={service.href}
+          data-cap-nav
+          aria-label={`View ${service.title} service page`}
+          className={focusRing}
+        >
+          <svg data-cap-nav-icon viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M7 17 17 7M9 7h8v8"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
-            <div data-cap-scrim />
-            <div data-cap-front-copy>
-              <span data-cap-number>{number}</span>
-              <h3 data-cap-front-title>{capability.title}</h3>
-            </div>
-          </div>
-
-          <div ref={backRef} id={backId} data-cap-face="back">
-            <div data-cap-back-top>
-              <p data-cap-back-label>Expertise</p>
-              <h3 data-cap-back-title>{capability.title}</h3>
-              <p data-cap-back-desc>{capability.description}</p>
-            </div>
-            <div data-cap-back-bottom>
-              <hr data-cap-divider />
-              <ul data-cap-list>
-                {capability.capabilities.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-            <span data-cap-back-index aria-hidden="true">
-              {number}
-            </span>
-          </div>
-        </div>
+          </svg>
+        </Link>
 
         <button
-          ref={buttonRef}
+          ref={disclosureRef}
           type="button"
-          data-cap-control
+          data-cap-disclosure
           aria-controls={backId}
           aria-expanded={isExpanded}
           aria-label={label}
           className={focusRing}
         >
-          <svg data-cap-icon viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <svg
+            data-cap-disclosure-icon
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
             <path
               d="M7 8h9.5l-2.2-2.2M17 16H7.5l2.2 2.2"
               stroke="currentColor"
@@ -312,6 +318,43 @@ export function CapabilityCard({ capability }: { capability: Capability }) {
             />
           </svg>
         </button>
+
+        <div ref={rotatorRef} data-cap-rotator>
+          <div data-cap-face="front" aria-hidden="true">
+            <Image
+              src={service.image.src}
+              alt={service.image.alt}
+              width={service.image.width}
+              height={service.image.height}
+              sizes="(min-width: 1320px) 424px, (min-width: 1024px) 31vw, (min-width: 768px) 46vw, 92vw"
+              className="cap-art"
+            />
+            <div data-cap-scrim />
+            <div data-cap-front-copy>
+              <span data-cap-number>{number}</span>
+              <h3 data-cap-front-title>{service.title}</h3>
+            </div>
+          </div>
+
+          <div ref={backRef} id={backId} data-cap-face="back">
+            <div data-cap-back-top>
+              <p data-cap-back-label>Expertise</p>
+              <h3 data-cap-back-title>{service.title}</h3>
+              <p data-cap-back-desc>{service.description}</p>
+            </div>
+            <div data-cap-back-bottom>
+              <hr data-cap-divider />
+              <ul data-cap-list>
+                {service.capabilities.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            <span data-cap-back-index aria-hidden="true">
+              {number}
+            </span>
+          </div>
+        </div>
       </div>
     </li>
   );
