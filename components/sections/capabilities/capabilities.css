@@ -1,0 +1,516 @@
+/*
+ * DEL-03 â€” End-to-End Digital Capabilities.
+ *
+ * Static-first: the default presentation is the artwork followed by its complete
+ * reverse copy in natural flow. That is what the server renders, what no-JS
+ * visitors get, and what reduced-motion visitors keep. Only
+ * `[data-cap-enhanced="true"]` (set by the section-local GSAP gate while motion
+ * is allowed) promotes the same DOM into the 3D flip.
+ *
+ * The perspective container is stable: the pointer surface and the control do
+ * not rotate. Only `[data-cap-rotator]` receives GSAP's rotationY, and the
+ * scroll entrance owns the grid item, so no two systems write the same
+ * transform. Face clipping lives on the faces, never on the perspective parent.
+ */
+
+[data-capabilities] {
+  --cap-gutter: clamp(20px, 4vw, 64px);
+  --cap-gap: clamp(20px, 1.6vw, 24px);
+  --cap-radius: 12px;
+  /* Small text uses the darker coral on white (5.1:1); the bright brand coral
+     stays on midnight and on the large full stop. */
+  --cap-accent-text: #d91438;
+  --cap-back-bg: #150e34;
+  --cap-back-ink: #ffffff;
+  --cap-back-muted: rgb(255 255 255 / 0.72);
+  --cap-back-line: rgb(255 255 255 / 0.16);
+  --cap-back-accent: #ff1c43;
+
+  position: relative;
+  z-index: 0;
+  overflow-x: clip;
+  background: var(--background);
+  color: var(--foreground);
+  padding-block: clamp(72px, 8vw, 120px);
+}
+
+.dark [data-capabilities] {
+  --cap-accent-text: #ff1c43;
+  /* Wine keeps the reverse face distinct from the midnight page surface. */
+  --cap-back-bg: #631339;
+  --cap-back-muted: rgb(255 255 255 / 0.78);
+  --cap-back-line: rgb(255 255 255 / 0.2);
+  --cap-back-accent: #ffb3c0;
+}
+
+[data-cap-shell] {
+  width: 100%;
+  max-width: 1408px;
+  margin-inline: auto;
+  padding-inline: var(--cap-gutter);
+}
+
+/* --------------------------------------------------------------- introduction */
+
+[data-cap-intro] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+  align-items: end;
+  gap: clamp(20px, 4vw, 64px);
+  margin-bottom: clamp(32px, 4vw, 56px);
+  padding-bottom: clamp(20px, 2.4vw, 30px);
+  border-bottom: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+}
+
+[data-cap-eyebrow] {
+  margin: 0 0 clamp(10px, 1vw, 14px);
+  color: var(--cap-accent-text);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-cap-title] {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--font-heading);
+  /* The viewport cap keeps the longest word inside the mobile measure when the
+     visitor enlarges root text; the rem range still grows normally at 16px. */
+  font-size: min(clamp(2.375rem, 5vw, 4.5rem), 14vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.94;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+[data-cap-stop] {
+  color: var(--primary);
+}
+
+[data-cap-support] {
+  max-width: 34ch;
+  margin: 0;
+  justify-self: end;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: min(clamp(0.875rem, 1.15vw, 1.0625rem), 6vw);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+/* --------------------------------------------------------------------- grid */
+
+[data-cap-grid] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--cap-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-cap-card] {
+  min-width: 0;
+}
+
+[data-cap-perspective] {
+  position: relative;
+  width: 100%;
+}
+
+/* ------------------------------------------------------------ static faces */
+
+[data-cap-rotator] {
+  position: relative;
+  width: 100%;
+}
+
+[data-cap-face] {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--cap-radius);
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+[data-cap-face="front"] {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--cap-radius) var(--cap-radius) 0 0;
+  background: var(--secondary);
+  user-select: none;
+}
+
+[data-cap-face="back"] {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(16px, 2vw, 24px);
+  padding: clamp(20px, 2.2vw, 28px);
+  border-radius: 0 0 var(--cap-radius) var(--cap-radius);
+  background: var(--cap-back-bg);
+  color: var(--cap-back-ink);
+}
+
+[data-capabilities] .cap-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+[data-cap-scrim] {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58%;
+  background: linear-gradient(
+    to bottom,
+    rgb(21 14 52 / 0.78) 0%,
+    rgb(21 14 52 / 0.46) 28%,
+    rgb(21 14 52 / 0) 100%
+  );
+  pointer-events: none;
+}
+
+[data-cap-front-copy] {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(10px, 1vw, 12px);
+  padding: clamp(18px, 1.8vw, 24px);
+  padding-right: 64px;
+  color: #fff;
+  pointer-events: none;
+}
+
+[data-cap-number] {
+  color: rgb(255 255 255 / 0.82);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
+
+[data-cap-front-title] {
+  max-width: 11ch;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(1.375rem, 2vw, 1.875rem), 10vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  text-shadow: 0 1px 18px rgb(21 14 52 / 0.25);
+}
+
+[data-cap-back-top],
+[data-cap-back-bottom] {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+[data-cap-back-top] {
+  gap: clamp(8px, 0.8vw, 10px);
+}
+
+[data-cap-back-bottom] {
+  gap: clamp(10px, 1vw, 12px);
+}
+
+[data-cap-back-label] {
+  margin: 0;
+  color: var(--cap-back-accent);
+  font-family: var(--font-sans);
+  font-size: min(0.625rem, 4vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-cap-back-title] {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(1.5rem, 2vw, 1.875rem), 10vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+[data-cap-back-desc] {
+  margin: 0;
+  color: var(--cap-back-muted);
+  font-family: var(--font-sans);
+  font-size: min(clamp(0.8125rem, 1vw, 0.9375rem), 6.5vw);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+[data-cap-divider] {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--cap-back-line);
+}
+
+[data-cap-list] {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 0.6vw, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-cap-list] li {
+  position: relative;
+  padding-left: 18px;
+  color: var(--cap-back-ink);
+  font-family: var(--font-sans);
+  font-size: min(clamp(0.75rem, 0.95vw, 0.875rem), 6vw);
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+[data-cap-list] li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 0;
+  width: 7px;
+  height: 1px;
+  background: var(--cap-back-accent);
+}
+
+/*
+ * A large, very low-contrast index fills the quiet middle of the reverse face
+ * without becoming a second illustration. It is decorative, so it is hidden in
+ * the static/reduced/flow presentations where the copy sets the height.
+ */
+[data-cap-back-index] {
+  display: none;
+}
+
+[data-cap-enhanced="true"] [data-cap-back-index] {
+  position: absolute;
+  top: 52%;
+  right: clamp(18px, 2vw, 26px);
+  z-index: 0;
+  display: block;
+  transform: translateY(-50%);
+  color: rgb(255 255 255 / 0.07);
+  font-family: var(--font-heading);
+  font-size: clamp(110px, 10vw, 150px);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.8;
+  letter-spacing: -0.08em;
+  pointer-events: none;
+  user-select: none;
+}
+
+[data-cap-enhanced="true"] [data-cap-card][data-cap-flow="true"] [data-cap-back-index] {
+  display: none;
+}
+
+/* --------------------------------------------------------------- flip control */
+
+[data-cap-control] {
+  position: absolute;
+  top: clamp(14px, 1.4vw, 18px);
+  right: clamp(14px, 1.4vw, 18px);
+  z-index: 4;
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: #150e34;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 8px 22px -10px rgb(21 14 52 / 0.55);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+[data-cap-control]:hover,
+[data-cap-control]:focus-visible {
+  background: var(--primary);
+  color: #fff;
+}
+
+[data-cap-control]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+[data-cap-control] svg {
+  width: 16px;
+  height: 16px;
+  transition: transform 300ms ease;
+}
+
+[data-cap-control][aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* ------------------------------------------------------------- enhanced 3D */
+
+[data-cap-enhanced="true"] [data-cap-perspective] {
+  perspective: 1200px;
+  perspective-origin: 50% 50%;
+}
+
+[data-cap-enhanced="true"] [data-cap-rotator] {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--cap-radius);
+  background: var(--cap-back-bg);
+  transform-style: preserve-3d;
+  transform-origin: center center;
+}
+
+[data-cap-enhanced="true"] [data-cap-face] {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--cap-radius);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+[data-cap-enhanced="true"] [data-cap-face="front"] {
+  transform: rotateY(0deg);
+}
+
+[data-cap-enhanced="true"] [data-cap-face="back"] {
+  transform: rotateY(180deg);
+}
+
+[data-cap-enhanced="true"] [data-cap-control] {
+  display: grid;
+}
+
+/* Only promote a layer while the card is actually being interacted with. */
+[data-cap-enhanced="true"] [data-cap-perspective]:hover [data-cap-rotator],
+[data-cap-enhanced="true"] [data-cap-perspective]:focus-within [data-cap-rotator] {
+  will-change: transform;
+}
+
+/*
+ * A card whose reverse copy cannot fit the 4:5 box returns to the natural-flow
+ * presentation. The measured limit is the width-derived card height, so the
+ * decision does not oscillate once the card has left the 3D layout.
+ */
+[data-cap-enhanced="true"] [data-cap-card][data-cap-flow="true"] [data-cap-rotator] {
+  aspect-ratio: auto;
+  transform: none !important;
+  transform-style: flat;
+}
+
+[data-cap-enhanced="true"] [data-cap-card][data-cap-flow="true"] [data-cap-face] {
+  position: relative;
+  inset: auto;
+  transform: none;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
+}
+
+[data-cap-enhanced="true"] [data-cap-card][data-cap-flow="true"] [data-cap-face="front"] {
+  border-radius: var(--cap-radius) var(--cap-radius) 0 0;
+}
+
+[data-cap-enhanced="true"] [data-cap-card][data-cap-flow="true"] [data-cap-face="back"] {
+  border-radius: 0 0 var(--cap-radius) var(--cap-radius);
+}
+
+[data-cap-card][data-cap-flow="true"] [data-cap-control] {
+  display: none;
+}
+
+/* Clear any GSAP transform the moment enhanced mode is withdrawn. */
+[data-capabilities]:not([data-cap-enhanced="true"]) [data-cap-rotator] {
+  transform: none !important;
+}
+
+/* --------------------------------------------------------------- responsive */
+
+@media (max-width: 1023.98px) {
+  [data-cap-intro] {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  [data-cap-support] {
+    max-width: 42ch;
+    justify-self: start;
+  }
+
+  [data-cap-grid] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  [data-cap-grid] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ------------------------------------------------------------ reduced motion */
+
+/*
+ * Belt and braces: even if the section attribute is still present for a frame
+ * after the preference changes, the cards remain complete, unrotated natural
+ * flow and the control is withdrawn.
+ */
+@media (prefers-reduced-motion: reduce) {
+  [data-cap-enhanced] [data-cap-rotator] {
+    aspect-ratio: auto;
+    transform: none !important;
+    transform-style: flat;
+  }
+
+  [data-cap-enhanced] [data-cap-face] {
+    position: relative;
+    inset: auto;
+    transform: none;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+  }
+
+  [data-cap-enhanced] [data-cap-face="front"] {
+    border-radius: var(--cap-radius) var(--cap-radius) 0 0;
+  }
+
+  [data-cap-enhanced] [data-cap-face="back"] {
+    border-radius: 0 0 var(--cap-radius) var(--cap-radius);
+  }
+
+  [data-cap-control] {
+    display: none !important;
+  }
+
+  [data-cap-back-index] {
+    display: none !important;
+  }
+}

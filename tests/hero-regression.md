@@ -1,6 +1,6 @@
-# Hero regression register - 70 hero cases + 61 delivery cases
+# Hero regression register - 70 hero cases + 73 delivery cases
 
-Last reconciled: 2026-11-30 (DEL-STUDIO-B, delivery sprint).
+Last reconciled: 2026-12-01 (DEL-03, delivery sprint).
 
 The owner-supplied 70-case handoff register was **not present** in the workspace,
 `%LOCALAPPDATA%/Temp/opencode/`, Desktop, Downloads or Documents. This register
@@ -316,11 +316,34 @@ matrix is not being rerun.
 
 | ST-08 | All five expanded cards share one internal divider, heading top and description start; shorter descriptions leave whitespace below; external card dimensions, gaps, central stack and six-phase motion are unchanged | `e2e/studio-sculpture.js`: 1440 spreads divider 0.07px / heading 0.07px / description 0.06px, cards 246.3x300.3, gaps 20.1/20.2/20.2/20.1; 1024 spreads <=0.02px; tablet rows <=0.01px; mobile and enlarged descriptions unclipped; light and dark | D |
 
-**Totals:** 58 currently verified, 10 historically passed, 64 deferred, 1 not yet
+## S. End-to-End Digital Capabilities (DEL-03)
+
+DEL-03 mounts the six-card editorial capabilities section immediately after the
+hero and its kinetic service ribbon, before Next Level Projects. The owner's
+six 1122x1402 illustrations are served as genuine WebP derivatives beside the
+untouched PNG originals. `e2e/capabilities.js` passes 0 failures on dev (:3000)
+and a fresh production build (:3100); the recording is regenerated from the
+production build. Rows remain **D** under the delivery-sprint policy because the
+consolidated matrix is not being rerun.
+
+| ID | Case | Evidence / script | Status |
+|---|---|---|---|
+| CP-01 | The section mounts immediately after the hero/ribbon and before Next Level Projects, with one h2, the approved eyebrow, heading and supporting copy, and no extra masthead, counters or invented claims | `e2e/capabilities.js`: DOM order hero > capabilities > next-level > selected-work > studio; eyebrow, title and support text match; one `[data-capabilities]` | D |
+| CP-02 | Exactly six cards in the owner's order, each with a stable id, title, description and three supporting capabilities, reconciled with the published service ribbon taxonomy; no fabricated project collection | same: 6/6 titles, descriptions and 18 capabilities; `capabilities.data.ts` is the one typed collection; taxonomy mapping recorded in the data module | D |
+| CP-03 | The six owner illustrations are the correct service identities, 1122x1402 (4:5), no baked-in headings, decoded at runtime; WebP derivatives reduce 10.78MB to 451KB without touching the PNG originals; Next Image uses intrinsic dimensions, responsive sizes and lazy loading | same: all six `/service/<slug>/cover.webp` paths, alt text and decoded dimensions; 0 broken images; PNG originals unchanged; 96% byte reduction | D |
+| CP-04 | Desktop is a 3x2 grid of equal 4:5 cards with a 1200-1320px measure, 20-24px gaps, 12px radius and zero horizontal overflow; tablet is 2 columns and mobile 1 column | same: 1440 grid 1292.8 wide, card 415.6x519.5 (0.800), gaps 23.04; 834 two columns; 390 one column; no overflow at any checked width | D |
+| CP-05 | The flip uses a stable 1200px perspective container, `preserve-3d` rotating element, hidden backfaces, front 0deg / reverse 180deg, 650ms `power3.inOut`, and a control that does not rotate with the card | same: computed perspective 1200px, transform-style preserve-3d, backface hidden, reverse `rotateY(180deg)`; control remains in the stable container | D |
+| CP-06 | Hover reveals the reverse, neighbours stay stationary, the reverse text is not mirrored, rapid entry/departure reverses from the current state, and an explicit collapse wins over a still-hovering pointer until it leaves | same: Brand 180 / neighbours 0; combined reverse matrix m11 > 0.99; rapid alternation settles only at 0 or 180; explicit collapse holds at 0 while hovered, then hover re-arms after leave | D |
+| CP-07 | A real keyboard/touch control toggles the card, keeps focus on the stable control, exposes `aria-expanded` and `aria-controls`, and does not simulate sticky hover on touch | same: Enter and Space toggle with focus retained; mobile tap opens, holds, and closes on a second tap; aria-expanded follows the state | D |
+| CP-08 | The reverse face carries the expertise label, title, description, divider and three capabilities on midnight (light theme) or wine (dark theme), with coral accents, a low-contrast index and no redundant CTA or dead service route | same: light reverse `rgb(21,14,52)`, dark reverse `rgb(99,19,57)`; all copy complete; no link or button beyond the flip control | D |
+| CP-09 | The scroll entrance owns the grid item, not the rotator: heading first, copy next, cards rise 48px in a 100ms stagger with `power3.out`, once, no pin and no continuous loop; reduced motion and no-JS keep all copy in natural flow | same: entrance transform identity at rest; reduced motion `motion=off`, control hidden, faces relative; no-JS all six descriptions and 18 capabilities present | D |
+| CP-10 | Enlarged text, themes, responsive layouts, console hygiene and the delivery gates are clean; the recording demonstrates entrance, stagger, hover, flip back, neighbouring alternation, Web & App Development and the natural exit | same: 32px desktop / 40px mobile no clipping; light/dark; 0 console errors; `tsc`, scoped ESLint, `pnpm build` 21/21 and `git diff --check` clean; 9.4s, 1440x900, 15fps MP4 | D |
+
+**Totals:** 58 currently verified, 10 historically passed, 74 deferred, 1 not yet
 tested, 0 failed.
 
 - 70 hero rows: 6+6+6+7+5+5+6+5+10+8+3+3.
-- 61 delivery rows: NL-01…NL-11, NLP-01…NLP-10, SW-01…SW-34, ST-01…ST-06 (all deferred).
+- 73 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to ST-08, CP-01 to CP-10 (all deferred).
 
 
 ## Script → case manifest
@@ -355,6 +378,7 @@ tested, 0 failed.
 | `e2e/case-study-recording.js` | SW-29, SW-31, SW-32, SW-33 | 14.6s, 1440×900, 15fps MP4: introduction → About/Work Scope with the sticky rail → Creative Direction → Style Guide → Crimson `#DE1B52` copy → gallery → Next Project. |
 | `e2e/studio-sculpture.js` | ST-01…ST-06 | DEL-STUDIO-B homepage section: placement, one-h2 structure, light/dark surfaces, 100svh sticky stage / 170svh runway / natural release, central stack → intermediate → final gaps and aspect, reverse scroll, independent sculpture-only introduction, pointer, pause, theme recolour while paused, context loss/restore, static fallback, no-WebGL, reduced motion, no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated RAF pacing. |
 | `e2e/studio-recording.js` | ST-02, ST-03, ST-04, ST-06 | 15.5s, 1440×900, 15fps MP4: Selected Work exit → studio entrance, typography reveal → sculpture-only introduction → central stack → horizontal expansion → final reading state, then reverse to sculpture-only → natural release. |
+| `e2e/capabilities.js` | CP-01 to CP-10 | DEL-03 six-card capabilities section: placement/order, owner artwork and WebP derivatives, 3/2/1 geometry, 1200px perspective flip, hover reversal and stationary neighbours, keyboard/touch control, reverse copy, light/dark, entrance, reduced motion, no-JS, enlarged text, overflow and a 9.4s recording. |
 
 Cases without a preserved script (H rows and shell cases) were verified by the
 one-off probes in the temporary directory and by the HERO-06A/06B reports; they
