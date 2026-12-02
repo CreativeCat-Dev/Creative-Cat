@@ -364,6 +364,9 @@ export function TestimonialsCarousel({
   }, [videoRequest]);
 
   const total = items.length;
+  // A single record gets the editorial card without carousel chrome: no
+  // previous/next pair and no "01 / 01" progress that would imply more content.
+  const multiple = total > 1;
 
   return (
     <div ref={rootRef} data-tt-carousel>
@@ -382,54 +385,56 @@ export function TestimonialsCarousel({
           </p>
         </div>
 
-        <div data-tt-controls>
-          <p data-tt-status aria-hidden="true">
-            <span data-tt-status-current>{pad(active + 1)}</span>
-            <span aria-hidden="true"> / </span>
-            <span data-tt-status-total>{pad(total)}</span>
-          </p>
-          <div data-tt-buttons>
-            <button
-              type="button"
-              data-tt-prev
-              aria-label="Previous testimonial"
-              aria-controls="testimonials-track"
-              disabled={atStart}
-              onClick={previous}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  d="M9.8 3.2 5 8l4.8 4.8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="square"
-                />
-              </svg>
-            </button>
-            <button
-              type="button"
-              data-tt-next
-              aria-label="Next testimonial"
-              aria-controls="testimonials-track"
-              disabled={atEnd}
-              onClick={next}
-            >
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path
-                  d="M6.2 3.2 11 8l-4.8 4.8"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="square"
-                />
-              </svg>
-            </button>
+        {multiple ? (
+          <div data-tt-controls>
+            <p data-tt-status aria-hidden="true">
+              <span data-tt-status-current>{pad(active + 1)}</span>
+              <span aria-hidden="true"> / </span>
+              <span data-tt-status-total>{pad(total)}</span>
+            </p>
+            <div data-tt-buttons>
+              <button
+                type="button"
+                data-tt-prev
+                aria-label="Previous testimonial"
+                aria-controls="testimonials-track"
+                disabled={atStart}
+                onClick={previous}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M9.8 3.2 5 8l4.8 4.8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="square"
+                  />
+                </svg>
+              </button>
+              <button
+                type="button"
+                data-tt-next
+                aria-label="Next testimonial"
+                aria-controls="testimonials-track"
+                disabled={atEnd}
+                onClick={next}
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    d="M6.2 3.2 11 8l-4.8 4.8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinecap="square"
+                  />
+                </svg>
+              </button>
+            </div>
+            <p className="sr-only" data-tt-announce aria-live="polite">
+              Testimonial {active + 1} of {total}
+            </p>
           </div>
-          <p className="sr-only" data-tt-announce aria-live="polite">
-            Testimonial {active + 1} of {total}
-          </p>
-        </div>
+        ) : null}
       </header>
 
       <div
@@ -437,9 +442,9 @@ export function TestimonialsCarousel({
         data-tt-track
         ref={trackRef}
         role="region"
-        aria-roledescription="carousel"
-        aria-label="Client testimonials"
-        tabIndex={0}
+        aria-roledescription={multiple ? "carousel" : undefined}
+        aria-label={multiple ? "Client testimonials" : "Client testimonial"}
+        tabIndex={multiple ? 0 : -1}
         onScroll={requestSync}
         onKeyDown={onKeyDown}
         onWheel={stopTween}
@@ -469,6 +474,7 @@ export function TestimonialsCarousel({
           }
           origin={videoRequest.origin}
           originElement={videoRequest.originElement}
+          transcript={videoRequest.testimonial.transcript}
           onClose={closeVideo}
         />
       ) : null}

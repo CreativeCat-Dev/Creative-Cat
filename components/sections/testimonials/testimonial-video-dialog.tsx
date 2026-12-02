@@ -3,7 +3,10 @@
 import gsap from "gsap";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { lockScroll } from "@/lib/scroll-lock";
-import type { TestimonialVideo } from "./testimonials.data";
+import type {
+  TestimonialTranscript,
+  TestimonialVideo,
+} from "./testimonials.data";
 
 /**
  * The measured rectangle of the card thumbnail that opened the lightbox.
@@ -26,6 +29,8 @@ type TestimonialVideoDialogProps = {
   posterSrc: string | null;
   origin: VideoOrigin | null;
   originElement: HTMLElement | null;
+  /** Owner/client supplied transcript for an approved video, when present. */
+  transcript?: TestimonialTranscript;
   onClose: () => void;
 };
 
@@ -73,6 +78,7 @@ export function TestimonialVideoDialog({
   posterSrc,
   origin,
   originElement,
+  transcript,
   onClose,
 }: TestimonialVideoDialogProps) {
   const baseId = useId();
@@ -83,6 +89,7 @@ export function TestimonialVideoDialog({
   const scrimRef = useRef<HTMLDivElement>(null);
   const posterRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const transcriptRef = useRef<HTMLAnchorElement>(null);
   const timelineRef = useRef<gsap.core.Timeline | null>(null);
   const closingRef = useRef(false);
   const onCloseRef = useRef(onClose);
@@ -125,8 +132,14 @@ export function TestimonialVideoDialog({
     });
     timelineRef.current = timeline;
 
-    if (close) {
-      timeline.to(close, { opacity: 0, duration: 0.18, ease: "power2.in" }, 0);
+    if (close || transcriptRef.current) {
+      timeline.to(
+        [close, transcriptRef.current].filter(
+          (node): node is HTMLAnchorElement | HTMLButtonElement => node !== null,
+        ),
+        { opacity: 0, duration: 0.18, ease: "power2.in" },
+        0,
+      );
     }
 
     const canReverse = Boolean(
@@ -351,6 +364,16 @@ export function TestimonialVideoDialog({
           />
         </svg>
       </button>
+
+      {transcript ? (
+        <a
+          ref={transcriptRef}
+          data-tt-dialog-transcript
+          href={transcript.href}
+        >
+          {transcript.label ?? "Read transcript"}
+        </a>
+      ) : null}
     </dialog>
   );
 }

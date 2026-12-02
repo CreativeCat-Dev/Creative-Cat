@@ -41,7 +41,9 @@ export function TestimonialCard({
     <article
       data-tt-card
       data-media={media}
-      aria-label={`Testimonial ${index + 1} of ${total}`}
+      aria-label={
+        total > 1 ? `Testimonial ${index + 1} of ${total}` : "Testimonial"
+      }
     >
       <div data-tt-copy>
         <div data-tt-logo>

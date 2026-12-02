@@ -209,6 +209,27 @@ a touch tap, enlarged text, reduced motion, no JavaScript, print, lifecycle
 cleanup, representative frame pacing and optional evidence under
 `tests/.local/out/services-proof/`.
 
+`e2e/services-testimonials.js` is the DEL-SVC-A4.3 integration suite. It has
+three modes. `ST_EXPECT=fixtures` (development) proves the `/services` order
+`hero > chapters > process > proof > testimonials`, the exact intro copy, the
+approved three-record fixture set and its per-panel markers, the same collection
+on `/` and `/services`, the unchanged homepage order, card/section geometry, the
+shared carousel (boundaries, rapid overwrite, keyboard, wheel and touch
+isolation), the shared cinematic lightbox (thumbnail expansion, centered
+authentic-ratio player, scroll/Lenis lock, focus trap, playback, Escape/close/
+backdrop/rapid paths, route-unmount cleanup, homepage reopen), the reported
+custom-cursor stacking, the unchanged process tabs and proof section, light/dark,
+tablet, mobile, enlarged text, reduced motion, no JavaScript, zero overflow and
+optional evidence. `ST_EXPECT=single` runs against a development server started
+with `TT_FIXTURE_COUNT=1`: one card, no carousel controls, no multi-item progress,
+a non-focusable track and the same lightbox. The repository's normal dev server
+cannot host a second instance, so this check needs a separate source copy (or a
+stopped dev server); it never changes the production collection. `ST_EXPECT=empty`
+(fresh production)
+asserts both routes publish no section, no fixture string, the page height stays
+10749px and Expertise in Action meets the footer with no reserved gap. Public
+testimonial publication is BLOCKED until the owner supplies approved records.
+
 Recommended first runs after a fresh checkout:
 
 | Script | Runtime | Why |
@@ -224,6 +245,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/services-chapters.js` | ~6 min | DEL-SVC-A2/A3 / A4.1 seven editorial chapters: order and copy, publication boundary, anchors, H2/H3 outline, canonical destinations and 404, artwork side/ratio/source, measured geometry, artwork-led heights, capability disclosure and keyboard/rapid input, artwork tilt and recovery, entrance and focus reveal, themes, nine widths, enlarged text, short landscape, reduced/no-JS, print exposure, frame pacing and optional visual evidence. |
 | `e2e/services-process.js` | ~4 min | DEL-SVC-A4.1 How We Create: order/copy, five stages and illustrations, SVG thread, forward/reverse scrub, manual ownership and release, rapid selection, keyboard, themes, desktop/tablet/mobile, enlarged text, short landscape, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
 | `e2e/services-proof.js` | ~5 min | DEL-SVC-A4.2 Expertise in Action: order/copy, canonical project identity and artwork revision, evidence-based associations, one link per card, no unsupported claims, 40/28/28 geometry and section height, entrance/focus reveal, hover recovery, keyboard, destinations, themes, nine widths, touch tap, enlarged text, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
+| `e2e/services-testimonials.js` | ~5 min | DEL-SVC-A4.3 Services testimonial integration: order and exact copy, shared collection with `/`, fixture isolation, three/single/zero presentations, carousel boundaries/rapid/keyboard/wheel/touch, cinematic lightbox lifecycle on both routes, cursor stacking probe, unchanged process/proof neighbours, themes, tablet/mobile, enlarged/reduced/no-JS, production absence at 10749px, and optional evidence. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -411,3 +433,32 @@ DEL-SVC-A4.2 artefacts under `tests/.local/out/services-proof/`:
   widths, touch, enlarged text, reduced/no-JS/print, lifecycle and frame pacing.
 - The production suite also refreshed `../services-process/` and
   `../services-chapters/` on the same build.
+
+DEL-SVC-A4.3 artefacts under `tests/.local/out/services-testimonials/`
+(development fixtures, clearly labelled; public production is absent):
+
+- `services-light.png`, `services-dark.png` - the Services testimonial section at
+  1440x900 in both themes, after the entrance; every media panel keeps its
+  "Fixture" badge.
+- `mobile-carousel.png`, `tablet.png`, `enlarged.png` - the responsive
+  presentations; the mobile card stacks copy above media.
+- `video-dialog.png` - the centered desktop cinematic lightbox;
+  `video-dialog-opening.png` - the intermediate thumbnail expansion (poster still
+  in flight, player not yet revealed); `video-dialog-mobile.png` - the 390px
+  viewport-safe player with the close control inside the safe area.
+- `cursor-dialog.png` - the dialog with the pointer over the backdrop. Playwright
+  screenshots do not include the OS pointer; the stacking evidence is in
+  `report.json → cursor` (0 custom-cursor nodes, `:modal` top layer, only dialog
+  nodes at every probed point).
+- `reduced-motion.png`, `no-javascript.png` - complete static presentations.
+- `services-testimonials.mp4` - 5.7s, 1440x900, 15fps: Expertise in Action into
+  the testimonial section, the cinematic opening, native playback, the reverse
+  close and the natural footer.
+- `report.json` - placement, copy, shared collection, carousel, lightbox and
+  route-unmount lifecycle, cursor probe, process/proof neighbours, themes,
+  responsive, reduced/no-JS, production height and recording metadata.
+- `single-record-harness.png`, `single-report.json` - the `TT_FIXTURE_COUNT=1`
+  harness: one labelled card, no carousel controls or progress.
+- `production-absent.png`, `public-report.json` - the fresh production run:
+  Expertise in Action meeting the footer, no testimonial section, no reserved
+  space and the unchanged 10749px page height.

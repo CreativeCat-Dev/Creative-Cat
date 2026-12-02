@@ -4,6 +4,7 @@ import { SERVICE_CHAPTERS } from "@/components/services/service-chapter.data";
 import { ServiceHero } from "@/components/services/service-hero";
 import { ServiceProcess } from "@/components/services/service-process";
 import { ServiceProof } from "@/components/services/service-proof";
+import { Testimonials } from "@/components/sections/testimonials/testimonials";
 import "@/components/services/services.css";
 import "@/components/services/service-chapter.css";
 
@@ -14,9 +15,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * DEL-SVC-A2/A3 / DEL-SVC-A4.1 / DEL-SVC-A4.2 — Services: Creative Spectrum
- * hero, seven editorial chapters, the How We Create process section and the
- * compact Expertise in Action project evidence.
+ * DEL-SVC-A2/A3 / DEL-SVC-A4.1 / DEL-SVC-A4.2 / DEL-SVC-A4.3 — Services:
+ * Creative Spectrum hero, seven editorial chapters, the How We Create process
+ * section, the compact Expertise in Action project evidence and the reused
+ * Client Relationships & Testimonials section.
  *
  * The route keeps `data-services-page` and the theme-following header surface,
  * so the navbar and the shared footer behave exactly as they did before. The
@@ -24,6 +26,11 @@ export const metadata: Metadata = {
  * homepage capabilities order stay untouched: every chapter resolves its title,
  * route and artwork from `lib/services.ts`, and every proof project resolves its
  * name, route and cover from `lib/work.ts`.
+ *
+ * DEL-SVC-A4.3 mounts the existing DEL-04 testimonial component rather than a
+ * Services-specific copy, so both routes read one approval-gated collection and
+ * share the carousel, video dialog, scroll lock and playback lifecycle. With no
+ * approved records it renders nothing, exactly as it does on the homepage.
  *
  * The DEL-SVC-A1 shared-preview navigator is superseded by the chapters, which
  * carry the same six canonical destinations. Nothing from the hero, the orbital
@@ -48,6 +55,7 @@ export default function ServicesPage() {
 
       <ServiceProcess />
       <ServiceProof />
+      <Testimonials />
     </main>
   );
 }

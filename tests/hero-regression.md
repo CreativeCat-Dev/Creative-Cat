@@ -495,14 +495,46 @@ rerun.
 | PRF-17 | Route navigation cleans up the section, its trigger and its development hook, and Back restores exactly one visible section and one trigger without duplicates | same: dev hook 1 trigger / 9 total; after client navigation the hook is gone and the cached route tree is hidden (`display:none`, 0 client rects); Back restores 1 visible section / 3 items / 1 trigger / 9 total; 0 console errors | D |
 | PRF-18 | The delivery gates, runtime budget and evidence are clean | same: `tsc` 0, scoped ESLint 0, `pnpm build` 28/28, `git diff --check` clean; section 948px, page 10749px; proof-window median 16.7ms / p95 17.0ms / 4 dropped of 240 after cover warm-up; 0 console errors; desktop light/dark, hover, keyboard focus, tablet, mobile, reduced, no-JS and a 5.9s MP4 | D |
 
+## XI. Services Testimonial Integration (DEL-SVC-A4.3)
 
-**Totals:** 58 currently verified, 10 historically passed, 151 deferred, 1 not yet
+DEL-SVC-A4.3 mounts the existing DEL-04 / DEL-04.2 component on `/services`
+between Expertise in Action and the shared footer. There is one collection,
+one approval gate, one carousel and one video dialog across `/` and `/services`.
+`e2e/services-testimonials.js` passes 0 failures against the development
+fixtures (three, one and the homepage), and the fresh production run reports no
+section on either route and the unchanged 10749px page height. The reported
+"custom cursor above the lightbox" defect could not be reproduced: the
+repository has no custom cursor implementation and the dialog is a native
+`:modal` top-layer stage. Public testimonial publication remains **BLOCKED**
+because no owner-approved records or media exist. Rows remain **D** under the
+delivery-sprint policy because the consolidated viewport matrix is not rerun.
+
+| ID | Case | Evidence / script | Status |
+|---|---|---|---|
+| TST-01 | On `/services` the testimonial section sits after Expertise in Action and before the shared footer, in the required order, with the approved eyebrow, heading and support copy | same: `hero > chapters > process > proof > testimonials`, proof bottom 9921.8 = section top, section bottom = footer top; copy "Client relationships", "Good work. Better relationships.", full support sentence; one H2 | D |
+| TST-02 | The homepage and Services route consume the same testimonial collection; the homepage order and appearance are unchanged | same: three identical fixture quotes on both routes; homepage order `hero > next-level > selected-work > studio > capabilities > testimonials`; one section per route | D |
+| TST-03 | Production publishes only approval-approved records and reserves no empty layout when none exist | same: fresh production `/services` has no `[data-testimonials]`, page height 10749px (identical to A4.2), proof bottom = footer top, no fixture or `data-tt-*` string in `/services` or `/` HTML | D |
+| TST-04 | Development fixtures stay clearly distinguishable and never pass the publication filter | same: `data-tt-fixture="true"`, "Fixture" badges on both media panels, placeholder names, no section banner; production HTML contains none of the fixture strings; `TESTIMONIALS` remains empty | D |
+| TST-05 | The desktop composition is the approved editorial split header plus a horizontal carousel with a deliberate next-card preview, inside the suggested measure and height | same: 1440x900; measure 1280; card 940x475.2; gap 28.8; section 1020.3px; second card previews past the track edge; page 11770px in development | D |
+| TST-06 | Previous/next controls, disabled boundaries and the 01/03 counter reflect the actual position | same: start 01/03 with previous disabled; next to 02/03 then 03/03 with next disabled; previous returns; track scroll settles at each card offset | D |
+| TST-07 | Rapid navigation overwrites safely and settles on the last requested card | same: two forward presses 60ms apart from 01 settle at 03/03 with next disabled and scrollLeft at maxScroll | D |
+| TST-08 | The horizontal track is keyboard operable with arrow/Home/End keys and has an accessible carousel contract | same: role region, `aria-roledescription="carousel"`, label "Client testimonials", tabIndex 0; Home/ArrowRight/End/ArrowLeft settle at 02/03 | D |
+| TST-09 | The carousel never steals vertical scrolling: a wheel or vertical touch over the track moves the page, a horizontal swipe moves only the track | same: wheel over the track 9933 -> 10330 page Y with track X unchanged; 390px horizontal touch swipe moves the track 245px with page Y within 2px; vertical swipe moves the page | D |
+| TST-10 | The shared cinematic lightbox opens from the card thumbnail into one centered, authentic-ratio player that fits the viewport | same: native `:modal`, transparent stage, one player, `/video/creative-cat-showreel.mp4`, 1180.8x664.2 centered at 720/450, radius 8px, `object-fit: contain`, 82vw cap, dark 0.92 scrim with blur, floating 48px close | D |
+| TST-11 | Opening is a measured thumbnail-to-video expansion with no blank-frame flash or off-center placement | same: at 130ms the decorative poster is `display:block`, starts at the card frame (425x465) and covers it, scrim fading in, player opacity 0; settled poster `display:none` | D |
+| TST-12 | Playback is native and the modal owns scroll, Lenis and focus while open | same: single player plays to 0.32s; html and body `overflow:hidden`; Lenis stopped; scroll position unchanged; focus inside the dialog; no horizontal overflow | D |
+| TST-13 | Escape, the close control, backdrop click and rapid double-Escape all pause immediately, reverse or fade out, release locks and restore focus | same: close starts with player paused and poster reverse-visible; every path removes the dialog, clears html/body overflow, restarts Lenis and returns focus to the originating play control | D |
+| TST-14 | The lightbox lifecycle survives route unmount and repeated use on the homepage | same: client navigation to `/` leaves the cached dialog closed, 0x0, paused, locks released and Lenis running; a fresh homepage open/settle/Escape leaves zero open or visible dialogs and locks released | D |
+| TST-15 | Light/dark, tablet, mobile, enlarged text, reduced motion and no-JS keep the section complete and overflow-free | same: light `#f7f6f3`/white card, dark `#150e34`/`#1e1642`; 834px card 650.5x430, section 868.5; 390px card 350x614 stacked, close 46px inside the safe area; 24px root text section 1125.2 with no clipping; reduced motion has no card transform and a 195ms direct close; no-JS keeps quotes and the MP4 href; 0 overflow everywhere | D |
+| TST-16 | The reported custom-cursor defect is either corrected or honestly unconfirmed, the frozen neighbours still behave, and the gates are clean | same: 0 custom-cursor nodes, unused `--z-cursor: 60`, `:modal` top layer, only dialog/html nodes at four probed points, native pointer visible — reported unconfirmed with no speculative edit; process 5 tabs / 1 active / tab 3 -> `create`, proof 1 trigger and 10 total at mount, 3 canonical links; `tsc` 0, scoped ESLint 0 errors, `pnpm build` 28/28, `git diff --check` clean | D |
+
+**Totals:** 58 currently verified, 10 historically passed, 167 deferred, 1 not yet
 tested, 0 failed.
 
 - 70 hero rows: 6+6+6+7+5+5+6+5+10+8+3+3.
-- 150 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to
+- 166 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to
   ST-08, CP-01 to CP-16, TT-01 to TT-13, SV-01 to SV-12, CH-01 to CH-15,
-  PR-01 to PR-13, PRF-01 to PRF-18 (all deferred).
+  PR-01 to PR-13, PRF-01 to PRF-18, TST-01 to TST-16 (all deferred).
 
 
 ## Script → case manifest

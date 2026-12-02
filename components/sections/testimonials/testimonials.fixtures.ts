@@ -9,6 +9,10 @@ import type { Testimonial } from "./testimonials.data";
  * section keeps its `data-tt-fixture` marker and each media panel carries a
  * "Fixture" badge. They are imported only when `NODE_ENV !== "production"` and
  * can never pass `getPublishedTestimonials()`.
+ *
+ * `TT_FIXTURE_COUNT` narrows the set for verification only. It lets the
+ * single-record presentation be checked against a controlled harness without
+ * publishing a fabricated client record into the production collection.
  */
 export const TESTIMONIAL_FIXTURES: readonly Testimonial[] = [
   {
@@ -57,3 +61,19 @@ export const TESTIMONIAL_FIXTURES: readonly Testimonial[] = [
     approval: "pending",
   },
 ];
+
+/**
+ * Development-only harness. `TT_FIXTURE_COUNT=1` returns the video fixture, so
+ * the single-record presentation (no carousel controls, no multi-item progress)
+ * can be exercised without touching the approved production collection.
+ */
+export function getTestimonialFixtures(): readonly Testimonial[] {
+  const requested = Number.parseInt(process.env.TT_FIXTURE_COUNT ?? "", 10);
+  if (!Number.isFinite(requested) || requested <= 0) {
+    return TESTIMONIAL_FIXTURES;
+  }
+  return TESTIMONIAL_FIXTURES.slice(
+    0,
+    Math.min(requested, TESTIMONIAL_FIXTURES.length),
+  );
+}

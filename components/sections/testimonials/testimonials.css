@@ -636,6 +636,38 @@
   outline-offset: 3px;
 }
 
+/*
+ * Transcript affordance for an approved client video. It sits outside the media
+ * box so it never shifts the centered player, and it only renders when the owner
+ * or client supplied a real transcript.
+ */
+[data-tt-dialog-transcript] {
+  position: fixed;
+  z-index: 3;
+  left: 50%;
+  bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+  translate: -50% 0;
+  padding-bottom: 3px;
+  border-bottom: 1px solid currentColor;
+  color: rgb(255 255 255 / 0.8);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+[data-tt-dialog-transcript]:hover {
+  color: #ffffff;
+}
+
+[data-tt-dialog-transcript]:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
+
 /* ------------------------------------------------------------- responsive */
 
 @media (max-width: 1023.98px) {

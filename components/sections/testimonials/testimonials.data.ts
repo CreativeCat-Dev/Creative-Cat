@@ -57,6 +57,16 @@ export type TestimonialVideo = {
   captionsLanguage?: string;
 };
 
+/**
+ * A transcript is the text alternative for an approved client video. It is
+ * supplied by the owner or the client; nothing is generated or paraphrased here.
+ */
+export type TestimonialTranscript = {
+  href: string;
+  /** Link text; defaults to "Read transcript". */
+  label?: string;
+};
+
 export type Testimonial = {
   /** Stable identity, also the React key. */
   id: string;
@@ -71,6 +81,8 @@ export type Testimonial = {
   portrait?: TestimonialImage;
   /** A real client video. The poster is the card thumbnail. */
   video?: TestimonialVideo;
+  /** Accessible transcript for an approved video, when supplied. */
+  transcript?: TestimonialTranscript;
   /** Optional link to the canonical project this relationship produced. */
   relatedProject?: { label: string; href: string };
   /** Where the words, name and assets came from. */
@@ -83,6 +95,27 @@ export type Testimonial = {
  * genuine client feedback. Do not add demo or example quotations here.
  */
 export const TESTIMONIALS: readonly Testimonial[] = [];
+
+/**
+ * A published client video must carry a real WebVTT caption track or a supplied
+ * transcript. Text-only and portrait records are unaffected. Failing the module
+ * makes the build stop with the record id instead of shipping an inaccessible
+ * interview, matching the project's other provenance guards.
+ */
+function assertApprovedVideoAccessibility(records: readonly Testimonial[]): void {
+  for (const record of records) {
+    if (record.approval !== "approved" || !record.video) continue;
+    if (!record.video.captions && !record.transcript) {
+      throw new Error(
+        `Testimonial "${record.id}" publishes a video without captions or a ` +
+          "transcript. Supply a real WebVTT track or an accessible transcript " +
+          "before approval.",
+      );
+    }
+  }
+}
+
+assertApprovedVideoAccessibility(TESTIMONIALS);
 
 export function getPublishedTestimonials(): readonly Testimonial[] {
   return TESTIMONIALS.filter(

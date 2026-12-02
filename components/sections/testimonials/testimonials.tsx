@@ -8,10 +8,13 @@ import "./testimonials.css";
 /**
  * DEL-04 — Client Relationships & Testimonials.
  *
- * The section is mounted at its final homepage position, immediately after
- * End-to-End Digital Capabilities and before the shared footer. It only renders
- * records whose `approval` is `"approved"`; while the owner has not supplied a
- * publication-approved collection the production build renders nothing at all.
+ * The section is mounted on the homepage after End-to-End Digital Capabilities
+ * and, since DEL-SVC-A4.3, on `/services` after Expertise in Action and before
+ * the shared footer. Both routes render this one component, so the collection,
+ * approval gate, carousel, video dialog, scroll lock and playback lifecycle are
+ * shared rather than copied. It only renders records whose `approval` is
+ * `"approved"`; while the owner has not supplied a publication-approved
+ * collection the production build renders nothing at all.
  *
  * Development builds fall back to clearly labelled fixtures so the carousel,
  * keyboard navigation, responsive layouts and video dialog can be verified.
@@ -27,7 +30,7 @@ export async function Testimonials() {
 
   if (items.length === 0 && process.env.NODE_ENV !== "production") {
     const fixtures = await import("./testimonials.fixtures");
-    items = fixtures.TESTIMONIAL_FIXTURES;
+    items = fixtures.getTestimonialFixtures();
     fixture = true;
   }
 
