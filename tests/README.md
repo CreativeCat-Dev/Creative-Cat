@@ -5,7 +5,7 @@ survives the temporary directory. The hero is **frozen** (see
 `context/09_DECISIONS.md`, "Delivery sprint"), so these scripts are an archive and
 a future regression harness, not a per-change gate.
 
-- Register: [`hero-regression.md`](./hero-regression.md) — 70 hero cases plus 132
+- Register: [`hero-regression.md`](./hero-regression.md) — 70 hero cases plus 150
   delivery cases (service ribbon, Next Level Projects masthead/video aperture, the
   DEL-01A Selected Projects gallery with the DEL-01B perspective hover on the six
   subsequent projects, canonical DEL-01C artwork, the DEL-01D.2 theme-following
@@ -16,8 +16,9 @@ a future regression harness, not a per-change gate.
   disclosure control, six service routes and Services index, the DEL-04
   approval-gated Client Relationships & Testimonials carousel with the DEL-04.2
   cinematic video lightbox, the DEL-SVC-A1/A2/A3 Services hero and editorial
-  chapters, and the DEL-SVC-A4.1 How We Create process), statuses, and the
-  script → case manifest.
+  chapters, the DEL-SVC-A4.1 How We Create process, and the DEL-SVC-A4.2
+  Expertise in Action project evidence), statuses, and the script → case
+  manifest.
 - Scripts: `e2e/`, `responsive/`, `accessibility/`, `performance/`.
 - Shared loader: `lib/playwright.js`, `lib/paths.js`.
 - Local, git-ignored overrides: `.local/runtime.json`.
@@ -196,6 +197,18 @@ landscape, reduced motion, no JavaScript, print, lifecycle cleanup, unscoped
 horizontal overflow, representative frame pacing and optional evidence under
 `tests/.local/out/services-process/`.
 
+`e2e/services-proof.js` is the DEL-SVC-A4.2 Expertise in Action suite. It covers
+the section order after the Creative Thread and before the footer, the approved
+copy, the three canonical projects and their evidence-based associations, one
+semantic `/work/[slug]` link per card, no nested interactive element and no
+numeric or unsupported marketing claim in the visible copy, the canonical cover
+URLs and revision, native (uncropped) artwork, the 40/28/28 asymmetric geometry
+with a measured section height, the scoped entrance and focus reveal, hover and
+recovery, keyboard focus, route resolution, light/dark, nine responsive widths,
+a touch tap, enlarged text, reduced motion, no JavaScript, print, lifecycle
+cleanup, representative frame pacing and optional evidence under
+`tests/.local/out/services-proof/`.
+
 Recommended first runs after a fresh checkout:
 
 | Script | Runtime | Why |
@@ -210,6 +223,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/services-hero.js` | ~3 min | DEL-SVC-A1 Services hero: copy contract, measured geometry, static sculpture and depth split, independent rotation and monotonic phase, pointer tilt/recovery, offscreen and hidden-tab suspension, menu pause with phase continuity, navigation cleanup, light/dark, reduced/no-JS, nine widths, enlarged text, short landscape, chapter destinations, LCP and frame pacing (plus two optional MP4s). |
 | `e2e/services-chapters.js` | ~6 min | DEL-SVC-A2/A3 / A4.1 seven editorial chapters: order and copy, publication boundary, anchors, H2/H3 outline, canonical destinations and 404, artwork side/ratio/source, measured geometry, artwork-led heights, capability disclosure and keyboard/rapid input, artwork tilt and recovery, entrance and focus reveal, themes, nine widths, enlarged text, short landscape, reduced/no-JS, print exposure, frame pacing and optional visual evidence. |
 | `e2e/services-process.js` | ~4 min | DEL-SVC-A4.1 How We Create: order/copy, five stages and illustrations, SVG thread, forward/reverse scrub, manual ownership and release, rapid selection, keyboard, themes, desktop/tablet/mobile, enlarged text, short landscape, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
+| `e2e/services-proof.js` | ~5 min | DEL-SVC-A4.2 Expertise in Action: order/copy, canonical project identity and artwork revision, evidence-based associations, one link per card, no unsupported claims, 40/28/28 geometry and section height, entrance/focus reveal, hover recovery, keyboard, destinations, themes, nine widths, touch tap, enlarged text, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -378,3 +392,22 @@ DEL-SVC-A4.1 artefacts under `tests/.local/out/services-process/`:
 - `report.json` - section contract, scroll/manual/rapid/keyboard states,
   themes, responsive matrix, reduced/no-JS/print, lifecycle, geometry and frame
   pacing.
+
+DEL-SVC-A4.2 artefacts under `tests/.local/out/services-proof/`:
+
+- `desktop-light.png`, `desktop-dark.png` - the section in both themes at
+  1440x1050, captured after the entrance has completed.
+- `hover.png` - the dominant card hovered: 1.04 artwork scale, coral name and
+  shifted arrow with a stationary frame and caption.
+- `keyboard-focus.png` - the last project link reached by Shift+Tab from the
+  closing link, with its focus-visible ring.
+- `tablet.png`, `mobile.png` - the 834px lead-plus-aside layout and the 390px
+  single column.
+- `reduced-motion.png`, `no-javascript.png` - the complete static section.
+- `services-proof.mp4` - 5.9s, 1440x900, 10fps: the Creative Thread, the
+  transition into Expertise in Action, a hover and the natural footer.
+- `report.json` - section contract, canonicity and claim checks, artwork
+  revision, geometry, entrance/focus, hover, keyboard, routes, themes, nine
+  widths, touch, enlarged text, reduced/no-JS/print, lifecycle and frame pacing.
+- The production suite also refreshed `../services-process/` and
+  `../services-chapters/` on the same build.

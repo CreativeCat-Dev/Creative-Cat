@@ -3,6 +3,7 @@ import { ServiceChapter } from "@/components/services/service-chapter";
 import { SERVICE_CHAPTERS } from "@/components/services/service-chapter.data";
 import { ServiceHero } from "@/components/services/service-hero";
 import { ServiceProcess } from "@/components/services/service-process";
+import { ServiceProof } from "@/components/services/service-proof";
 import "@/components/services/services.css";
 import "@/components/services/service-chapter.css";
 
@@ -13,14 +14,16 @@ export const metadata: Metadata = {
 };
 
 /**
- * DEL-SVC-A2/A3 / DEL-SVC-A4.1 — Services: Creative Spectrum hero, seven
- * editorial chapters and the How We Create process section.
+ * DEL-SVC-A2/A3 / DEL-SVC-A4.1 / DEL-SVC-A4.2 — Services: Creative Spectrum
+ * hero, seven editorial chapters, the How We Create process section and the
+ * compact Expertise in Action project evidence.
  *
  * The route keeps `data-services-page` and the theme-following header surface,
  * so the navbar and the shared footer behave exactly as they did before. The
  * canonical collection, the six `/services/[slug]` destinations and the
  * homepage capabilities order stay untouched: every chapter resolves its title,
- * route and artwork from `lib/services.ts`.
+ * route and artwork from `lib/services.ts`, and every proof project resolves its
+ * name, route and cover from `lib/work.ts`.
  *
  * The DEL-SVC-A1 shared-preview navigator is superseded by the chapters, which
  * carry the same six canonical destinations. Nothing from the hero, the orbital
@@ -44,6 +47,7 @@ export default function ServicesPage() {
       </div>
 
       <ServiceProcess />
+      <ServiceProof />
     </main>
   );
 }

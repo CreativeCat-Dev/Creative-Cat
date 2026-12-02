@@ -461,13 +461,48 @@ delivery-sprint policy because the consolidated matrix is not being rerun.
 | PR-12 | Lifecycle cleanup leaves one process trigger and no duplicate section, thread or ticker after route navigation | same: dev hook `triggers()=1`, `total()=8`, hook removed on `/`, back to `/services` restores 1 section / 1 thread / 1 trigger / 8 total, 0 console errors | D |
 | PR-13 | The delivery gates, geometry, frame pacing and evidence are clean | same: `tsc` 0, ESLint 0, `pnpm build` 28/28, `git diff --check` clean; page 9801px, section 1042px, interactive root 624px; process-window median 16.7ms / p95 16.9ms / 1 dropped of 240; 6.7s MP4; 0 console errors | D |
 
-**Totals:** 58 currently verified, 10 historically passed, 133 deferred, 1 not yet
+## X. Expertise in Action — Creative Proof (DEL-SVC-A4.2)
+
+DEL-SVC-A4.2 adds a compact three-project evidence section after the Creative
+Thread and before the shared footer. It reuses the canonical `lib/work.ts`
+projects and covers, and validates each expertise association against the
+matching `lib/case-study.ts` record at module load. `e2e/services-proof.js`
+passes 0 failures against the fresh production build (:3100); the
+development-only lifecycle check reports one section trigger / nine total before
+and after a `/` → `/services` round trip. The hero, seven chapters, 16 published
+capabilities, Creative Thread and shared footer are unchanged. Rows remain **D**
+under the delivery-sprint policy because the consolidated matrix is not being
+rerun.
+
+| ID | Case | Evidence / script | Status |
+|---|---|---|---|
+| PRF-01 | The section sits after How We Create and before the footer, keeps the theme-following header surface, exposes exactly one H2 and three project H3s, and renders the approved eyebrow/heading/support copy plus the closing link | same: `hero > chapters > process > proof > footer` measured in order, `data-header-surface="inherit"`, one H2 / three H3, exact copy, four links in the section, 0 overflow | D |
+| PRF-02 | Every project is a valid canonical identity that resolves its name, route and cover from `lib/work.ts`; each card has exactly one semantic link to `/work/[slug]`, a clear accessible name, and no nested interactive element | same: Right Sight / Dipakkhik / Project WE in order; hrefs `/work/right-sight`, `/work/dipakkhik`, `/work/project-we`; `aria-label` "View … project"; one link and zero nested interactive nodes per card; unique slugs | D |
+| PRF-03 | Each expertise association and caption is supported by the matching case study, and the visible copy contains no metric, total, client outcome, performance result or numeric claim | same: module-load guard requires every expertise fragment in the recorded introduction/scope/services/deliverables; captions limited to recorded identity, typography and campaign themes; section text contains no digit and no ROI/metric/conversion/engagement/follower/revenue/award/client/year/case wording; 16 published capabilities remain the only capability rows | D |
+| PRF-04 | Artwork comes only from the approved canonical cover with the current revision, at its native ratio; no replacement, generated, cropped-away or stretched asset is introduced | same: three loaded covers, decoded src matches `/work/<slug>/cover.png` and revision `20261128`, source attributes 1254x1254 (the optimizer serves the displayed variant), rendered frames square within 2%; no other artwork source in the section | D |
+| PRF-05 | Desktop at 1440x900 is a compact asymmetric composition: 1200px measure, a ~40% dominant panel, two ~28% supporting panels, a visible stagger, a 700-1000px section and artwork-led heights without overlap | same: measure 1200; lead 485px (0.404 share), supports 326px each (0.272); second support offset 75px; section 948px; page 10749px; lead/aside columns do not overlap | D |
+| PRF-06 | The entrance is scoped, static-first and keyboard-safe: the below-fold section is staged at load, reveals its copy, directional artwork masks, artwork settle and staggered captions on scroll, then clears every hidden style; focus inside the section completes the reveal | same: initial frames clipped and captions under 0.5 opacity; after scroll all clips `none` and captions 1; one section trigger / nine total in dev; focusing a card at the top completes the timeline and the artwork/caption are visible | D |
+| PRF-07 | Hover feedback is restrained and isolated: ~1.04 artwork scale inside a stationary frame, coral name, directional arrow movement, no caption or layout movement, and full recovery after leaving | same: image matrix scale 1.04; frame absolute position identical before/during hover; arrow translated 3px/-3px; name `rgb(255,28,67)`; recovery to scale 1 | D |
+| PRF-08 | Every project and the closing link are real keyboard targets with a visible focus treatment | same: Shift+Tab from the CTA reaches the last project link with `:focus-visible` and a 3px solid outline; CTA focus ring present; all four section links have `tabIndex >= 0` and are visible | D |
+| PRF-09 | The three project links and Explore our work resolve to the correct existing destinations | same: `/work/right-sight`, `/work/dipakkhik`, `/work/project-we` and `/work` return 200 with the matching project heading | D |
+| PRF-10 | Light and dark are genuine counterparts without forcing the theme: the same composition, captions and coral accent read on both surfaces | same: light `rgb(255,255,255)` with midnight names and `rgb(217,20,56)` accent; dark `rgb(21,14,52)` with white names and `rgb(255,28,67)` accent; no written theme class | D |
+| PRF-11 | Desktop, tablet and phone keep the composition complete and overflow-free: three columns at 1024+, lead-plus-single-aside at 640-1023, one column below 640, native-ratio artwork throughout | same: nine widths 1440/1280/1024/834/768/640/430/390/320 with 0 overflow; lead/aside side by side at 1024-640 and stacked at 430-320; every caption present and unclipped | D |
+| PRF-12 | A touch visitor can reach a project with one tap and does not depend on hover | same: 390px touch context, tap on Dipakkhik lands on `/work/dipakkhik` with the matching heading | D |
+| PRF-13 | Reduced motion presents the complete section immediately with no entrance trigger and no artwork movement | same: three projects, captions and artwork visible at opacity 1 with no clip; 0 section triggers via the development hook | D |
+| PRF-14 | Without JavaScript every project, caption, artwork and link is present in reading order | same: three items with names/captions/hrefs, unclipped artwork frames, CTA `/work`, 0 overflow | D |
+| PRF-15 | Enlarged root text at 24px and 32px keeps all captions readable and the page free of horizontal overflow on desktop and mobile | same: 1440/24, 1440/32, 390/24 and 390/32 with 0 overflow, no clipped caption and non-zero artwork | D |
+| PRF-16 | Printing exposes the complete section without depending on the live theme or a GSAP-hidden state | same: print media freezes the white surface and midnight ink, all three titles/captions visible, clips `none`, illustrations loaded at non-zero width, 0 overflow | D |
+| PRF-17 | Route navigation cleans up the section, its trigger and its development hook, and Back restores exactly one visible section and one trigger without duplicates | same: dev hook 1 trigger / 9 total; after client navigation the hook is gone and the cached route tree is hidden (`display:none`, 0 client rects); Back restores 1 visible section / 3 items / 1 trigger / 9 total; 0 console errors | D |
+| PRF-18 | The delivery gates, runtime budget and evidence are clean | same: `tsc` 0, scoped ESLint 0, `pnpm build` 28/28, `git diff --check` clean; section 948px, page 10749px; proof-window median 16.7ms / p95 17.0ms / 4 dropped of 240 after cover warm-up; 0 console errors; desktop light/dark, hover, keyboard focus, tablet, mobile, reduced, no-JS and a 5.9s MP4 | D |
+
+
+**Totals:** 58 currently verified, 10 historically passed, 151 deferred, 1 not yet
 tested, 0 failed.
 
 - 70 hero rows: 6+6+6+7+5+5+6+5+10+8+3+3.
-- 132 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to
+- 150 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to
   ST-08, CP-01 to CP-16, TT-01 to TT-13, SV-01 to SV-12, CH-01 to CH-15,
-  PR-01 to PR-13 (all deferred).
+  PR-01 to PR-13, PRF-01 to PRF-18 (all deferred).
 
 
 ## Script → case manifest
@@ -507,6 +542,7 @@ tested, 0 failed.
 | `e2e/services-hero.js` | SV-01 to SV-12 | DEL-SVC-A1 Services hero: copy contract, measured geometry, static SVG sculpture and depth split, independent rotation and monotonic phase, pointer tilt/recovery, offscreen and hidden-tab suspension, menu pause with phase continuity, navigation cleanup, light/dark, reduced/no-JS, nine widths, enlarged text, short landscape, chapter destinations, LCP, frame pacing and two optional MP4s. |
 | `e2e/services-chapters.js` | CH-01 to CH-15 | DEL-SVC-A2/A3 / A4.1 editorial chapters: order and copy, source-evidenced publication boundary, stable anchors, H2/H3 outline, canonical destinations and 404, artwork side/ratio/source, measured geometry, artwork-led heights, capability disclosure and rapid input, artwork tilt/recovery, entrance and focus reveal, themes, nine widths, enlarged text, short landscape, reduced/no-JS, print exposure, frame pacing and optional desktop/tablet/mobile/print/MP4 evidence. |
 | `e2e/services-process.js` | PR-01 to PR-13 | DEL-SVC-A4.1 How We Create: placement/copy, five stages and illustrations, SVG thread, forward/reverse scrub, manual ownership and release, rapid selection, keyboard, themes, desktop/tablet/mobile, enlarged text, short landscape, reduced/no-JS/print, lifecycle, frame pacing and optional MP4/state evidence. |
+| `e2e/services-proof.js` | PRF-01 to PRF-18 | DEL-SVC-A4.2 Expertise in Action: placement/copy, canonical identity and single links, evidence-based associations and claim boundary, artwork source/revision/native ratio, 40/28/28 geometry and section height, entrance/focus reveal, hover recovery, keyboard, destinations, themes, nine widths, touch tap, enlarged text, reduced/no-JS/print, lifecycle and frame pacing. |
 
 Cases without a preserved script (H rows and shell cases) were verified by the
 one-off probes in the temporary directory and by the HERO-06A/06B reports; they
