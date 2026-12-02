@@ -122,10 +122,10 @@ export const FAQ_ITEMS: readonly FaqItem[] = [
     question: "How can I start a conversation?",
     answer: null,
     provenance:
-      "app/contact/page.tsx is a placeholder route; no contact form, email, phone number or other channel is implemented.",
+      "app/contact/page.tsx is a placeholder route. Every public contact link (navbar, homepage and Services CTAs, shared footer) points at that placeholder; no form, email, phone number or other channel exists.",
     approval: "pending",
     pendingReason:
-      "A working contact channel must exist before this question can be answered. The placeholder route and the shared footer's Start a project link do not deliver a message.",
+      "A working contact channel must exist before this question can be answered. The placeholder route and every shared 'Start a project'/'Let's talk' link lead to it but cannot deliver a message.",
   },
 ];
 

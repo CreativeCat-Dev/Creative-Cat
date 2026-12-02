@@ -14,6 +14,18 @@ import type { Testimonial } from "./testimonials.data";
  * single-record presentation be checked against a controlled harness without
  * publishing a fabricated client record into the production collection.
  */
+
+/**
+ * A development-only caption track for the fixture video. It is an inline data
+ * URL, not a published asset: it lets the native `<track>` wiring, language and
+ * label be verified without inventing a client caption file. The approved-video
+ * guard still requires a real `/…vtt` file under `public/`, so this value can
+ * never satisfy publication.
+ */
+const FIXTURE_CAPTIONS = `data:text/vtt;charset=utf-8,${encodeURIComponent(
+  "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nDevelopment fixture caption. Not client content.\n",
+)}`;
+
 export const TESTIMONIAL_FIXTURES: readonly Testimonial[] = [
   {
     id: "fixture-video",
@@ -28,6 +40,12 @@ export const TESTIMONIAL_FIXTURES: readonly Testimonial[] = [
       poster: "/video/creative-cat-showreel-poster.webp",
       posterAlt:
         "Development fixture video poster: the Creative Cat showreel slate.",
+      audioContent: "speech",
+      captions: {
+        src: FIXTURE_CAPTIONS,
+        srcLang: "en",
+        label: "English",
+      },
     },
     provenance: "Development fixture — not client content",
     approval: "pending",

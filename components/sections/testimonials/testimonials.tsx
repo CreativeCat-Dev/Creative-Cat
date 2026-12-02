@@ -2,6 +2,7 @@ import {
   getPublishedTestimonials,
   type Testimonial,
 } from "./testimonials.data";
+import { assertCaptionAssets } from "./testimonials.captions.server";
 import { TestimonialsCarousel } from "./testimonials-carousel";
 import "./testimonials.css";
 
@@ -25,6 +26,12 @@ import "./testimonials.css";
  */
 export async function Testimonials() {
   const published = getPublishedTestimonials();
+
+  // DEL-SVC-A5: only the server can prove that an approved video's WebVTT file
+  // exists and parses. A missing track stops the render instead of publishing an
+  // uncaptioned testimonial.
+  assertCaptionAssets(published);
+
   let items: readonly Testimonial[] = published;
   let fixture = false;
 

@@ -26,6 +26,8 @@
  * record for the publication blocker.
  */
 
+import { assertCaptionPolicy } from "./testimonial-captions";
+
 export type TestimonialApproval = "approved" | "pending";
 
 export type TestimonialLogo = {
@@ -46,20 +48,43 @@ export type TestimonialImage = {
   height?: number;
 };
 
+/**
+ * How the approved video's audio is used. Omitted means "speech": the policy is
+ * fail-safe, so an unclassified video still requires captions. `"silent"` is the
+ * only captioned-exempt state and must carry a `silenceNote`; no other exception
+ * (for example a transcript-only substitute) is allowed. Muting the player never
+ * changes the requirement.
+ */
+export type TestimonialVideoAudio = "speech" | "sound" | "silent";
+
+/** A real synchronized WebVTT caption track for an approved video. */
+export type TestimonialCaptions = {
+  /** Site-relative path to a `.vtt` file under `public/`. */
+  src: string;
+  /** BCP 47 language tag, e.g. "en" or "en-GB". */
+  srcLang: string;
+  /** Human-readable track label, e.g. "English". */
+  label: string;
+};
+
 export type TestimonialVideo = {
   src: string;
   /** MIME type for the lazy `<source>`; defaults to `video/mp4`. */
   type?: string;
   poster?: string;
   posterAlt?: string;
-  /** Optional WebVTT captions. Missing captions are an accessibility gap. */
-  captions?: string;
-  captionsLanguage?: string;
+  /** Defaults to "speech"; see `TestimonialVideoAudio`. */
+  audioContent?: TestimonialVideoAudio;
+  /** Required for audible approved video. Never replaced by a transcript. */
+  captions?: TestimonialCaptions;
+  /** Required only when `audioContent` is `"silent"`; documents why. */
+  silenceNote?: string;
 };
 
 /**
- * A transcript is the text alternative for an approved client video. It is
- * supplied by the owner or the client; nothing is generated or paraphrased here.
+ * A transcript is an additional text alternative for an approved client video.
+ * It is supplied by the owner or the client; nothing is generated or paraphrased
+ * here. It complements synchronized captions and never substitutes for them.
  */
 export type TestimonialTranscript = {
   href: string;
@@ -97,21 +122,18 @@ export type Testimonial = {
 export const TESTIMONIALS: readonly Testimonial[] = [];
 
 /**
- * A published client video must carry a real WebVTT caption track or a supplied
- * transcript. Text-only and portrait records are unaffected. Failing the module
- * makes the build stop with the record id instead of shipping an inaccessible
- * interview, matching the project's other provenance guards.
+ * WCAG 2.2 SC 1.2.2 — an approved testimonial video that carries speech or
+ * meaningful audio must ship synchronized WebVTT captions. A transcript is a
+ * separate text alternative and never satisfies this guard. The only exempt
+ * state is a genuinely silent video, which must document that fact. The runtime
+ * guard runs where this module is imported; `testimonials.captions.server.ts`
+ * additionally checks that the referenced `.vtt` file exists and contains basic
+ * valid WebVTT when the section renders.
  */
 function assertApprovedVideoAccessibility(records: readonly Testimonial[]): void {
   for (const record of records) {
     if (record.approval !== "approved" || !record.video) continue;
-    if (!record.video.captions && !record.transcript) {
-      throw new Error(
-        `Testimonial "${record.id}" publishes a video without captions or a ` +
-          "transcript. Supply a real WebVTT track or an accessible transcript " +
-          "before approval.",
-      );
-    }
+    assertCaptionPolicy(record);
   }
 }
 

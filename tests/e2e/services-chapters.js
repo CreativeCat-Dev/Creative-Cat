@@ -112,7 +112,8 @@ const CHAPTERS = [
     id: "mobile-applications",
     service: "Web & App Development",
     route: "/services/web-app-development",
-    artwork: "web-and-app-development",
+    artwork: null,
+    compact: true,
     side: "right",
     level: 3,
     discipline: "Mobile / Applications",
@@ -412,7 +413,9 @@ async function runStructure(browser) {
     const expected = CHAPTERS[index];
     check(link.href === expected.route, `${tag}:${expected.id} href ${link.href}`);
     check(
-      link.text?.includes(`Explore ${expected.service}`),
+      link.text?.includes(
+        `${expected.compact ? "Part of" : "Explore"} ${expected.service}`,
+      ),
       `${tag}:${expected.id} link text "${link.text}"`,
     );
   });
@@ -588,6 +591,7 @@ async function runGeometry(browser) {
 
   const geometry = await page.evaluate(() => {
     const box = (node) => {
+      if (!node) return null;
       const rect = node.getBoundingClientRect();
       return {
         x: Math.round(rect.x + window.scrollX),
@@ -612,6 +616,8 @@ async function runGeometry(browser) {
       const self = box(node);
       return {
         id: node.getAttribute("data-chapter-id"),
+        compact: node.getAttribute("data-layout") === "compact",
+        compactBand: Boolean(node.querySelector("[data-svc-chapter-compact]")),
         height: self.height,
         top: self.top,
         bottom: self.bottom,
@@ -655,6 +661,47 @@ async function runGeometry(browser) {
   geometry.chapters.forEach((chapter, index) => {
     const expected = CHAPTERS[index];
     const label = `${tag}:${chapter.id}`;
+
+    check(
+      chapter.inlineHeight === "" && chapter.inlineMinHeight === "",
+      `${label}: inline height constraint`,
+    );
+    check(
+      chapter.minHeight === "0px" || chapter.minHeight === "auto",
+      `${label}: min-height ${chapter.minHeight}`,
+    );
+
+    // DEL-SVC-A5: Mobile Applications is a compact typographic subsection until
+    // dedicated artwork and an approved capability exist. It must not repeat the
+    // Web cover or reserve a full artwork-led chapter.
+    if (expected.compact) {
+      check(chapter.compact, `${label}: not marked compact`);
+      check(chapter.compactBand, `${label}: compact band missing`);
+      check(
+        chapter.figure === null && chapter.frame === null,
+        `${label}: compact band still renders artwork`,
+      );
+      check(chapter.copy === null, `${label}: compact band still renders the two-column copy`);
+      check(chapter.rows === 0, `${label}: compact rows ${chapter.rows}`);
+      check(
+        chapter.height >= 240 && chapter.height <= 420,
+        `${label}: compact height ${chapter.height}`,
+      );
+      check(
+        chapter.paddingTop >= 36 && chapter.paddingTop <= 72,
+        `${label}: compact padding ${chapter.paddingTop}`,
+      );
+      check(
+        chapter.titleSize >= 32 && chapter.titleSize <= 48,
+        `${label}: compact heading ${chapter.titleSize}px`,
+      );
+      check(
+        chapter.introSize >= 14.5 && chapter.introSize <= 17.5,
+        `${label}: compact intro ${chapter.introSize}px`,
+      );
+      return;
+    }
+
     const ratio = chapter.frame.height / chapter.frame.width;
 
     check(
@@ -684,14 +731,6 @@ async function runGeometry(browser) {
       `${label}: chapter padding ${chapter.paddingTop}`,
     );
     check(
-      chapter.inlineHeight === "" && chapter.inlineMinHeight === "",
-      `${label}: inline height constraint`,
-    );
-    check(
-      chapter.minHeight === "0px" || chapter.minHeight === "auto",
-      `${label}: min-height ${chapter.minHeight}`,
-    );
-    check(
       Math.abs(chapter.figure.top - chapter.copy.top) <= 2,
       `${label}: artwork and copy tops ${chapter.figure.top}/${chapter.copy.top}`,
     );
@@ -709,10 +748,9 @@ async function runGeometry(browser) {
     }
   });
 
-  // Publication-boundary consequence: the 4:5 artwork is taller than the
-  // shortened published copy, so the outer chapter height is artwork-led. Web
-  // has one published row and Mobile has none; both stay inside the same
-  // natural block and neither reserves a fixed height.
+  // DEL-SVC-A5 compaction: the Mobile Applications subsection has no published
+  // row and no dedicated artwork, so it is no longer artwork-led. It must stay a
+  // short band and must not duplicate the Web cover or its full chapter height.
   const web = geometry.chapters.find(
     (chapter) => chapter.id === "web-development",
   );
@@ -721,9 +759,18 @@ async function runGeometry(browser) {
   );
   check(web.rows === 1, `${tag}: web published rows ${web.rows}`);
   check(mobile.rows === 0, `${tag}: mobile published rows ${mobile.rows}`);
+  check(mobile.compact, `${tag}: mobile is not compact`);
   check(
-    Math.abs(web.height - mobile.height) <= 2,
-    `${tag}: web ${web.height} / mobile ${mobile.height} are not artwork-led`,
+    mobile.height >= 240 && mobile.height <= 420,
+    `${tag}: mobile compact height ${mobile.height}`,
+  );
+  check(
+    mobile.height < web.height * 0.5,
+    `${tag}: mobile ${mobile.height} is not shorter than web ${web.height}`,
+  );
+  check(
+    mobile.figure === null && mobile.frame === null,
+    `${tag}: mobile still repeats an artwork cover`,
   );
   check(
     geometry.chapters.every(
@@ -1061,6 +1108,13 @@ async function runArtwork(browser) {
   );
   sources.forEach((source, index) => {
     const expected = CHAPTERS[index];
+    if (expected.compact) {
+      check(
+        source.src === "" && !source.complete,
+        `${tag}:${source.id} compact band still loads artwork`,
+      );
+      return;
+    }
     check(
       source.src.includes(expected.artwork) && source.src.includes("cover"),
       `${tag}:${source.id} artwork ${source.src}`,
@@ -1272,6 +1326,7 @@ async function runResponsive(browser) {
     });
     const info = await view.page.evaluate(() => {
       const box = (node) => {
+        if (!node) return null;
         const rect = node.getBoundingClientRect();
         return {
           x: Math.round(rect.x),
@@ -1284,8 +1339,10 @@ async function runResponsive(browser) {
         document.querySelectorAll("[data-svc-chapter]"),
       ).map((node) => ({
         id: node.getAttribute("data-chapter-id"),
+        compact: node.getAttribute("data-layout") === "compact",
         copy: box(node.querySelector("[data-svc-chapter-copy]")),
         figure: box(node.querySelector("[data-svc-chapter-figure]")),
+        band: box(node.querySelector("[data-svc-chapter-compact]")),
         title: box(node.querySelector("[data-svc-chapter-title]")),
       }));
       return {
@@ -1305,6 +1362,17 @@ async function runResponsive(browser) {
         chapter.title.width <= size.width,
         `${tag} ${label}:${chapter.id} title ${chapter.title.width} wider than viewport`,
       );
+      if (chapter.compact) {
+        check(
+          chapter.band !== null && chapter.band.width <= size.width,
+          `${tag} ${label}:${chapter.id} compact band ${chapter.band?.width}`,
+        );
+        check(
+          chapter.figure === null && chapter.copy === null,
+          `${tag} ${label}:${chapter.id} compact band kept the two-column grid`,
+        );
+        return;
+      }
       check(
         chapter.figure.width <= size.width,
         `${tag} ${label}:${chapter.id} artwork ${chapter.figure.width}`,
@@ -1451,8 +1519,10 @@ async function runNoJS(browser) {
       visible: chapters.every((node) => {
         const title = node.querySelector("[data-svc-chapter-title]");
         const frame = node.querySelector("[data-svc-chapter-frame]");
+        const titleVisible = Number(getComputedStyle(title).opacity) > 0.99;
+        if (!frame) return titleVisible;
         return (
-          Number(getComputedStyle(title).opacity) > 0.99 &&
+          titleVisible &&
           (getComputedStyle(frame).clipPath === "none" ||
             getComputedStyle(frame).clipPath === "inset(0% 0% 0% 0%)")
         );
@@ -1609,7 +1679,10 @@ async function runPrint(browser) {
   check(info.clipped === 0, `${tag}: ${info.clipped} frames still clipped`);
   check(info.imagesLoaded, `${tag}: a chapter artwork is missing`);
   check(
-    info.frames.every((height) => height > 100),
+    CHAPTERS.filter((chapter) => !chapter.compact).length === info.frames.filter(
+      (height) => height > 0,
+    ).length &&
+      info.frames.filter((height) => height > 0).every((height) => height > 100),
     `${tag}: a chapter frame collapsed (${info.frames.join(", ")})`,
   );
   check(info.processStatic, `${tag}: process static list is hidden in print`);

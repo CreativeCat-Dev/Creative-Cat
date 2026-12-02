@@ -24,9 +24,16 @@ import type { PublishedFaqItem } from "./service-faq.data";
  * Motion ownership:
  *   entrance  — one `once` ScrollTrigger timeline for the copy, rows and artwork
  *   accordion — GSAP height on the answer wrapper, measured from real content
- *   layout    — `scheduleRefresh()` only after an animation actually finishes
+ *   layout    — one coalesced refresh after the entrance settles
  *
  * There is no fixed answer height, pin, scrub, Lenis instance or RAF loop.
+ *
+ * DEL-SVC-A5 performance correction: disclosure completion no longer calls the
+ * shared `ScrollTrigger.refresh()`. The FAQ is the final section, so changing an
+ * answer's height cannot move any trigger above it, and no trigger exists below
+ * it; Lenis reacts to the document resize itself. A production profile showed
+ * each global refresh costing roughly 40-50ms, so the two completion refreshes
+ * per answer switch were removed while the mount/font refresh stays.
  */
 
 type ServiceFaqAccordionProps = {
@@ -106,7 +113,6 @@ export function ServiceFaqAccordion({
         content.style.height = "";
         content.style.overflow = "";
         details.dataset.faqState = "open";
-        scheduleRefresh();
         return;
       }
 
@@ -122,7 +128,6 @@ export function ServiceFaqAccordion({
             content.style.height = "";
             content.style.overflow = "";
             details.dataset.faqState = "open";
-            scheduleRefresh();
           },
         },
       );
@@ -161,7 +166,6 @@ export function ServiceFaqAccordion({
         content.style.height = "";
         content.style.overflow = "";
         details.dataset.faqState = "closed";
-        scheduleRefresh();
       };
 
       if (instant) {

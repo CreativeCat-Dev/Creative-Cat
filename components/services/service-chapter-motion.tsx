@@ -53,7 +53,12 @@ export function ServiceChapterMotion({
       const image = root.querySelector<HTMLElement>(
         "[data-svc-chapter-media] img",
       );
-      if (!section || !frame || !image) return;
+      if (!section) return;
+
+      // Compact subsections have no artwork layer (DEL-SVC-A5). Their copy still
+      // enters with the same scoped timeline; only the clip-path/scale stage is
+      // omitted.
+      const artworkNodes = frame && image ? [frame, image] : [];
 
       const mm = gsap.matchMedia();
 
@@ -86,29 +91,33 @@ export function ServiceChapterMotion({
           onComplete: () => {
             // Leave no clip, transform or inline opacity behind once the
             // chapter is fully revealed.
-            gsap.set([frame, image, ...hidden], {
+            gsap.set([...artworkNodes, ...hidden], {
               clearProps: "clipPath,opacity,visibility,transform",
             });
           },
         });
 
+        if (frame && image) {
+          timeline
+            .fromTo(
+              frame,
+              {
+                clipPath:
+                  artwork === "left"
+                    ? "inset(0% 100% 0% 0%)"
+                    : "inset(0% 0% 0% 100%)",
+              },
+              {
+                clipPath: "inset(0% 0% 0% 0%)",
+                duration: 1,
+                ease: "power4.inOut",
+              },
+              0,
+            )
+            .fromTo(image, { scale: 1.06 }, { scale: 1, duration: 1.05 }, 0.05);
+        }
+
         timeline
-          .fromTo(
-            frame,
-            {
-              clipPath:
-                artwork === "left"
-                  ? "inset(0% 100% 0% 0%)"
-                  : "inset(0% 0% 0% 100%)",
-            },
-            {
-              clipPath: "inset(0% 0% 0% 0%)",
-              duration: 1,
-              ease: "power4.inOut",
-            },
-            0,
-          )
-          .fromTo(image, { scale: 1.06 }, { scale: 1, duration: 1.05 }, 0.05)
           .from(
             q("[data-svc-chapter-head]"),
             { y: 20, opacity: 0, duration: 0.55 },
@@ -148,7 +157,7 @@ export function ServiceChapterMotion({
           section.removeEventListener("focusin", revealNow);
           timeline.scrollTrigger?.kill();
           timeline.kill();
-          gsap.set([frame, image, ...hidden], {
+          gsap.set([...artworkNodes, ...hidden], {
             clearProps: "clipPath,opacity,visibility,transform",
           });
           scheduleRefresh();
@@ -156,7 +165,9 @@ export function ServiceChapterMotion({
       });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set([frame, image], { clearProps: "clipPath,transform" });
+        if (artworkNodes.length > 0) {
+          gsap.set(artworkNodes, { clearProps: "clipPath,transform" });
+        }
       });
 
       // Pointer response is separate from the entrance and only exists where a

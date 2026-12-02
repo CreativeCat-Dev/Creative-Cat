@@ -409,6 +409,67 @@
   transform: translate(4px, -4px);
 }
 
+/* ------------------------------------------------------- compact subsection */
+
+/*
+ * DEL-SVC-A5 — Mobile Applications transitional band.
+ *
+ * The subsection has no published capability and no dedicated artwork, so it is
+ * a typographic band rather than a two-column chapter. The heading, intro and
+ * parent-service link keep their semantic roles; the band only changes their
+ * arrangement and removes the duplicated cover. Height is content-led (~300px at
+ * 1440px), never a fixed block.
+ */
+[data-svc-chapter][data-layout="compact"] {
+  padding-block: clamp(40px, 4.4vw, 60px);
+}
+
+[data-svc-chapter][data-layout="compact"] [data-svc-chapter-head] {
+  margin-bottom: clamp(16px, 1.8vw, 24px);
+}
+
+[data-svc-chapter-compact] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  column-gap: clamp(40px, 5vw, 72px);
+  row-gap: clamp(18px, 2vw, 26px);
+  align-items: start;
+}
+
+[data-svc-chapter-compact] [data-svc-chapter-title] {
+  max-width: 18ch;
+  font-size: min(clamp(2rem, 2.7vw, 2.875rem), 7.4vw);
+  line-height: 1.05;
+}
+
+[data-svc-chapter-compact-body] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+[data-svc-chapter-compact-body] [data-svc-chapter-intro] {
+  max-width: 44ch;
+  margin: 0;
+}
+
+[data-svc-chapter-parent-link] {
+  display: flex;
+  justify-content: space-between;
+  gap: clamp(16px, 2vw, 24px);
+  width: 100%;
+  max-width: 44ch;
+  min-height: 44px;
+  margin-top: clamp(18px, 2vw, 26px);
+  border-top: 1px solid var(--svc-rule);
+  padding-top: clamp(12px, 1.4vw, 16px);
+  color: var(--muted-foreground);
+}
+
+[data-svc-chapter-parent-link]:hover {
+  color: var(--svc-accent-text);
+}
+
 /* ---------------------------------------------------------------- responsive */
 
 @media (max-width: 1023.98px) {
@@ -431,6 +492,19 @@
   [data-svc-chapter-title] {
     max-width: 22ch;
   }
+
+  [data-svc-chapter-compact] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: clamp(16px, 3vw, 22px);
+  }
+
+  [data-svc-chapter-compact] [data-svc-chapter-title] {
+    max-width: 22ch;
+  }
+
+  [data-svc-chapter-parent-link] {
+    max-width: 100%;
+  }
 }
 
 @media (max-width: 767.98px) {
@@ -440,6 +514,14 @@
 
   [data-svc-chapter][data-level="3"] [data-svc-chapter-title] {
     font-size: min(clamp(1.75rem, 7.4vw, 2.375rem), 8vw);
+  }
+
+  [data-svc-chapter][data-layout="compact"] {
+    padding-block: clamp(36px, 8vw, 48px);
+  }
+
+  [data-svc-chapter-compact] [data-svc-chapter-title] {
+    max-width: 20ch;
   }
 
   [data-svc-chapter-figure] {

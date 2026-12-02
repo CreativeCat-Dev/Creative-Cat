@@ -14,7 +14,10 @@ import { SERVICES, type Service } from "@/lib/services";
  * Web Design & Development and Mobile Applications are two editorial chapters
  * for the same canonical service. The mobile chapter is a subsection (`level: 3`)
  * because Creative Cat publishes one Web & App Development route, not a separate
- * mobile service; it must never grow its own route or claim one.
+ * mobile service; it must never grow its own route or claim one. DEL-SVC-A5 kept
+ * it as a compact transitional band (`layout: "compact"`) because no mobile
+ * capability or dedicated mobile artwork has been approved: a full chapter would
+ * repeat the Web cover and hold ~993px without publishing anything new.
  *
  * Publication boundary (DEL-SVC-A4.1): the owner-supplied capability titles are
  * retained in this content model, but only records whose `approval` is
@@ -64,6 +67,14 @@ export type ServiceChapter = {
   intro: string;
   /** Artwork column placement on desktop. */
   artwork: "left" | "right";
+  /**
+   * Editorial layout. `"compact"` is the DEL-SVC-A5 transitional band for a
+   * subsection that has no published capabilities and no dedicated artwork yet:
+   * it keeps the anchor, heading level, discipline and intro, but omits the
+   * duplicated cover and the repeated parent-service link. Unset is the normal
+   * two-column artwork chapter.
+   */
+  layout?: "editorial" | "compact";
   /** Heading level: H2 for a service, H3 for a subsection of one. */
   level: 2 | 3;
   capabilities: readonly ChapterCapability[];
@@ -339,6 +350,7 @@ export const SERVICE_CHAPTERS: readonly ServiceChapter[] = [
     intro:
       "Carry the same brand and interface thinking onto the devices people keep with them.",
     artwork: "right",
+    layout: "compact",
     level: 3,
     capabilities: [
       {

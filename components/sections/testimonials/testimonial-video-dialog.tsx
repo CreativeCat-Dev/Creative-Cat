@@ -322,12 +322,20 @@ export function TestimonialVideoDialog({
           poster={video.poster}
         >
           <source src={video.src} type={video.type ?? "video/mp4"} />
+          {/*
+            DEL-SVC-A5: a synchronized WebVTT track is mandatory for approved
+            audible video (WCAG 2.2 SC 1.2.2). The data guard and the server
+            asset check reject a transcript-only publication; this element is the
+            single place the track reaches the native player. Player muting is a
+            viewing choice and never affects the publication requirement.
+          */}
           {video.captions ? (
             <track
+              data-tt-caption-track
               kind="captions"
-              src={video.captions}
-              srcLang={video.captionsLanguage ?? "en"}
-              label="Captions"
+              src={video.captions.src}
+              srcLang={video.captions.srcLang}
+              label={video.captions.label}
               default
             />
           ) : null}

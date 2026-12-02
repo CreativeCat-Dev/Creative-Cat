@@ -3,11 +3,13 @@
  *
  * The five stages, heading and supporting copy are the owner-supplied proposed
  * process content for this checkpoint. They describe a credible creative
- * process in qualitative terms only: no duration, revision guarantee, price,
- * client outcome, certification or project commitment is added. The copy is
- * not a verified description of Creative Cat's internal operations until the
- * studio owner confirms it; that pending reconciliation is recorded in the
- * delivery report and the private context.
+ * approach in qualitative terms only: no duration, revision guarantee, price,
+ * client outcome, certification or project commitment is added. DEL-SVC-A5
+ * changed the eyebrow from "Our creative process" to "Our creative approach" so
+ * the public copy does not present an unconfirmed internal workflow as a
+ * guaranteed operational process; the studio owner still needs to confirm the
+ * five stages before they are described as the studio's process. That pending
+ * reconciliation is recorded in the delivery report and the private context.
  *
  * This module is the one source for the section. A module-load guard keeps the
  * five-stage order, ids and titles stable so the SVG thread, tabs, panels,
@@ -23,7 +25,7 @@ export type ProcessStage = {
   description: string;
 };
 
-export const PROCESS_EYEBROW = "Our creative process";
+export const PROCESS_EYEBROW = "Our creative approach";
 export const PROCESS_HEADING = "Good work starts with a good question.";
 export const PROCESS_SUPPORT =
   "From understanding the challenge to bringing the final experience to life, each step connects creative thinking with purposeful execution.";

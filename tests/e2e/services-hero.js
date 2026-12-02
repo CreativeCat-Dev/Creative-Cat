@@ -868,7 +868,10 @@ async function runNoJS(browser) {
     `${tag}: hrefs ${info.uniqueHrefs.join(" ")}`,
   );
   check(info.rings === RING_COUNT * 2, `${tag}: rings ${info.rings}`);
-  check(info.images === 7, `${tag}: chapter images ${info.images}`);
+  check(
+    info.images === 6,
+    `${tag}: chapter images ${info.images} (Mobile is the compact band)`,
+  );
   check(info.loaded, `${tag}: a chapter image failed to load`);
   check(info.overflow <= 1, `${tag}: overflow ${info.overflow}`);
 

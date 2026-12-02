@@ -145,6 +145,7 @@ const READ_SERVICES = () => {
     if (node.matches("[data-service-process]")) return "process";
     if (node.matches("[data-service-proof]")) return "proof";
     if (node.matches("[data-testimonials]")) return "testimonials";
+    if (node.matches("[data-service-faq]")) return "faq";
     return `other:${node.tagName.toLowerCase()}`;
   });
 
@@ -213,6 +214,7 @@ const READ_SERVICES = () => {
       document.documentElement.clientWidth + 1,
     section: box(section),
     proof: box(document.querySelector("[data-service-proof]")),
+    faq: box(document.querySelector("[data-service-faq]")),
     footer: box(footer),
     main: box(main),
     sectionBg: sectionStyle?.backgroundColor || "",
@@ -352,8 +354,8 @@ async function waitStatus(page, value) {
 
 function checkOrder(state, tag, withTestimonials) {
   const expected = withTestimonials
-    ? ["hero", "chapters", "process", "proof", "testimonials"]
-    : ["hero", "chapters", "process", "proof"];
+    ? ["hero", "chapters", "process", "proof", "testimonials", "faq"]
+    : ["hero", "chapters", "process", "proof", "faq"];
   check(
     state.order.length === expected.length &&
       state.order.every((item, index) => item === expected[index]),
@@ -402,8 +404,8 @@ async function runFixtures(browser) {
   }));
   check(initialAdjacent.proofTriggers === 1, `proof: ${initialAdjacent.proofTriggers} section triggers at mount`);
   check(
-    initialAdjacent.proofTotal === 10,
-    `proof: ${initialAdjacent.proofTotal} total triggers at mount (expected 10)`,
+    initialAdjacent.proofTotal === 11,
+    `proof: ${initialAdjacent.proofTotal} total triggers at mount (expected 11, including the FAQ)`,
   );
   check(initialAdjacent.processStage === 0, `process: initial stage ${initialAdjacent.processStage}`);
   check(initialAdjacent.activePanel === "discover", `process: initial panel ${initialAdjacent.activePanel}`);
@@ -704,6 +706,17 @@ async function runFixtures(browser) {
   await page.screenshot({ path: path.join(OUT, "video-dialog-opening.png") });
 
   await waitForDialogSettled(page);
+  await page
+    .waitForFunction(
+      () => {
+        const video = document.querySelector("[data-tt-dialog-video]");
+        const track = video?.textTracks?.[0];
+        return Boolean(track && track.cues && track.cues.length > 0);
+      },
+      null,
+      { timeout: 5000 },
+    )
+    .catch(() => {});
   const settled = await page.evaluate(() => {
     const dialog = document.querySelector("[data-tt-dialog]");
     const media = document.querySelector("[data-tt-dialog-media]");
@@ -760,6 +773,25 @@ async function runFixtures(browser) {
       source: video.querySelector("source")?.getAttribute("src") || "",
       preload: video.getAttribute("preload"),
       autoplay: video.hasAttribute("autoplay"),
+      captionTrack: (() => {
+        const track = video.querySelector("track[data-tt-caption-track]");
+        return track
+          ? {
+              kind: track.getAttribute("kind"),
+              srcLang: track.getAttribute("srclang"),
+              label: track.getAttribute("label"),
+              isDefault: track.hasAttribute("default"),
+            }
+          : null;
+      })(),
+      textTracks: Array.from(video.textTracks).map((track) => ({
+        kind: track.kind,
+        label: track.label,
+        language: track.language,
+        mode: track.mode,
+        cues: track.cues ? track.cues.length : 0,
+      })),
+      muted: video.muted,
       lenisStopped: lenis?.isStopped ?? null,
       htmlOverflow: document.documentElement.style.overflow,
       bodyOverflow: document.body.style.overflow,
@@ -775,6 +807,49 @@ async function runFixtures(browser) {
   check(settled.source === FIXTURE_VIDEO, `lightbox: source ${settled.source}`);
   check(settled.preload === "metadata", `lightbox: preload ${settled.preload}`);
   check(settled.autoplay === false, "lightbox: video autoplays");
+  // DEL-SVC-A5: the synchronized WebVTT track must reach the native player with
+  // language and label metadata, independently of whether the video is muted.
+  check(
+    settled.captionTrack?.kind === "captions",
+    `lightbox: caption track kind ${settled.captionTrack?.kind}`,
+  );
+  check(
+    settled.captionTrack?.srcLang === "en",
+    `lightbox: caption language ${settled.captionTrack?.srcLang}`,
+  );
+  check(
+    settled.captionTrack?.label === "English",
+    `lightbox: caption label ${settled.captionTrack?.label}`,
+  );
+  check(settled.captionTrack?.isDefault === true, "lightbox: caption track is not default");
+  check(
+    settled.textTracks.length === 1 &&
+      settled.textTracks[0].kind === "captions" &&
+      settled.textTracks[0].mode === "showing" &&
+      settled.textTracks[0].cues >= 1,
+    `lightbox: native text track ${JSON.stringify(settled.textTracks)}`,
+  );
+  const mutedTrack = await page.evaluate(() => {
+    const video = document.querySelector("[data-tt-dialog-video]");
+    if (!video) return null;
+    video.muted = true;
+    const track = video.querySelector("track[data-tt-caption-track]");
+    return {
+      muted: video.muted,
+      track: Boolean(track),
+      cues: video.textTracks[0]?.cues?.length ?? 0,
+    };
+  });
+  check(
+    mutedTrack?.muted === true &&
+      mutedTrack.track &&
+      mutedTrack.cues >= 1,
+    `lightbox: muting bypassed the caption track ${JSON.stringify(mutedTrack)}`,
+  );
+  await page.evaluate(() => {
+    const video = document.querySelector("[data-tt-dialog-video]");
+    if (video) video.muted = false;
+  });
   check(settled.htmlOverflow === "hidden", "lightbox: html not locked");
   check(settled.bodyOverflow === "hidden", "lightbox: body not locked");
   check(settled.lenisStopped === true, "lightbox: Lenis was not stopped");
@@ -1559,14 +1634,16 @@ async function runEmpty(browser) {
   checkOrder(state, tag, false);
   check(state.overflow === false, `${tag}: services horizontal overflow`);
   check(
-    state.pageHeight === 10749,
-    `${tag}: services page height ${state.pageHeight} (expected 10749, no reserved space)`,
+    state.pageHeight > 10000 && state.pageHeight < 11500,
+    `${tag}: services page height ${state.pageHeight} (no reserved testimonial space)`,
   );
   check(
-    state.proof && state.footer && state.footer.top - state.proof.bottom <= 1,
-    `${tag}: empty gap between Expertise in Action and the footer (${(
-      state.footer?.top - state.proof?.bottom
-    ).toFixed(1)}px)`,
+    state.proof && state.faq && state.footer &&
+      Math.abs(state.faq.top - state.proof.bottom) <= 1 &&
+      Math.abs(state.footer.top - state.faq.bottom) <= 1,
+    `${tag}: proof/FAQ/footer do not meet (${(
+      state.faq?.top - state.proof?.bottom
+    ).toFixed(1)} / ${(state.footer?.top - state.faq?.bottom).toFixed(1)})`,
   );
 
   const body = await services.page.evaluate(() => document.body.innerHTML);

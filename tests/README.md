@@ -18,8 +18,9 @@ a future regression harness, not a per-change gate.
   cinematic video lightbox, the DEL-SVC-A1/A2/A3 Services hero and editorial
   chapters, the DEL-SVC-A4.1 How We Create process, the DEL-SVC-A4.2
   Expertise in Action project evidence, the DEL-SVC-A4.3 Services testimonial
-  integration and the DEL-SVC-A4.4 Curiosity Is Welcome FAQ), statuses, and the
-  script → case manifest.
+  integration, the DEL-SVC-A4.4 Curiosity Is Welcome FAQ and the DEL-SVC-A5
+  final integration with the compact Mobile band and caption policy), statuses,
+  and the script → case manifest.
 - Scripts: `e2e/`, `responsive/`, `accessibility/`, `performance/`.
 - Shared loader: `lib/playwright.js`, `lib/paths.js`.
 - Local, git-ignored overrides: `.local/runtime.json`.
@@ -227,9 +228,10 @@ a non-focusable track and the same lightbox. The repository's normal dev server
 cannot host a second instance, so this check needs a separate source copy (or a
 stopped dev server); it never changes the production collection. `ST_EXPECT=empty`
 (fresh production)
-asserts both routes publish no section, no fixture string, the page height stays
-10749px and Expertise in Action meets the footer with no reserved gap. Public
-testimonial publication is BLOCKED until the owner supplies approved records.
+asserts both routes publish no section, no fixture string, the page height is
+10868px and Expertise in Action meets the FAQ with the FAQ meeting the footer
+and no reserved gap. Public testimonial publication is BLOCKED until the owner
+supplies approved records.
 
 `e2e/services-faq.js` is the DEL-SVC-A4.4 FAQ suite. `FAQ_EXPECT=fixtures`
 (development) proves the final order `hero > chapters > process > proof >
@@ -242,7 +244,7 @@ Tab order, the `/work` destination, light/dark, 1440/834/390 layouts, 24px and
 32px root text, short landscape, reduced motion, no JavaScript, print exposure,
 lifecycle cleanup, frame pacing and optional evidence. `FAQ_EXPECT=empty`
 (fresh production) proves Expertise in Action meets the FAQ with no gap when
-testimonials publish nothing, FAQ meets the footer, the page is 11581px, no
+testimonials publish nothing, FAQ meets the footer, the page is 10868px, no
 pending record is present, and the section height stays inside 650-850px.
 
 Recommended first runs after a fresh checkout:
@@ -257,11 +259,14 @@ Recommended first runs after a fresh checkout:
 | `e2e/capabilities.js` | ~6 min | DEL-03 / DEL-03A six-card capabilities section: placement/order, owner artwork/WebP, 3/2/1 grid, perspective flip, hover reversal, stationary service link, separate disclosure, six service routes, Services index, 404, Browser Back, reverse copy, themes, reduced/no-JS, enlarged text, overflow and an optional 9.4s MP4. |
 | `e2e/testimonials.js` | ~4 min | DEL-04 / DEL-04.1 / DEL-04.2 testimonial carousel: finalized order, fixture-gated content, card geometry, next-card preview, previous/next boundaries, rapid recovery, keyboard, touch swipes, responsive, light/dark, reduced/no-JS, enlarged text, the cinematic centered lightbox (transparent stage, authentic ratio, thumbnail expansion, reverse close, floating close, backdrop dismissal, single player, playback stop, focus and scroll lifecycle) and the production publication gate. |
 | `e2e/services-hero.js` | ~3 min | DEL-SVC-A1 Services hero: copy contract, measured geometry, static sculpture and depth split, independent rotation and monotonic phase, pointer tilt/recovery, offscreen and hidden-tab suspension, menu pause with phase continuity, navigation cleanup, light/dark, reduced/no-JS, nine widths, enlarged text, short landscape, chapter destinations, LCP and frame pacing (plus two optional MP4s). |
-| `e2e/services-chapters.js` | ~6 min | DEL-SVC-A2/A3 / A4.1 seven editorial chapters: order and copy, publication boundary, anchors, H2/H3 outline, canonical destinations and 404, artwork side/ratio/source, measured geometry, artwork-led heights, capability disclosure and keyboard/rapid input, artwork tilt and recovery, entrance and focus reveal, themes, nine widths, enlarged text, short landscape, reduced/no-JS, print exposure, frame pacing and optional visual evidence. |
-| `e2e/services-process.js` | ~4 min | DEL-SVC-A4.1 How We Create: order/copy, five stages and illustrations, SVG thread, forward/reverse scrub, manual ownership and release, rapid selection, keyboard, themes, desktop/tablet/mobile, enlarged text, short landscape, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
+| `e2e/services-chapters.js` | ~6 min | DEL-SVC-A2/A3 / A4.1 / A5 seven editorial chapters: order and copy, publication boundary, anchors, H2/H3 outline, canonical destinations and 404, artwork side/ratio/source, measured geometry, capability disclosure and keyboard/rapid input, artwork tilt and recovery, entrance and focus reveal, themes, nine widths, enlarged text, short landscape, reduced/no-JS, print exposure, frame pacing and optional visual evidence. A5 adds the compact Mobile Applications band (no repeated cover, 279.9px at 1440). |
+| `e2e/services-process.js` | ~4 min | DEL-SVC-A4.1 How We Create: order/copy, five stages and illustrations, SVG thread, forward/reverse scrub, manual ownership and release, rapid selection, keyboard, themes, desktop/tablet/mobile, enlarged text, short landscape, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. A5 updates the eyebrow to "Our creative approach". |
 | `e2e/services-proof.js` | ~5 min | DEL-SVC-A4.2 Expertise in Action: order/copy, canonical project identity and artwork revision, evidence-based associations, one link per card, no unsupported claims, 40/28/28 geometry and section height, entrance/focus reveal, hover recovery, keyboard, destinations, themes, nine widths, touch tap, enlarged text, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
-| `e2e/services-testimonials.js` | ~5 min | DEL-SVC-A4.3 Services testimonial integration: order and exact copy, shared collection with `/`, fixture isolation, three/single/zero presentations, carousel boundaries/rapid/keyboard/wheel/touch, cinematic lightbox lifecycle on both routes, cursor stacking probe, unchanged process/proof neighbours, themes, tablet/mobile, enlarged/reduced/no-JS, production absence at 10749px, and optional evidence. |
-| `e2e/services-faq.js` | ~5 min | DEL-SVC-A4.4 Curiosity Is Welcome FAQ: final order and approved copy, three published / four pending records, first-open state, one-at-a-time and rapid disclosure, natural height, keyboard/touch/focus, `/work` destination, themes, tablet/mobile, 24/32px text, short landscape, reduced/no-JS/print, lifecycle, frame pacing and production adjacency. |
+| `e2e/services-testimonials.js` | ~5 min | DEL-SVC-A4.3 / A5 Services testimonial integration: order and exact copy, shared collection with `/`, fixture isolation, three/single/zero presentations, carousel boundaries/rapid/keyboard/wheel/touch, cinematic lightbox lifecycle on both routes, synchronized caption track metadata/cues/mute behaviour, cursor stacking probe, unchanged process/proof neighbours, themes, tablet/mobile, enlarged/reduced/no-JS, production absence at 10868px, and optional evidence. |
+| `e2e/services-faq.js` | ~5 min | DEL-SVC-A4.4 / A5 Curiosity Is Welcome FAQ: final order and approved copy, three published / four pending records, first-open state, one-at-a-time and rapid disclosure, natural height, 24px link target, keyboard/touch/focus, `/work` destination, themes, tablet/mobile, 24/32px text, short landscape, reduced/no-JS/print, lifecycle, frame pacing and production adjacency. |
+| `e2e/services-final.js` | ~12 min | DEL-SVC-A5 complete-route integration: light/dark overviews and seams, compact Mobile band, ten-viewport responsive matrix, enlarged text, theme changes during live capability/process/FAQ state, six routes/seven anchors/footer destinations/404, structure/focus/contrast/targets, Accessibility tree names, reduced/no-JS/print and Back restoration. |
+| `e2e/services-final-performance.js` | ~4 min | DEL-SVC-A5 performance and lifecycle: cold/warm artwork loading, orbit-only, scripted route scroll, FAQ disclosure, development testimonial modal, long tasks and route/dialog lifecycle; JavaScript frame timing only. |
+| `e2e/services-final-recording.js` | ~4 min | DEL-SVC-A5 13.6s fixture / 11.7s production MP4s at 1440x900/15fps: hero, compact Mobile band, capability disclosure, Creative Thread, proof hover, testimonial dialog (fixtures), FAQ disclosures and footer. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -476,8 +481,8 @@ DEL-SVC-A4.3 artefacts under `tests/.local/out/services-testimonials/`
 - `single-record-harness.png`, `single-report.json` - the `TT_FIXTURE_COUNT=1`
   harness: one labelled card, no carousel controls or progress.
 - `production-absent.png`, `public-report.json` - the fresh production run:
-  Expertise in Action meeting the footer, no testimonial section, no reserved
-  space and the unchanged 10749px page height.
+  Expertise in Action meeting the FAQ, no testimonial section, no reserved
+  space and the 10868px page height.
 
 DEL-SVC-A4.4 artefacts under `tests/.local/out/services-faq/`:
 
@@ -496,10 +501,48 @@ DEL-SVC-A4.4 artefacts under `tests/.local/out/services-faq/`:
 - `print.png` - all three answers forced open, controls hidden, light surface.
 - `dev-transition.png` - the testimonial-to-FAQ seam in development.
 - `production-transition.png`, `public-report.json` - the fresh production seam:
-  Expertise in Action meets the FAQ at 9921.8px, the FAQ meets the footer at
-  10753.7px, no testimonials and no pending records.
+  Expertise in Action meets the FAQ at 9208.4px, the FAQ meets the footer at
+  10040.4px, page 10868px, no testimonials and no pending records.
 - `services-faq.mp4` - 5.9s, 1440x900, 15fps: the testimonial/FAQ seam, a switch
   between two answers, a close, and the natural footer handoff.
 - `report.json` - order, copy, published/pending boundary, disclosure and rapid
   recovery, focus, destinations, themes, responsive, enlarged/short-landscape,
   reduced/no-JS/print, lifecycle, geometry and frame pacing.
+
+DEL-SVC-A5 artefacts under `tests/.local/out/services-final/`:
+
+- `overview-light.png`, `overview-dark.png` - the complete production route after
+  every section has been traversed; `overview-*-fixtures.png` keep the development
+  testimonial section.
+- `viewport-top-light.png`, `viewport-top-dark.png` - the un-staged opening
+  viewport.
+- `chapter-<id>-<theme>.png` - all seven chapters in both themes, including the
+  compact `chapter-mobile-applications-*` band.
+- `before-mobile-chapter-*.png`, `before-mobile-viewport.png`,
+  `before-mobile-audit.json` - the pre-A5 993px Mobile chapter, repeated Web
+  cover and its audit geometry, for the before/after comparison.
+- `before-sparse-ui-ux-light.png`, `before-sparse-web-light.png` - the pre-A5
+  one-row chapters; the after images in `chapter-*-light.png` are visually
+  unchanged, confirming the sparse chapters were inspected rather than altered.
+- `seam-<a>-<b>-<theme>.png` - every section boundary at 1440x900, including the
+  proof/testimonial/FAQ chain in development and proof/FAQ in production.
+- `section-process-*`, `section-proof-*`, `section-testimonials-*`,
+  `section-faq-*` - the non-chapter sections.
+- `overview-1920/1440/1024-short/834/390/320/landscape/text-24/text-32.png` and
+  `compact-*.png` - the responsive matrix and the compact band at the tightest
+  widths.
+- `theme-mid-interaction-dark.png`, `theme-dark-chapter.png` - the real theme
+  toggle with an expanded capability, an active process stage and an open FAQ.
+- `reduced-motion.png`, `no-javascript.png`, `print.png` - progressive
+  enhancement and print with loaded artwork.
+- `services-final.mp4` - 13.6s fixture recording; `services-final-public.mp4` -
+  11.7s production recording without testimonials.
+- `performance.json`, `performance-dev.json` - cold/warm loading, orbit, route,
+  FAQ, modal, long-task and lifecycle measurements.
+- `report.json` - light/dark geometry, responsive matrix, theme states,
+  navigation/destinations, accessibility, reduced/no-JS/print.
+
+The caption policy has a separate isolated harness in `tests/.local/` (git-ignored):
+`node tests/.local/caption-policy-check.mjs` runs 13 checks against the pure policy
+and the server file validator using a temporary fake `public/`, so no caption or
+transcript asset is committed.

@@ -612,8 +612,8 @@ async function runEntrance(browser) {
   if (upfront.trigger !== null) {
     check(upfront.trigger === 1, `${tag}: section triggers ${upfront.trigger}`);
     check(
-      upfront.total === 9,
-      `${tag}: total triggers ${upfront.total} (expected 8 existing + 1)`,
+      upfront.total === 11,
+      `${tag}: total triggers ${upfront.total} (expected 10 existing + 1)`,
     );
   }
 
@@ -1252,7 +1252,7 @@ async function runLifecycle(browser) {
   }
 
   check(initial.triggers === 1, `${tag}: initial triggers ${initial.triggers}`);
-  check(initial.total === 9, `${tag}: initial total ${initial.total}`);
+  check(initial.total === 11, `${tag}: initial total ${initial.total}`);
 
   // A real client-side route change unmounts the section and its trigger. The
   // home destination is used so Back restores the top of /services, where the
@@ -1319,7 +1319,7 @@ async function runLifecycle(browser) {
   check(back.visibleSections === 1, `${tag}: visible sections ${back.visibleSections}`);
   check(back.items === 3, `${tag}: items ${back.items}`);
   check(back.triggers === 1, `${tag}: triggers after Back ${back.triggers}`);
-  check(back.total === 9, `${tag}: total after Back ${back.total}`);
+  check(back.total === 11, `${tag}: total after Back ${back.total}`);
   check(errors.length === 0, `${tag}: console errors ${errors.join(" | ")}`);
 
   results.lifecycle = { initial, left, back };

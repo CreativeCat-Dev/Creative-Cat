@@ -1199,7 +1199,7 @@ async function runEmpty(browser) {
     `${tag}: section height ${state.section?.height}`,
   );
   check(
-    state.pageHeight > 11000 && state.pageHeight < 12000,
+    state.pageHeight > 10000 && state.pageHeight < 11500,
     `${tag}: page height ${state.pageHeight}`,
   );
 

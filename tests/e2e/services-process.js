@@ -29,7 +29,7 @@ const BASE = process.env.HERO_BASE_URL || "http://localhost:3000/";
 const OUT = out(process.env.PROC_OUT || "services-process");
 const FFMPEG = process.env.FFMPEG_PATH;
 
-const EYEBROW = "Our creative process";
+const EYEBROW = "Our creative approach";
 const HEADING = "Good work starts with a good question.";
 const SUPPORT =
   "From understanding the challenge to bringing the final experience to life, each step connects creative thinking with purposeful execution.";
@@ -1157,7 +1157,7 @@ async function runLifecycle(browser) {
     total: window.__serviceProcess.total(),
   }));
   check(first.triggers === 1, `${tag}: process triggers ${first.triggers}`);
-  check(first.total === 8, `${tag}: total triggers ${first.total}`);
+  check(first.total === 11, `${tag}: total triggers ${first.total}`);
   check(first.stage === 0, `${tag}: initial stage ${first.stage}`);
 
   await page.locator('header a[href="/"]').first().click();
@@ -1181,7 +1181,7 @@ async function runLifecycle(browser) {
   check(second.sections === 1, `${tag}: sections ${second.sections}`);
   check(second.threads === 1, `${tag}: threads ${second.threads}`);
   check(second.triggers === 1, `${tag}: triggers after return ${second.triggers}`);
-  check(second.total === 8, `${tag}: total after return ${second.total}`);
+  check(second.total === 11, `${tag}: total after return ${second.total}`);
   check(errors.length === 0, `${tag}: console ${errors.join(" | ")}`);
 
   results.lifecycle = { available: true, first, second };
