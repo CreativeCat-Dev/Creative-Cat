@@ -164,11 +164,22 @@ front/rear paint order, independent ring motion and monotonic phase, pointer
 tilt and recovery, offscreen and hidden-tab suspension with phase continuity,
 the menu's "Orbital sculpture motion" switch, repeated-navigation cleanup,
 light/dark materials, reduced motion, no JavaScript, nine responsive widths,
-enlarged text, short landscape, the Expertise Navigator's hover/focus artwork
-preview and real `/services/<id>` destinations, LCP identity and an integrated
-150-frame pacing sample. When `FFMPEG_PATH` is set it also writes a 10s orbital
-motion clip and a 6s entrance/navigation clip under
-`tests/.local/out/services-hero/`.
+enlarged text, short landscape, the six canonical destinations in chapter order,
+LCP identity and an integrated 150-frame pacing sample. When `FFMPEG_PATH` is
+set it also writes a 10s orbital motion clip and a 6s hero-into-chapter clip
+under `tests/.local/out/services-hero/`.
+
+`e2e/services-chapters.js` is the DEL-SVC-A2/A3 editorial chapter suite. It
+covers the seven-chapter order and published copy, the H2/H3 outline, the six
+canonical destinations plus the unknown-slug 404, artwork side alternation,
+4:5 ratios and approved sources, measured desktop geometry, natural chapter
+heights, the capability disclosure (mouse, Enter/Escape, rapid input, one open
+row per chapter, `aria-expanded`/`aria-controls`/`inert`), artwork hover scale
+and bounded pointer tilt with recovery and a stationary frame, the staged
+entrance and keyboard-focus reveal, light/dark counterparts, nine responsive
+widths, enlarged text, short landscape, reduced motion, no JavaScript, scroll
+frame pacing and optional evidence (overview, per-chapter, interaction, tablet,
+mobile and MP4) under `tests/.local/out/services-chapters/`.
 
 Recommended first runs after a fresh checkout:
 
@@ -181,7 +192,8 @@ Recommended first runs after a fresh checkout:
 | `e2e/studio-sculpture.js` | ~6 min | DEL-STUDIO-B.1 homepage section: sticky stage and 170svh runway, sculpture-only and type-only intros, delayed central card stack, intermediate spread, final gaps, reverse scroll, natural release, sculpture motion, pointer, live theme switch while paused, menu pause, context loss/restore, static fallback, no-WebGL, reduced/no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated frame pacing. |
 | `e2e/capabilities.js` | ~6 min | DEL-03 / DEL-03A six-card capabilities section: placement/order, owner artwork/WebP, 3/2/1 grid, perspective flip, hover reversal, stationary service link, separate disclosure, six service routes, Services index, 404, Browser Back, reverse copy, themes, reduced/no-JS, enlarged text, overflow and an optional 9.4s MP4. |
 | `e2e/testimonials.js` | ~4 min | DEL-04 / DEL-04.1 / DEL-04.2 testimonial carousel: finalized order, fixture-gated content, card geometry, next-card preview, previous/next boundaries, rapid recovery, keyboard, touch swipes, responsive, light/dark, reduced/no-JS, enlarged text, the cinematic centered lightbox (transparent stage, authentic ratio, thumbnail expansion, reverse close, floating close, backdrop dismissal, single player, playback stop, focus and scroll lifecycle) and the production publication gate. |
-| `e2e/services-hero.js` | ~3 min | DEL-SVC-A1 Services hero: copy contract, measured geometry, static sculpture and depth split, independent rotation and monotonic phase, pointer tilt/recovery, offscreen and hidden-tab suspension, menu pause with phase continuity, navigation cleanup, light/dark, reduced/no-JS, nine widths, enlarged text, short landscape, navigator preview/destinations, LCP and frame pacing (plus two optional MP4s). |
+| `e2e/services-hero.js` | ~3 min | DEL-SVC-A1 Services hero: copy contract, measured geometry, static sculpture and depth split, independent rotation and monotonic phase, pointer tilt/recovery, offscreen and hidden-tab suspension, menu pause with phase continuity, navigation cleanup, light/dark, reduced/no-JS, nine widths, enlarged text, short landscape, chapter destinations, LCP and frame pacing (plus two optional MP4s). |
+| `e2e/services-chapters.js` | ~6 min | DEL-SVC-A2/A3 seven editorial chapters: order and copy, H2/H3 outline, canonical destinations and 404, artwork side/ratio/source, measured geometry, natural heights, capability disclosure and keyboard/rapid input, artwork tilt and recovery, entrance and focus reveal, themes, nine widths, enlarged text, short landscape, reduced/no-JS, frame pacing and optional visual evidence. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -302,15 +314,33 @@ DEL-SVC-A1 artefacts under `tests/.local/out/services-hero/`:
 - `desktop-dark.png`, `desktop-light.png` - the 1440x900 hero in both themes.
 - `pointer-tilt.png` - the sculpture responding to a pointer in the upper-right
   of its pane (captured before the recovery check).
-- `navigator-hover.png` - the Expertise Navigator with row 04 active and the
-  shared preview switched to SaaS Design.
 - `menu-motion-switch.png` - the navigation overlay with "Orbit motion paused".
 - `reduced-motion.png`, `no-javascript.png` - the complete static sculpture and
   fully visible copy.
 - `tablet.png`, `mobile.png`, `enlarged-text.png`, `short-landscape.png`.
 - `services-orbit.mp4` - 10s, 1440x900, 10fps: continuous rotation with the
   independent ring periods.
-- `services-entrance-navigation.mp4` - 6s, 1440x900, 10fps: the hero entrance
-  and the scroll into the navigator.
+- `services-hero-chapters.mp4` - 6s, 1440x900, 10fps: the hero entrance and the
+  scroll into the first chapter.
 - `report.json` - geometry, LCP identity, suspension windows, pause/resume
   phase, responsive matrix and frame pacing.
+
+DEL-SVC-A2/A3 artefacts under `tests/.local/out/services-chapters/`:
+
+- `overview-dark.png`, `overview-light.png` - the complete Services page in both
+  themes, captured with reduced motion so every chapter is visible in one shot.
+- `chapter-brand-design.png`, `chapter-ui-ux-design.png`,
+  `chapter-web-app-development.png`, `chapter-mobile-applications.png`,
+  `chapter-saas-design.png`, `chapter-digital-marketing.png`,
+  `chapter-video-motion.png` - one desktop capture per chapter.
+- `capability-hover.png`, `capability-open.png` - the coral row feedback and an
+  expanded capability description.
+- `tablet.png`, `tablet-chapter.png`, `mobile.png`, `mobile-chapter.png`,
+  `enlarged-text.png`, `short-landscape.png`.
+- `no-javascript.png`, `reduced-motion.png`.
+- `desktop-dark.png` - the hero and first chapter at 1440x900.
+- `services-chapters.mp4` - 8.2s, 1440x900, 10fps: the preserved hero, the
+  transition into Brand Design, the alternating chapters and a capability
+  expansion.
+- `report.json` - chapter copy/order, geometry, disclosure, entrance, responsive
+  matrix, no-JS/reduced state and frame pacing.

@@ -64,9 +64,10 @@ const CARD_ARTWORK = [
 ];
 
 /**
- * DEL-SVC-A1 — page-local order of the Services experience. It is not a second
- * collection: the same six canonical routes, re-sequenced for the Services page
- * only. The homepage cards and the route table keep `CARD_SLUGS` order.
+ * DEL-SVC-A1/A2/A3 — page-local order of the Services experience. It is not a
+ * second collection: the same six canonical routes, re-sequenced for the
+ * Services page only. The homepage cards and the route table keep `CARD_SLUGS`
+ * order.
  */
 const SERVICES_SPECTRUM_SLUGS = [
   "brand-design",
@@ -1089,19 +1090,23 @@ async function runServiceRoutes(browser) {
   check(index.status === 200, `${tag}: index status ${index.status}`);
 
   const hrefs = await index.page
-    .locator("[data-services-page] ul a")
+    .locator("[data-svc-chapter-link]")
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
+  // DEL-SVC-A2/A3 replaced the shared navigator with seven editorial chapters;
+  // the Mobile Applications chapter points at the same canonical Web & App
+  // route, so the destination contract is the six unique routes in order.
+  const uniqueHrefs = [];
+  hrefs.forEach((href) => {
+    if (!uniqueHrefs.includes(href)) uniqueHrefs.push(href);
+  });
   check(
-    hrefs.length === 6,
-    `${tag}: index has ${hrefs.length} service links`,
+    uniqueHrefs.length === 6,
+    `${tag}: index has ${uniqueHrefs.length} unique service destinations`,
   );
-  // DEL-SVC-A1 gives the Services route its own editorial chapter order. The
-  // canonical collection and the homepage card order are unchanged; only this
-  // index reads the page-local spectrum order, so the assertion follows it.
   check(
-    hrefs.join(" ") ===
+    uniqueHrefs.join(" ") ===
       SERVICES_SPECTRUM_SLUGS.map((slug) => `/services/${slug}`).join(" "),
-    `${tag}: index hrefs ${hrefs.join(" ")}`,
+    `${tag}: index hrefs ${uniqueHrefs.join(" ")}`,
   );
   check(
     (await index.page.locator("h1").first().textContent())?.trim() ===

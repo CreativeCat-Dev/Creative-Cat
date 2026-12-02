@@ -1,0 +1,416 @@
+/*
+ * DEL-SVC-A2/A3 — editorial service chapters.
+ *
+ * Scoped to `[data-services-page]` through the shared `--svc-*` variables that
+ * `services.css` defines. Nothing here touches a global token, the navbar, the
+ * footer or the service-detail routes.
+ *
+ * Layout is three named grid areas. On desktop the artwork column spans the copy
+ * and capability rows, and `data-artwork` swaps the columns; below 1024px the
+ * same areas stack heading -> artwork -> capabilities, which is also the DOM
+ * order, so phones read the chapter naturally without reordering.
+ *
+ * Property ownership: the frame owns the clip-path reveal, the media wrapper
+ * owns pointer tilt and hover scale, the image owns the entrance scale. No two
+ * layers write the same transform.
+ */
+
+[data-svc-chapters] {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-bottom: clamp(56px, 7vw, 96px);
+  border-bottom: 1px solid var(--svc-rule);
+}
+
+[data-svc-chapter] {
+  border-top: 1px solid var(--svc-rule);
+  padding-block: clamp(64px, 7.4vw, 104px);
+}
+
+/* ------------------------------------------------------------------- head */
+
+[data-svc-chapter-head] {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(12px, 1.4vw, 20px);
+  margin-bottom: clamp(22px, 2.6vw, 34px);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 3.6vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-svc-chapter-index] {
+  color: var(--svc-accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-svc-chapter-discipline] {
+  color: var(--muted-foreground);
+}
+
+/* ------------------------------------------------------------------- grid */
+
+[data-svc-chapter-grid] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.085fr) minmax(0, 1fr);
+  grid-template-areas:
+    "figure copy"
+    "figure caps";
+  column-gap: clamp(48px, 5vw, 72px);
+  row-gap: clamp(26px, 2.8vw, 38px);
+  align-items: start;
+}
+
+[data-svc-chapter][data-artwork="right"] [data-svc-chapter-grid] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.085fr);
+  grid-template-areas:
+    "copy figure"
+    "caps figure";
+}
+
+[data-svc-chapter-copy] {
+  grid-area: copy;
+}
+
+[data-svc-chapter-figure] {
+  grid-area: figure;
+  width: 100%;
+  margin: 0;
+}
+
+[data-svc-chapter-caps] {
+  grid-area: caps;
+}
+
+/* ------------------------------------------------------------------- type */
+
+[data-svc-chapter-title] {
+  max-width: 16ch;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(2.75rem, 3.6vw, 3.625rem), 8.4vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+/* Mobile Applications is a subsection of Web & App Development, not a route. */
+[data-svc-chapter][data-level="3"] [data-svc-chapter-title] {
+  font-size: min(clamp(2.125rem, 3vw, 3rem), 8vw);
+}
+
+[data-svc-chapter-intro] {
+  max-width: 46ch;
+  margin: clamp(18px, 1.8vw, 26px) 0 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: min(clamp(0.9375rem, 1.05vw, 1.0625rem), 4.6vw);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+/* ---------------------------------------------------------------- artwork */
+
+[data-svc-chapter-frame] {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--secondary);
+  perspective: 1200px;
+  isolation: isolate;
+}
+
+/*
+ * The media layer overhangs the clipping frame so a two-degree tilt can never
+ * expose an edge. It owns tilt and hover scale; the image inside is untouched by
+ * these properties.
+ */
+[data-svc-chapter-media] {
+  position: absolute;
+  inset: -14px;
+  transform: rotateX(var(--svc-tilt-x, 0deg)) rotateY(var(--svc-tilt-y, 0deg))
+    scale(var(--svc-media-scale, 1));
+  transform-origin: 50% 50%;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-svc-chapter-media] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-svc-chapter-figure]:hover [data-svc-chapter-media] {
+    --svc-media-scale: 1.035;
+  }
+}
+
+/* ------------------------------------------------------------ capabilities */
+
+[data-svc-caps] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-svc-cap-item] {
+  position: relative;
+  border-bottom: 1px solid var(--svc-rule);
+}
+
+[data-svc-cap-item]:first-child {
+  border-top: 1px solid var(--svc-rule);
+}
+
+/* Directional highlight: reads from the number towards the label. */
+[data-svc-cap-item]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) 8%, transparent),
+    transparent 72%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+[data-svc-cap-item]:hover::before,
+[data-svc-cap-item][data-open="true"]::before {
+  opacity: 1;
+}
+
+[data-svc-cap-toggle] {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.6vw, 22px);
+  width: 100%;
+  min-height: clamp(48px, 3.6vw, 56px);
+  padding-block: clamp(10px, 1vw, 14px);
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: color 260ms ease;
+}
+
+[data-svc-cap-toggle]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  outline-offset: 2px;
+}
+
+[data-svc-cap-index] {
+  flex: none;
+  width: 2.6ch;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  transition: color 260ms ease;
+}
+
+[data-svc-cap-title] {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-sans);
+  font-size: min(clamp(1rem, 1.25vw, 1.1875rem), 4.8vw);
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.005em;
+  overflow-wrap: break-word;
+  transition: color 260ms ease;
+}
+
+[data-svc-cap-arrow] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--muted-foreground);
+  transition:
+    color 260ms ease,
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-svc-cap-arrow-glyph] {
+  width: 11px;
+  height: 11px;
+}
+
+[data-svc-cap-item]:hover [data-svc-cap-index],
+[data-svc-cap-item][data-open="true"] [data-svc-cap-index],
+[data-svc-cap-toggle]:focus-visible [data-svc-cap-index] {
+  color: var(--svc-accent-text);
+}
+
+[data-svc-cap-item]:hover [data-svc-cap-title],
+[data-svc-cap-item][data-open="true"] [data-svc-cap-title],
+[data-svc-cap-toggle]:focus-visible [data-svc-cap-title] {
+  color: var(--svc-accent-text);
+}
+
+[data-svc-cap-item]:hover [data-svc-cap-arrow] {
+  transform: translate(6px, -2px);
+}
+
+[data-svc-cap-item][data-open="true"] [data-svc-cap-arrow] {
+  color: var(--svc-accent-text);
+  transform: translate(6px, -2px) rotate(45deg);
+}
+
+[data-svc-cap-panel-wrap] {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
+}
+
+[data-svc-cap-panel-wrap][data-open="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+[data-svc-cap-panel] {
+  overflow: hidden;
+}
+
+[data-svc-cap-panel] p {
+  max-width: 48ch;
+  margin: 0;
+  padding: 0 clamp(20px, 2vw, 28px) clamp(14px, 1.6vw, 20px)
+    calc(2.6ch + clamp(14px, 1.6vw, 22px));
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* --------------------------------------------------------------- destination */
+
+[data-svc-chapter-link] {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: clamp(24px, 2.6vw, 34px);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  outline: none;
+  transition: color 240ms ease;
+}
+
+[data-svc-chapter-link]:hover {
+  color: var(--svc-accent-text);
+}
+
+[data-svc-chapter-link]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  outline-offset: 4px;
+}
+
+[data-svc-chapter-link-glyph] {
+  width: 12px;
+  height: 12px;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-svc-chapter-link]:hover [data-svc-chapter-link-glyph] {
+  transform: translate(4px, -4px);
+}
+
+/* ---------------------------------------------------------------- responsive */
+
+@media (max-width: 1023.98px) {
+  [data-svc-chapter-grid],
+  [data-svc-chapter][data-artwork="right"] [data-svc-chapter-grid] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "copy"
+      "figure"
+      "caps";
+    column-gap: 0;
+    row-gap: clamp(24px, 4vw, 36px);
+  }
+
+  [data-svc-chapter-figure] {
+    max-width: 520px;
+    margin-inline: 0;
+  }
+
+  [data-svc-chapter-title] {
+    max-width: 22ch;
+  }
+}
+
+@media (max-width: 767.98px) {
+  [data-svc-chapter-title] {
+    font-size: min(clamp(2rem, 8.4vw, 2.75rem), 8.8vw);
+  }
+
+  [data-svc-chapter][data-level="3"] [data-svc-chapter-title] {
+    font-size: min(clamp(1.75rem, 7.4vw, 2.375rem), 8vw);
+  }
+
+  [data-svc-chapter-figure] {
+    max-width: 100%;
+  }
+
+  [data-svc-chapter-link] {
+    font-size: 0.6875rem;
+  }
+}
+
+/* ------------------------------------------------------------------- a11y */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-svc-chapter-media] {
+    transform: none;
+    transition: none;
+  }
+
+  [data-svc-chapter-frame] {
+    perspective: none;
+  }
+
+  [data-svc-cap-item]::before,
+  [data-svc-cap-toggle],
+  [data-svc-cap-index],
+  [data-svc-cap-title],
+  [data-svc-cap-arrow],
+  [data-svc-cap-panel-wrap],
+  [data-svc-chapter-link],
+  [data-svc-chapter-link-glyph] {
+    transition: none;
+  }
+
+  [data-svc-cap-item]:hover [data-svc-cap-arrow],
+  [data-svc-chapter-link]:hover [data-svc-chapter-link-glyph] {
+    transform: none;
+  }
+}

@@ -1,14 +1,18 @@
 /*
- * DEL-SVC-A1 - Creative Spectrum hero and Expertise Navigator verification.
+ * DEL-SVC-A1 - Creative Spectrum hero and orbital sculpture verification.
  *
  * Read-only checks against the running site. Covers the hero composition and
- * measured geometry, the six approved service destinations, the orbital
- * sculpture's static server markup, its independent ring motion, front/rear
- * depth ordering, pointer tilt and recovery, offscreen and hidden-tab
- * suspension, the menu motion switch with phase continuity, cleanup after
- * repeated navigation, light/dark materials, reduced motion, no JavaScript,
- * responsive widths, enlarged text, short landscape, the expertise navigator's
- * hover/focus preview and real destinations, and optional short recordings.
+ * measured geometry, the orbital sculpture's static server markup, its
+ * independent ring motion, front/rear depth ordering, pointer tilt and
+ * recovery, offscreen and hidden-tab suspension, the menu motion switch with
+ * phase continuity, cleanup after repeated navigation, light/dark materials,
+ * reduced motion, no JavaScript, responsive widths, enlarged text and short
+ * landscape.
+ *
+ * DEL-SVC-A2/A3 removed the shared expertise navigator in favour of the
+ * editorial chapters, so this suite now only asserts that the hero is intact and
+ * that the six canonical destinations still exist in chapter order. The chapter
+ * experience itself is covered by `e2e/services-chapters.js`.
  *
  * Works against a development server and a fresh production build; it depends
  * only on public DOM hooks (`data-svc-*`, `data-orbit-*`), never on a
@@ -34,7 +38,7 @@ const BASE = process.env.HERO_BASE_URL || "http://localhost:3000/";
 const OUT = out(process.env.SVC_OUT || "services-hero");
 const FFMPEG = process.env.FFMPEG_PATH;
 
-/** Approved navigator and future chapter order (page-local, not canonical). */
+/** Published chapter order and destinations (page-local, not canonical). */
 const SPECTRUM = [
   { id: "brand-design", title: "Brand Design", artwork: "brand-design" },
   { id: "ui-ux-design", title: "UI/UX Design", artwork: "ui-ux-design" },
@@ -230,7 +234,7 @@ async function runDesktop(browser) {
   const hooks = await page.evaluate(() => ({
     page: Boolean(document.querySelector("[data-services-page]")),
     hero: Boolean(document.querySelector("[data-svc-hero]")),
-    navigator: Boolean(document.querySelector("[data-svc-navigator]")),
+    chapters: document.querySelectorAll("[data-svc-chapter]").length,
     h1Count: document.querySelectorAll("h1").length,
     h1Text: document.querySelector("h1")?.textContent?.trim(),
     eyebrow: document.querySelector("[data-svc-eyebrow]")?.textContent?.trim(),
@@ -241,7 +245,7 @@ async function runDesktop(browser) {
 
   check(hooks.page, `${tag}: data-services-page missing`);
   check(hooks.hero, `${tag}: hero missing`);
-  check(hooks.navigator, `${tag}: navigator missing`);
+  check(hooks.chapters === 7, `${tag}: chapters ${hooks.chapters}`);
   check(hooks.h1Count === 1, `${tag}: expected one h1, found ${hooks.h1Count}`);
   check(hooks.h1Text === HERO_TITLE, `${tag}: h1 "${hooks.h1Text}"`);
   check(
@@ -256,27 +260,20 @@ async function runDesktop(browser) {
   check(hooks.lines === 3, `${tag}: headline lines ${hooks.lines}`);
 
   // ---------------------------------------------------------- destinations
+  // The chapters carry the six canonical destinations; unique order is the
+  // published Services order.
   const hrefs = await page
-    .locator("[data-svc-nav-link]")
+    .locator("[data-svc-chapter-link]")
     .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
-  check(hrefs.length === 6, `${tag}: navigator links ${hrefs.length}`);
+  const uniqueHrefs = [];
+  hrefs.forEach((href) => {
+    if (!uniqueHrefs.includes(href)) uniqueHrefs.push(href);
+  });
+  check(uniqueHrefs.length === 6, `${tag}: destinations ${uniqueHrefs.length}`);
   check(
-    hrefs.join(" ") === SPECTRUM.map((s) => `/services/${s.id}`).join(" "),
-    `${tag}: navigator hrefs ${hrefs.join(" ")}`,
+    uniqueHrefs.join(" ") === SPECTRUM.map((s) => `/services/${s.id}`).join(" "),
+    `${tag}: destination order ${uniqueHrefs.join(" ")}`,
   );
-  const titles = await page
-    .locator("[data-svc-nav-title]")
-    .evaluateAll((nodes) => nodes.map((node) => node.textContent?.trim()));
-  check(
-    titles.join(" | ") === SPECTRUM.map((s) => s.title).join(" | "),
-    `${tag}: navigator titles ${titles.join(" | ")}`,
-  );
-
-  // The DEL-03A index contract still resolves to exactly six anchors in a list.
-  const ulLinks = await page
-    .locator("[data-services-page] ul a")
-    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
-  check(ulLinks.length === 6, `${tag}: ul links ${ulLinks.length}`);
 
   // ---------------------------------------------------------- geometry
   const geometry = await page.evaluate(() => {
@@ -537,50 +534,32 @@ async function runDesktop(browser) {
 
   await page.screenshot({ path: path.join(OUT, "desktop-dark.png") });
 
-  // Navigator interaction capture.
-  await scrollTo(page, 760);
-  await page.locator("[data-svc-nav-link]").nth(3).hover();
+  // Destination integrity: the first chapter link lands on a canonical route and
+  // Back restores the hero. Chapter interaction itself is covered by
+  // `e2e/services-chapters.js`.
+  await scrollTo(page, 900);
+  await page.waitForTimeout(1500);
+  await page.locator("[data-svc-chapter-link]").first().click();
+  await page.waitForURL("**/services/brand-design", { timeout: 15000 });
+  check(
+    new URL(page.url()).pathname === "/services/brand-design",
+    `${tag}: chapter destination ${page.url()}`,
+  );
+
+  await page.goBack({ waitUntil: "networkidle" });
   await page.waitForTimeout(700);
-  const preview = await page.evaluate(() => {
-    const frames = Array.from(document.querySelectorAll("[data-svc-nav-frame]"));
-    const caption = document.querySelector("[data-svc-nav-caption]");
-    return {
-      visible: frames.map((node) => Number(getComputedStyle(node).opacity)),
-      caption: Array.from(caption?.children || [])
-        .map((node) => node.textContent?.trim())
-        .join(" "),
-    };
-  });
   check(
-    preview.visible[3] > 0.9 && preview.visible[0] < 0.1,
-    `${tag}: preview did not follow hover ${preview.visible.map((v) => v.toFixed(2)).join(",")}`,
-  );
-  check(
-    preview.caption === `04 ${SPECTRUM[3].title}`,
-    `${tag}: preview caption "${preview.caption}"`,
-  );
-  await page.screenshot({ path: path.join(OUT, "navigator-hover.png") });
-
-  // Keyboard focus moves the same preview.
-  await page.locator("[data-svc-nav-link]").nth(1).focus();
-  await page.waitForTimeout(600);
-  const focused = await page.evaluate(() => {
-    const frames = Array.from(document.querySelectorAll("[data-svc-nav-frame]"));
-    return frames.map((node) => Number(getComputedStyle(node).opacity));
-  });
-  check(
-    focused[1] > 0.9 && focused[3] < 0.1,
-    `${tag}: preview did not follow focus ${focused.map((v) => v.toFixed(2)).join(",")}`,
+    (await page.locator("[data-svc-hero]").count()) === 1,
+    `${tag}: hero did not restore after back navigation`,
   );
 
-  // Keyboard focus ring is visible.
-  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null));
+  // Keyboard focus ring on a chapter control is visible.
   let focusOutline = 0;
-  for (let index = 0; index < 14; index += 1) {
+  for (let index = 0; index < 24; index += 1) {
     await page.keyboard.press("Tab");
     const info = await page.evaluate(() => {
       const active = document.activeElement;
-      if (!active || !active.matches("[data-svc-nav-link]")) return null;
+      if (!active || !active.matches("[data-svc-cap-toggle]")) return null;
       const style = getComputedStyle(active);
       return {
         width: Number.parseFloat(style.outlineWidth) || 0,
@@ -593,23 +572,6 @@ async function runDesktop(browser) {
     }
   }
   check(focusOutline >= 2, `${tag}: focus ring ${focusOutline}px`);
-
-  // Real destination: clicking a row lands on the canonical route.
-  await Promise.all([
-    page.waitForURL("**/services/ui-ux-design", { timeout: 15000 }),
-    page.locator("[data-svc-nav-link]").nth(1).click(),
-  ]);
-  check(
-    new URL(page.url()).pathname === "/services/ui-ux-design",
-    `${tag}: navigator destination ${page.url()}`,
-  );
-
-  await page.goBack({ waitUntil: "networkidle" });
-  await page.waitForTimeout(600);
-  check(
-    (await page.locator("[data-svc-hero]").count()) === 1,
-    `${tag}: hero did not restore after back navigation`,
-  );
 
   check(errors.length === 0, `${tag}: console ${errors.join(" | ")}`);
 
@@ -852,14 +814,14 @@ async function runReduced(browser) {
 
   const content = await page.evaluate(() => ({
     h1: document.querySelector("h1")?.textContent?.trim(),
-    links: document.querySelectorAll("[data-svc-nav-link]").length,
+    chapters: document.querySelectorAll("[data-svc-chapter]").length,
     rings: document.querySelectorAll("[data-orbit-ring]").length,
     visible: Array.from(document.querySelectorAll("[data-svc-line]")).every(
       (node) => Number(getComputedStyle(node).opacity) > 0.99,
     ),
   }));
   check(content.h1 === HERO_TITLE, `${tag}: h1 "${content.h1}"`);
-  check(content.links === 6, `${tag}: links ${content.links}`);
+  check(content.chapters === 7, `${tag}: chapters ${content.chapters}`);
   check(content.rings === RING_COUNT * 2, `${tag}: rings ${content.rings}`);
   check(content.visible, `${tag}: headline hidden under reduced motion`);
 
@@ -878,29 +840,36 @@ async function runNoJS(browser) {
   const { page } = view;
 
   check(view.status === 200, `${tag}: status ${view.status}`);
-  const info = await page.evaluate(() => ({
-    h1: document.querySelector("h1")?.textContent?.trim(),
-    links: document.querySelectorAll("[data-svc-nav-link]").length,
-    hrefs: Array.from(
-      document.querySelectorAll("[data-svc-nav-link]"),
-    ).map((node) => node.getAttribute("href")),
-    rings: document.querySelectorAll("[data-orbit-ring]").length,
-    images: document.querySelectorAll("[data-svc-nav-frame] img").length,
-    visibleFrames: Array.from(
-      document.querySelectorAll("[data-svc-nav-frame]"),
-    ).filter((node) => Number(getComputedStyle(node).opacity) > 0.9).length,
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
-  }));
+  const info = await page.evaluate(() => {
+    const hrefs = Array.from(
+      document.querySelectorAll("[data-svc-chapter-link]"),
+    ).map((node) => node.getAttribute("href"));
+    const uniqueHrefs = [];
+    hrefs.forEach((href) => {
+      if (!uniqueHrefs.includes(href)) uniqueHrefs.push(href);
+    });
+    return {
+      h1: document.querySelector("h1")?.textContent?.trim(),
+      chapters: document.querySelectorAll("[data-svc-chapter]").length,
+      uniqueHrefs,
+      rings: document.querySelectorAll("[data-orbit-ring]").length,
+      images: document.querySelectorAll("[data-svc-chapter-media] img").length,
+      loaded: Array.from(
+        document.querySelectorAll("[data-svc-chapter-media] img"),
+      ).every((img) => img.complete && img.naturalWidth > 0),
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
 
   check(info.h1 === HERO_TITLE, `${tag}: h1 "${info.h1}"`);
-  check(info.links === 6, `${tag}: links ${info.links}`);
+  check(info.chapters === 7, `${tag}: chapters ${info.chapters}`);
   check(
-    info.hrefs.join(" ") === SPECTRUM.map((s) => `/services/${s.id}`).join(" "),
-    `${tag}: hrefs ${info.hrefs.join(" ")}`,
+    info.uniqueHrefs.join(" ") === SPECTRUM.map((s) => `/services/${s.id}`).join(" "),
+    `${tag}: hrefs ${info.uniqueHrefs.join(" ")}`,
   );
   check(info.rings === RING_COUNT * 2, `${tag}: rings ${info.rings}`);
-  check(info.images === 6, `${tag}: preview images ${info.images}`);
-  check(info.visibleFrames === 1, `${tag}: visible frames ${info.visibleFrames}`);
+  check(info.images === 7, `${tag}: chapter images ${info.images}`);
+  check(info.loaded, `${tag}: a chapter image failed to load`);
   check(info.overflow <= 1, `${tag}: overflow ${info.overflow}`);
 
   await page.screenshot({ path: path.join(OUT, "no-javascript.png") });
@@ -931,7 +900,9 @@ async function runResponsive(browser) {
     const info = await view.page.evaluate(() => {
       const title = document.querySelector("[data-svc-title]");
       const titleBox = title?.getBoundingClientRect();
-      const rows = Array.from(document.querySelectorAll("[data-svc-nav-link]"));
+      const rows = Array.from(
+        document.querySelectorAll("[data-svc-cap-toggle]"),
+      );
       const hit = Math.min(
         ...rows.map((node) => node.getBoundingClientRect().height),
       );
@@ -943,10 +914,7 @@ async function runResponsive(browser) {
         titleHeight: titleBox ? Math.round(titleBox.height) : 0,
         rowHit: Math.round(hit),
         orbitWidth: orbitBox ? Math.round(orbitBox.width) : 0,
-        previewVisible: (() => {
-          const node = document.querySelector("[data-svc-nav-preview]");
-          return node ? getComputedStyle(node).display !== "none" : false;
-        })(),
+        chapters: document.querySelectorAll("[data-svc-chapter]").length,
       };
     });
 
@@ -959,18 +927,16 @@ async function runResponsive(browser) {
     );
     check(
       info.rowHit >= 44,
-      `${tag} ${label}: navigator hit height ${info.rowHit}`,
+      `${tag} ${label}: capability hit height ${info.rowHit}`,
     );
     check(
       info.orbitWidth > 0 && info.orbitWidth <= size.width,
       `${tag} ${label}: sculpture ${info.orbitWidth}`,
     );
-    if (size.width < 768) {
-      check(
-        info.previewVisible === false,
-        `${tag} ${label}: hover preview should be withdrawn`,
-      );
-    }
+    check(
+      info.chapters === 7,
+      `${tag} ${label}: chapters ${info.chapters}`,
+    );
     report.push({ ...size, ...info });
     check(
       view.errors.length === 0,
@@ -1013,7 +979,7 @@ async function runEnlarged(browser) {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         titleWidth: box ? Math.round(box.width) : 0,
         lines: document.querySelectorAll("[data-svc-line]").length,
-        links: document.querySelectorAll("[data-svc-nav-link]").length,
+        chapters: document.querySelectorAll("[data-svc-chapter]").length,
       };
     });
     check(info.overflow <= 1, `${tag} ${fontSize}px: overflow ${info.overflow}`);
@@ -1022,7 +988,7 @@ async function runEnlarged(browser) {
       `${tag} ${fontSize}px: headline ${info.titleWidth}`,
     );
     check(info.lines === 3, `${tag} ${fontSize}px: lines ${info.lines}`);
-    check(info.links === 6, `${tag} ${fontSize}px: links ${info.links}`);
+    check(info.chapters === 7, `${tag} ${fontSize}px: chapters ${info.chapters}`);
     if (fontSize === 32) {
       await view.page.screenshot({
         path: path.join(OUT, "enlarged-text.png"),
@@ -1233,7 +1199,7 @@ async function runRecordings(browser) {
     results.recordings = { ...(results.recordings || {}), orbit: target };
   }
 
-  // 2. Entrance and navigator interaction, 6s at 10fps.
+  // 2. Hero entrance and the transition into the first chapter, 6s at 10fps.
   {
     const framesDir = path.join(OUT, "frames-entrance");
     fs.rmSync(framesDir, { recursive: true, force: true });
@@ -1254,7 +1220,11 @@ async function runRecordings(browser) {
       });
       await page.waitForTimeout(90);
     }
-    await page.evaluate(() => window.scrollTo({ top: 760, behavior: "instant" }));
+    await page.evaluate(() => {
+      const node = document.querySelector('[data-chapter-id="brand-design"]');
+      const top = node.getBoundingClientRect().top + window.scrollY - 80;
+      window.scrollTo({ top, behavior: "instant" });
+    });
     await page.waitForTimeout(300);
     for (let frame = 30; frame < 60; frame += 1) {
       await page.screenshot({
@@ -1263,7 +1233,7 @@ async function runRecordings(browser) {
       await page.waitForTimeout(90);
     }
     await context.close();
-    const target = path.join(OUT, "services-entrance-navigation.mp4");
+    const target = path.join(OUT, "services-hero-chapters.mp4");
     encode(framesDir, target, 10);
     fs.rmSync(framesDir, { recursive: true, force: true });
     console.log(`recording ${target}`);

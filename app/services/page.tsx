@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { ServiceChapter } from "@/components/services/service-chapter";
+import { SERVICE_CHAPTERS } from "@/components/services/service-chapter.data";
 import { ServiceHero } from "@/components/services/service-hero";
-import { ServiceNavigator } from "@/components/services/service-navigator";
 import "@/components/services/services.css";
+import "@/components/services/service-chapter.css";
 
 export const metadata: Metadata = {
   title: "Services — Creative Cat",
@@ -10,14 +12,18 @@ export const metadata: Metadata = {
 };
 
 /**
- * DEL-SVC-A1 — the Services route opens with the Creative Spectrum hero and the
- * Interactive Expertise Navigator.
+ * DEL-SVC-A2/A3 — Services: Creative Spectrum hero plus seven editorial
+ * chapters.
  *
  * The route keeps `data-services-page` and the theme-following header surface,
  * so the navbar and the shared footer behave exactly as they did before. The
  * canonical collection, the six `/services/[slug]` destinations and the
- * homepage capabilities order are untouched; later checkpoints add the service
- * chapters below the navigator.
+ * homepage capabilities order stay untouched: every chapter resolves its title,
+ * route and artwork from `lib/services.ts`.
+ *
+ * The DEL-SVC-A1 shared-preview navigator is superseded by the chapters, which
+ * carry the same six canonical destinations. Nothing from the hero, the orbital
+ * sculpture or the orbit-motion preference was changed.
  */
 export default function ServicesPage() {
   return (
@@ -27,7 +33,14 @@ export default function ServicesPage() {
       className="w-full flex-1 bg-background text-foreground"
     >
       <ServiceHero />
-      <ServiceNavigator />
+
+      <div data-svc-shell>
+        <div data-svc-chapters>
+          {SERVICE_CHAPTERS.map((chapter) => (
+            <ServiceChapter key={chapter.id} chapter={chapter} />
+          ))}
+        </div>
+      </div>
     </main>
   );
 }
