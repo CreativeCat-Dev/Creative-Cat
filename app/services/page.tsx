@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ServiceChapter } from "@/components/services/service-chapter";
 import { SERVICE_CHAPTERS } from "@/components/services/service-chapter.data";
 import { ServiceHero } from "@/components/services/service-hero";
+import { ServiceProcess } from "@/components/services/service-process";
 import "@/components/services/services.css";
 import "@/components/services/service-chapter.css";
 
@@ -12,8 +13,8 @@ export const metadata: Metadata = {
 };
 
 /**
- * DEL-SVC-A2/A3 — Services: Creative Spectrum hero plus seven editorial
- * chapters.
+ * DEL-SVC-A2/A3 / DEL-SVC-A4.1 — Services: Creative Spectrum hero, seven
+ * editorial chapters and the How We Create process section.
  *
  * The route keeps `data-services-page` and the theme-following header surface,
  * so the navbar and the shared footer behave exactly as they did before. The
@@ -41,6 +42,8 @@ export default function ServicesPage() {
           ))}
         </div>
       </div>
+
+      <ServiceProcess />
     </main>
   );
 }

@@ -23,6 +23,8 @@
 }
 
 [data-svc-chapter] {
+  /* Direct hash entry must clear the fixed navbar. */
+  scroll-margin-top: clamp(88px, 14vh, 128px);
   border-top: 1px solid var(--svc-rule);
   padding-block: clamp(64px, 7.4vw, 104px);
 }
@@ -306,6 +308,69 @@
   line-height: 1.6;
 }
 
+/*
+ * DEL-SVC-A4.1 — static disclosure fallback.
+ *
+ * The `<noscript>` list is only parsed when scripting is off; there it replaces
+ * the interactive rows so every published title and description stays available
+ * in semantic reading order. It also keeps print complete on browsers that do
+ * not render collapsed grid rows.
+ */
+[data-svc-caps-static] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-svc-caps-static-item] {
+  display: grid;
+  grid-template-columns: 2.6ch minmax(0, 1fr);
+  gap: clamp(14px, 1.6vw, 22px);
+  padding-block: 14px;
+  border-bottom: 1px solid var(--svc-rule);
+}
+
+[data-svc-caps-static-item]:first-child {
+  border-top: 1px solid var(--svc-rule);
+}
+
+[data-svc-caps-static-index] {
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-svc-caps-static-body] {
+  min-width: 0;
+}
+
+[data-svc-caps-static-title] {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+[data-svc-caps-static-desc] {
+  max-width: 48ch;
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+@media (scripting: none) {
+  [data-svc-caps] {
+    display: none;
+  }
+}
+
 /* --------------------------------------------------------------- destination */
 
 [data-svc-chapter-link] {
@@ -412,5 +477,66 @@
   [data-svc-cap-item]:hover [data-svc-cap-arrow],
   [data-svc-chapter-link]:hover [data-svc-chapter-link-glyph] {
     transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------- print */
+
+/*
+ * Printing must never depend on a scroll trigger having fired. Force every
+ * chapter and every published capability description into the printed page and
+ * freeze the light-theme palette so dark-mode visitors do not print white ink
+ * on white paper.
+ */
+@media print {
+  [data-services-page] {
+    --foreground: #150e34 !important;
+    --background: #ffffff !important;
+    --muted-foreground: #57506e !important;
+    --primary: #ff1c43 !important;
+    --secondary: #631339 !important;
+    --svc-rule: rgb(21 14 52 / 0.14) !important;
+    --svc-accent-text: #d91438 !important;
+    --svc-orbit-pearl: #150e34 !important;
+    --svc-orbit-wine: #631339 !important;
+    --svc-orbit-faint: #57506e !important;
+
+    background: #ffffff !important;
+    color: #150e34 !important;
+  }
+
+  [data-svc-chapter-head],
+  [data-svc-chapter-title],
+  [data-svc-chapter-intro],
+  [data-svc-cap-item],
+  [data-svc-chapter-link],
+  [data-svc-chapter-frame],
+  [data-svc-chapter-media],
+  [data-svc-chapter-media] img {
+    opacity: 1 !important;
+    visibility: visible !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+
+  [data-svc-chapter-frame] {
+    background: #f4f2f7 !important;
+  }
+
+  [data-svc-cap-panel-wrap] {
+    grid-template-rows: 1fr !important;
+    opacity: 1 !important;
+  }
+
+  [data-svc-cap-arrow] {
+    display: none !important;
+  }
+
+  [data-svc-caps] {
+    display: block !important;
+  }
+
+  [data-svc-chapter] {
+    break-inside: avoid;
   }
 }

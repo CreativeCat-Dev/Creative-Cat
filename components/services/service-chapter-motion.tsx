@@ -20,6 +20,12 @@ import { getScrollTrigger, scheduleRefresh } from "@/lib/scroll-trigger";
  * second ticker. Chapters already inside the trigger zone at mount are left
  * alone instead of being rewound after paint, and any focus inside a chapter
  * completes its timeline so keyboard users never land on hidden content.
+ *
+ * The staged elements animate opacity, not `visibility`: a keyboard visitor can
+ * still focus the chapter link and capability buttons before the reveal fires,
+ * and that `focusin` completes the timeline immediately. Hiding focusable
+ * content with `visibility: hidden` would make below-fold chapters unreachable
+ * by Tab.
  */
 
 type ServiceChapterMotionProps = {
@@ -61,11 +67,12 @@ export function ServiceChapterMotion({
         }
 
         const q = gsap.utils.selector(root);
+        const capItems = q("[data-svc-cap-item]");
         const hidden = [
           ...q("[data-svc-chapter-head]"),
           ...q("[data-svc-chapter-title]"),
           ...q("[data-svc-chapter-intro]"),
-          ...q("[data-svc-cap-item]"),
+          ...capItems,
           ...q("[data-svc-chapter-link]"),
         ];
 
@@ -104,29 +111,34 @@ export function ServiceChapterMotion({
           .fromTo(image, { scale: 1.06 }, { scale: 1, duration: 1.05 }, 0.05)
           .from(
             q("[data-svc-chapter-head]"),
-            { y: 20, autoAlpha: 0, duration: 0.55 },
+            { y: 20, opacity: 0, duration: 0.55 },
             0.08,
           )
           .from(
             q("[data-svc-chapter-title]"),
-            { y: 26, autoAlpha: 0, duration: 0.72 },
+            { y: 26, opacity: 0, duration: 0.72 },
             0.14,
           )
           .from(
             q("[data-svc-chapter-intro]"),
-            { y: 22, autoAlpha: 0, duration: 0.66 },
+            { y: 22, opacity: 0, duration: 0.66 },
             0.22,
           )
           .from(
-            q("[data-svc-cap-item]"),
-            { y: 24, autoAlpha: 0, duration: 0.55, stagger: 0.055 },
-            0.3,
-          )
-          .from(
             q("[data-svc-chapter-link]"),
-            { y: 20, autoAlpha: 0, duration: 0.55 },
+            { y: 20, opacity: 0, duration: 0.55 },
             0.36,
           );
+
+        // The Mobile chapter has no published capabilities; do not hand GSAP an
+        // empty target list (it would warn "target not found").
+        if (capItems.length > 0) {
+          timeline.from(
+            capItems,
+            { y: 24, opacity: 0, duration: 0.55, stagger: 0.055 },
+            0.3,
+          );
+        }
 
         // A keyboard visitor can reach a chapter before its trigger fires.
         const revealNow = () => timeline.progress(1);

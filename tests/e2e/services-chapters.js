@@ -1,13 +1,15 @@
 /*
- * DEL-SVC-A2/A3 - editorial service chapter verification.
+ * DEL-SVC-A2/A3 / DEL-SVC-A4.1 - editorial service chapter verification.
  *
  * Read-only checks against the running site. Covers the seven-chapter order and
- * copy contract, canonical destinations and 404, artwork placement and aspect,
- * measured desktop geometry, natural chapter heights, capability disclosure
- * (mouse, keyboard, rapid input, one-open-per-chapter), artwork hover and tilt
- * recovery, the scroll entrance and focus reveal, light/dark, nine responsive
- * widths, enlarged text, short landscape, reduced motion, no JavaScript, console
- * cleanliness, scroll frame pacing and optional visual evidence.
+ * copy contract, the publication boundary (source-evidenced capabilities only),
+ * stable chapter anchors and direct hash entry, canonical destinations and 404,
+ * artwork placement and aspect, measured desktop geometry, natural chapter
+ * heights, capability disclosure (mouse, keyboard, rapid input, one-open-per-
+ * chapter), artwork hover and tilt recovery, the scroll entrance and focus
+ * reveal, light/dark, nine responsive widths, enlarged text, short landscape,
+ * reduced motion, no JavaScript, print exposure, console cleanliness, scroll
+ * frame pacing and optional visual evidence.
  *
  * It depends only on public DOM hooks (`data-svc-*`, `data-chapter-id`,
  * `data-svc-cap-*`), never on a development-only API.
@@ -33,9 +35,9 @@ const OUT = out(process.env.CH_OUT || "services-chapters");
 const FFMPEG = process.env.FFMPEG_PATH;
 
 /**
- * The published chapter contract: order, copy, artwork side, heading level and
- * the full capability list. Duplicating the copy here is intentional - it is the
- * assertion, not an implementation import.
+ * The published chapter contract: order, copy, artwork side, heading level, the
+ * source-evidenced capability list and the pending boundary. Duplicating the
+ * copy here is intentional - it is the assertion, not an implementation import.
  */
 const CHAPTERS = [
   {
@@ -51,12 +53,14 @@ const CHAPTERS = [
       "A visual identity should communicate more than appearance. Connect strategy, character and consistent visual expression across every brand touchpoint.",
     capabilities: [
       "Brand strategy",
-      "Logo design",
       "Visual identity",
-      "Corporate identity",
-      "Brand guidelines",
       "Packaging design",
       "Graphic design",
+    ],
+    pending: [
+      "Logo design",
+      "Corporate identity",
+      "Brand guidelines",
       "Brand refresh",
     ],
   },
@@ -71,8 +75,8 @@ const CHAPTERS = [
     heading: "Designed for humans.",
     intro:
       "Create clear, intuitive digital experiences through thoughtful research, purposeful interfaces and consistent design systems.",
-    capabilities: [
-      "UI/UX design",
+    capabilities: ["UI/UX design"],
+    pending: [
       "UX consulting and strategy",
       "UX auditing",
       "UX research",
@@ -82,7 +86,7 @@ const CHAPTERS = [
     ],
   },
   {
-    id: "web-app-development",
+    id: "web-development",
     service: "Web & App Development",
     route: "/services/web-app-development",
     artwork: "web-and-app-development",
@@ -92,7 +96,8 @@ const CHAPTERS = [
     heading: "Beyond the browser.",
     intro:
       "Bring brands and digital products to life through responsive websites, intuitive applications and thoughtfully engineered digital experiences.",
-    capabilities: [
+    capabilities: ["Responsive web development"],
+    pending: [
       "Creative website design",
       "SaaS websites",
       "B2B websites",
@@ -100,7 +105,6 @@ const CHAPTERS = [
       "Web applications",
       "E-commerce websites",
       "Website redesign",
-      "Responsive web development",
       "Landing pages",
     ],
   },
@@ -115,7 +119,8 @@ const CHAPTERS = [
     heading: "Experiences that move with you.",
     intro:
       "Carry the same brand and interface thinking onto the devices people keep with them.",
-    capabilities: [
+    capabilities: [],
+    pending: [
       "Android applications",
       "iOS applications",
       "Cross-platform applications",
@@ -136,10 +141,9 @@ const CHAPTERS = [
       "SaaS product design",
       "Dashboard design",
       "CRM interfaces",
-      "Workflow design",
-      "MVP prototyping",
       "Product design systems",
     ],
+    pending: ["Workflow design", "MVP prototyping"],
   },
   {
     id: "digital-marketing",
@@ -153,10 +157,12 @@ const CHAPTERS = [
     intro:
       "Campaigns that earn attention, stay consistent and keep working after the first impression.",
     capabilities: [
-      "Digital marketing strategy",
       "Search engine optimization",
       "Social media marketing",
       "Performance marketing",
+    ],
+    pending: [
+      "Digital marketing strategy",
       "Content strategy",
       "Campaign creatives",
       "Campaign analytics",
@@ -176,10 +182,12 @@ const CHAPTERS = [
     capabilities: [
       "Cinematic video editing",
       "Motion graphics",
+      "Visual storytelling",
+    ],
+    pending: [
       "Brand animation",
       "Promotional videos",
       "Social media videos",
-      "Visual storytelling",
     ],
   },
 ];
@@ -409,12 +417,28 @@ async function runStructure(browser) {
     );
   });
 
+  // DEL-SVC-A4.1 publication boundary: pending owner-confirmation records stay
+  // in the content model but must not appear anywhere in the public HTML,
+  // including the flight payload.
+  const html = await page.content();
+  const pendingTitles = CHAPTERS.flatMap((chapter) => chapter.pending);
+  pendingTitles.forEach((title) => {
+    check(!html.includes(title), `${tag}: pending capability published "${title}"`);
+  });
+  const publishedTitles = CHAPTERS.flatMap((chapter) => chapter.capabilities);
+  publishedTitles.forEach((title) => {
+    check(html.includes(title), `${tag}: published capability missing "${title}"`);
+  });
+
   results.structure = {
     chapterIds: hooks.chapterIds,
     h1: hooks.h1Text,
     h2,
     h3,
     rows: copy.reduce((total, chapter) => total + chapter.rows, 0),
+    publishedRows: TOTAL_ROWS,
+    pendingRows: pendingTitles.length,
+    pendingAbsent: pendingTitles.every((title) => !html.includes(title)),
     links,
   };
 
@@ -499,6 +523,60 @@ async function runDestinations(browser) {
   results.destinations = { unique, notFound: missing.status };
 }
 
+/* ------------------------------------------------------------------ anchors */
+
+async function runAnchors(browser) {
+  const tag = "anchors";
+  const ids = [
+    "brand-design",
+    "ui-ux-design",
+    "web-development",
+    "mobile-applications",
+    "saas-design",
+    "digital-marketing",
+    "video-motion",
+  ];
+
+  for (const id of ids) {
+    const view = await openPath(browser, `/services#${id}`, { settle: 1400 });
+    const info = await view.page.evaluate((chapterId) => {
+      const section = document.getElementById(chapterId);
+      const rect = section?.getBoundingClientRect();
+      return {
+        hash: window.location.hash,
+        found: Boolean(section),
+        isChapter: section?.hasAttribute("data-svc-chapter") ?? false,
+        duplicateIds: document.querySelectorAll(`[id="${chapterId}"]`).length,
+        top: rect ? Math.round(rect.top) : null,
+        bottom: rect ? Math.round(rect.bottom) : null,
+        viewport: window.innerHeight,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    }, id);
+
+    check(info.hash === `#${id}`, `${tag}:${id} hash ${info.hash}`);
+    check(info.found, `${tag}:${id} id missing`);
+    check(info.isChapter, `${tag}:${id} id is not a chapter`);
+    check(info.duplicateIds === 1, `${tag}:${id} duplicate ids ${info.duplicateIds}`);
+    check(
+      info.top !== null && info.top >= 56 && info.top <= 220,
+      `${tag}:${id} navbar clearance ${info.top}`,
+    );
+    check(
+      info.top !== null && info.top < info.viewport,
+      `${tag}:${id} did not enter the viewport (${info.top})`,
+    );
+    check(info.overflow <= 1, `${tag}:${id} overflow ${info.overflow}`);
+    check(
+      view.errors.length === 0,
+      `${tag}:${id} console ${view.errors.join(" | ")}`,
+    );
+    await view.context.close();
+  }
+
+  results.anchors = ids;
+}
+
 /* ---------------------------------------------------------------- geometry */
 
 async function runGeometry(browser) {
@@ -542,7 +620,9 @@ async function runGeometry(browser) {
         frame: box(frame),
         titleSize: Number.parseFloat(getComputedStyle(title).fontSize),
         introSize: Number.parseFloat(getComputedStyle(intro).fontSize),
-        rowHeight: Math.round(toggle.getBoundingClientRect().height),
+        rowHeight: toggle
+          ? Math.round(toggle.getBoundingClientRect().height)
+          : 0,
         paddingTop: Number.parseFloat(style.paddingTop),
         paddingBottom: Number.parseFloat(style.paddingBottom),
         inlineHeight: node.style.height,
@@ -594,7 +674,9 @@ async function runGeometry(browser) {
       `${label}: intro ${chapter.introSize}px`,
     );
     check(
-      chapter.rowHeight >= 48 && chapter.rowHeight <= 60,
+      chapter.rows === 0
+        ? chapter.rowHeight === 0
+        : chapter.rowHeight >= 48 && chapter.rowHeight <= 60,
       `${label}: row height ${chapter.rowHeight}`,
     );
     check(
@@ -627,17 +709,28 @@ async function runGeometry(browser) {
     }
   });
 
-  // Natural heights: the nine-row Web chapter is taller than the three-row
-  // Mobile chapter instead of both reserving one fixed block.
+  // Publication-boundary consequence: the 4:5 artwork is taller than the
+  // shortened published copy, so the outer chapter height is artwork-led. Web
+  // has one published row and Mobile has none; both stay inside the same
+  // natural block and neither reserves a fixed height.
   const web = geometry.chapters.find(
-    (chapter) => chapter.id === "web-app-development",
+    (chapter) => chapter.id === "web-development",
   );
   const mobile = geometry.chapters.find(
     (chapter) => chapter.id === "mobile-applications",
   );
+  check(web.rows === 1, `${tag}: web published rows ${web.rows}`);
+  check(mobile.rows === 0, `${tag}: mobile published rows ${mobile.rows}`);
   check(
-    web.height > mobile.height,
-    `${tag}: web ${web.height} should exceed mobile ${mobile.height}`,
+    Math.abs(web.height - mobile.height) <= 2,
+    `${tag}: web ${web.height} / mobile ${mobile.height} are not artwork-led`,
+  );
+  check(
+    geometry.chapters.every(
+      (chapter) =>
+        chapter.inlineHeight === "" && chapter.inlineMinHeight === "",
+    ),
+    `${tag}: a chapter reserves a fixed height`,
   );
 
   // Chapters must not overlap and must be separated by the editorial rhythm.
@@ -666,7 +759,7 @@ async function runCapabilities(browser) {
   const brand = page.locator('[data-chapter-id="brand-design"]');
   const toggles = brand.locator("[data-svc-cap-toggle]");
   const count = await toggles.count();
-  check(count === 8, `${tag}: brand rows ${count}`);
+  check(count === 4, `${tag}: brand rows ${count}`);
 
   const inspection = await brand.evaluate((node) =>
     Array.from(node.querySelectorAll("[data-svc-cap-item]")).map((item) => {
@@ -723,8 +816,22 @@ async function runCapabilities(browser) {
   check(opened.text.length > 20, `${tag}: description too short`);
   check(opened.others === 0, `${tag}: ${opened.others} other rows open`);
 
-  const after = await page.evaluate(() => document.documentElement.scrollHeight);
-  check(after > before, `${tag}: expanding did not change page height`);
+  const after = await page.evaluate(() => ({
+    page: document.documentElement.scrollHeight,
+    caps: Math.round(
+      document
+        .querySelector('[data-chapter-id="brand-design"] [data-svc-chapter-caps]')
+        .getBoundingClientRect().height,
+    ),
+  }));
+  // The 4:5 artwork sets the chapter's minimum height, so a short published
+  // list can expand inside the existing column without growing the page. The
+  // panel itself must grow, and the page must never shrink or jump.
+  check(
+    after.page >= before,
+    `${tag}: page height shrank ${before} -> ${after.page}`,
+  );
+  check(after.caps > 0, `${tag}: capability column collapsed`);
 
   // Keyboard: Enter opens, Escape closes and returns focus.
   await toggles.nth(3).focus();
@@ -763,12 +870,12 @@ async function runCapabilities(browser) {
   check(escaped.open === 0, `${tag}: Escape left ${escaped.open} rows open`);
   check(escaped.focusIsToggle ?? false, `${tag}: Escape did not restore focus`);
   check(
-    escaped.focusLabel?.includes("Corporate identity") ?? false,
+    escaped.focusLabel?.includes("Graphic design") ?? false,
     `${tag}: focus returned to "${escaped.focusLabel}"`,
   );
 
   // Rapid input: the last activation wins, exactly one panel stays open.
-  for (const index of [0, 5, 2, 7, 1]) {
+  for (const index of [0, 2, 3, 1]) {
     await toggles.nth(index).click();
     await page.waitForTimeout(45);
   }
@@ -821,7 +928,8 @@ async function runCapabilities(browser) {
   results.capabilities = {
     rows: TOTAL_ROWS,
     expandedHeight: opened.height,
-    pageGrowth: after - before,
+    pageGrowth: after.page - before,
+    capsHeight: after.caps,
     rapid,
     perChapter,
   };
@@ -1311,9 +1419,29 @@ async function runNoJS(browser) {
   check(view.status === 200, `${tag}: status ${view.status}`);
   const info = await page.evaluate(() => {
     const chapters = Array.from(document.querySelectorAll("[data-svc-chapter]"));
+    const staticItems = Array.from(
+      document.querySelectorAll("[data-svc-caps-static-item]"),
+    );
+    const interactive = document.querySelector("[data-svc-caps]");
+    const staticList = document.querySelector("[data-svc-caps-static]");
     return {
       chapters: chapters.length,
       rows: document.querySelectorAll("[data-svc-cap-item]").length,
+      staticRows: staticItems.length,
+      staticTitles: staticItems.map(
+        (node) =>
+          node.querySelector("[data-svc-caps-static-title]")?.textContent?.trim() ||
+          "",
+      ),
+      staticDescs: staticItems.map(
+        (node) =>
+          node.querySelector("[data-svc-caps-static-desc]")?.textContent?.trim() ||
+          "",
+      ),
+      interactiveDisplay: interactive
+        ? getComputedStyle(interactive).display
+        : "missing",
+      staticDisplay: staticList ? getComputedStyle(staticList).display : "missing",
       links: Array.from(
         document.querySelectorAll("[data-svc-chapter-link]"),
       ).map((node) => node.getAttribute("href")),
@@ -1339,8 +1467,34 @@ async function runNoJS(browser) {
     };
   });
 
+  const expectedTitles = CHAPTERS.flatMap((chapter) => chapter.capabilities);
+  const html = await page.content();
+
   check(info.chapters === 7, `${tag}: chapters ${info.chapters}`);
-  check(info.rows === TOTAL_ROWS, `${tag}: rows ${info.rows}`);
+  check(info.rows === TOTAL_ROWS, `${tag}: interactive rows ${info.rows}`);
+  check(
+    info.staticRows === TOTAL_ROWS,
+    `${tag}: static rows ${info.staticRows}`,
+  );
+  check(
+    info.staticTitles.join(" | ") === expectedTitles.join(" | "),
+    `${tag}: static titles ${info.staticTitles.join(" | ")}`,
+  );
+  check(
+    info.staticDescs.every((desc) => desc.length > 20),
+    `${tag}: a static description is missing`,
+  );
+  check(
+    info.interactiveDisplay === "none",
+    `${tag}: interactive list is ${info.interactiveDisplay}`,
+  );
+  check(
+    info.staticDisplay !== "none" && info.staticDisplay !== "missing",
+    `${tag}: static list is ${info.staticDisplay}`,
+  );
+  CHAPTERS.flatMap((chapter) => chapter.pending).forEach((title) => {
+    check(!html.includes(title), `${tag}: pending capability published "${title}"`);
+  });
   check(info.links.length === 7, `${tag}: links ${info.links.length}`);
   check(info.visible, `${tag}: a chapter is hidden without JavaScript`);
   check(
@@ -1358,6 +1512,120 @@ async function runNoJS(browser) {
     fullPage: true,
   });
   results.nojs = info;
+  await view.context.close();
+}
+
+/* ------------------------------------------------------------------ print */
+
+async function runPrint(browser) {
+  const tag = "print";
+  const view = await openPath(browser, "/services", { settle: 900 });
+  const { page, errors } = view;
+
+  // Do not scroll: the point is that below-fold GSAP-hidden chapters still
+  // print complete.
+  // Lazy covers may not have been requested if the page was never scrolled.
+  // Load them before the print simulation so the check covers the GSAP-hidden
+  // state, not the browser's lazy-loading policy.
+  await page.evaluate(async () => {
+    const images = Array.from(
+      document.querySelectorAll("[data-svc-chapter-media] img"),
+    );
+    images.forEach((image) => {
+      image.loading = "eager";
+    });
+    await Promise.all(images.map((image) => image.decode().catch(() => {})));
+  });
+  await page.waitForTimeout(600);
+
+  await page.emulateMedia({ media: "print" });
+  await page.waitForTimeout(400);
+
+  const info = await page.evaluate(() => {
+    const chapters = Array.from(document.querySelectorAll("[data-svc-chapter]"));
+    const panels = Array.from(
+      document.querySelectorAll("[data-svc-cap-panel-wrap]"),
+    );
+    const process = document.querySelector("[data-service-process]");
+    const interactive = document.querySelector("[data-proc-interactive]");
+    const staticList = document.querySelector("[data-proc-static]");
+    const visible = (node) => {
+      if (!node) return false;
+      const style = getComputedStyle(node);
+      return (
+        style.display !== "none" &&
+        style.visibility === "visible" &&
+        Number(style.opacity) > 0.99
+      );
+    };
+    return {
+      titleVisible: chapters.every((node) =>
+        visible(node.querySelector("[data-svc-chapter-title]")),
+      ),
+      introVisible: chapters.every((node) =>
+        visible(node.querySelector("[data-svc-chapter-intro]")),
+      ),
+      rowsVisible: chapters.every((node) =>
+        Array.from(node.querySelectorAll("[data-svc-cap-item]")).every(visible),
+      ),
+      panelsOpen: panels.every(
+        (panel) => panel.getBoundingClientRect().height > 0,
+      ),
+      panelText: panels.filter(
+        (panel) => (panel.textContent || "").trim().length > 20,
+      ).length,
+      clipped: chapters.filter((node) => {
+        const frame = node.querySelector("[data-svc-chapter-frame]");
+        return frame && getComputedStyle(frame).clipPath !== "none";
+      }).length,
+      imagesLoaded: Array.from(
+        document.querySelectorAll("[data-svc-chapter-media] img"),
+      ).every((image) => image.complete && image.naturalWidth > 0),
+      frames: chapters.map((node) => {
+        const frame = node.querySelector("[data-svc-chapter-frame]");
+        return frame ? Math.round(frame.getBoundingClientRect().height) : 0;
+      }),
+      processStatic:
+        process !== null &&
+        (staticList ? getComputedStyle(staticList).display !== "none" : false),
+      processInteractive:
+        interactive !== null &&
+        getComputedStyle(interactive).display === "none",
+      processStages: staticList
+        ? staticList.querySelectorAll("[data-proc-static-stage]").length
+        : 0,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+
+  check(info.titleVisible, `${tag}: a chapter title is hidden in print`);
+  check(info.introVisible, `${tag}: a chapter intro is hidden in print`);
+  check(info.rowsVisible, `${tag}: a capability row is hidden in print`);
+  check(info.panelsOpen, `${tag}: a capability panel did not open in print`);
+  check(
+    info.panelText === TOTAL_ROWS,
+    `${tag}: ${info.panelText}/${TOTAL_ROWS} descriptions printed`,
+  );
+  check(info.clipped === 0, `${tag}: ${info.clipped} frames still clipped`);
+  check(info.imagesLoaded, `${tag}: a chapter artwork is missing`);
+  check(
+    info.frames.every((height) => height > 100),
+    `${tag}: a chapter frame collapsed (${info.frames.join(", ")})`,
+  );
+  check(info.processStatic, `${tag}: process static list is hidden in print`);
+  check(
+    info.processInteractive,
+    `${tag}: process interactive layer is visible in print`,
+  );
+  check(info.processStages === 5, `${tag}: process stages ${info.processStages}`);
+  check(info.overflow <= 1, `${tag}: overflow ${info.overflow}`);
+
+  await page.screenshot({
+    path: path.join(OUT, "print-chapters.png"),
+    fullPage: true,
+  });
+  results.print = info;
+  check(errors.length === 0, `${tag}: console ${errors.join(" | ")}`);
   await view.context.close();
 }
 
@@ -1576,7 +1844,7 @@ async function runRecordings(browser) {
     return Math.round(node.getBoundingClientRect().top + window.scrollY - 70);
   });
   const webTop = await page.evaluate(() => {
-    const node = document.querySelector('[data-chapter-id="web-app-development"]');
+    const node = document.querySelector('[data-chapter-id="web-development"]');
     return Math.round(node.getBoundingClientRect().top + window.scrollY - 70);
   });
 
@@ -1631,6 +1899,7 @@ async function runRecordings(browser) {
 
   await runStructure(browser);
   await runDestinations(browser);
+  await runAnchors(browser);
   await runGeometry(browser);
   await runCapabilities(browser);
   await runArtwork(browser);
@@ -1638,6 +1907,7 @@ async function runRecordings(browser) {
   await runThemes(browser);
   await runResponsive(browser);
   await runNoJS(browser);
+  await runPrint(browser);
   await runReduced(browser);
   await runPerformance(browser);
   await runRecordings(browser);
