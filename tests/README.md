@@ -16,9 +16,10 @@ a future regression harness, not a per-change gate.
   disclosure control, six service routes and Services index, the DEL-04
   approval-gated Client Relationships & Testimonials carousel with the DEL-04.2
   cinematic video lightbox, the DEL-SVC-A1/A2/A3 Services hero and editorial
-  chapters, the DEL-SVC-A4.1 How We Create process, and the DEL-SVC-A4.2
-  Expertise in Action project evidence), statuses, and the script → case
-  manifest.
+  chapters, the DEL-SVC-A4.1 How We Create process, the DEL-SVC-A4.2
+  Expertise in Action project evidence, the DEL-SVC-A4.3 Services testimonial
+  integration and the DEL-SVC-A4.4 Curiosity Is Welcome FAQ), statuses, and the
+  script → case manifest.
 - Scripts: `e2e/`, `responsive/`, `accessibility/`, `performance/`.
 - Shared loader: `lib/playwright.js`, `lib/paths.js`.
 - Local, git-ignored overrides: `.local/runtime.json`.
@@ -230,6 +231,20 @@ asserts both routes publish no section, no fixture string, the page height stays
 10749px and Expertise in Action meets the footer with no reserved gap. Public
 testimonial publication is BLOCKED until the owner supplies approved records.
 
+`e2e/services-faq.js` is the DEL-SVC-A4.4 FAQ suite. `FAQ_EXPECT=fixtures`
+(development) proves the final order `hero > chapters > process > proof >
+testimonials > faq`, the exact approved copy, the three published records and
+their numbered rows, the absence of the four pending questions and their owner
+notes from the public HTML, the initial first-question-open state,
+one-at-a-time switching, close-on-second-press, rapid and interrupted recovery,
+natural answer height, stationary question, focus restoration, Enter/Space and
+Tab order, the `/work` destination, light/dark, 1440/834/390 layouts, 24px and
+32px root text, short landscape, reduced motion, no JavaScript, print exposure,
+lifecycle cleanup, frame pacing and optional evidence. `FAQ_EXPECT=empty`
+(fresh production) proves Expertise in Action meets the FAQ with no gap when
+testimonials publish nothing, FAQ meets the footer, the page is 11581px, no
+pending record is present, and the section height stays inside 650-850px.
+
 Recommended first runs after a fresh checkout:
 
 | Script | Runtime | Why |
@@ -246,6 +261,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/services-process.js` | ~4 min | DEL-SVC-A4.1 How We Create: order/copy, five stages and illustrations, SVG thread, forward/reverse scrub, manual ownership and release, rapid selection, keyboard, themes, desktop/tablet/mobile, enlarged text, short landscape, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
 | `e2e/services-proof.js` | ~5 min | DEL-SVC-A4.2 Expertise in Action: order/copy, canonical project identity and artwork revision, evidence-based associations, one link per card, no unsupported claims, 40/28/28 geometry and section height, entrance/focus reveal, hover recovery, keyboard, destinations, themes, nine widths, touch tap, enlarged text, reduced/no-JS, print, lifecycle cleanup, frame pacing and optional evidence. |
 | `e2e/services-testimonials.js` | ~5 min | DEL-SVC-A4.3 Services testimonial integration: order and exact copy, shared collection with `/`, fixture isolation, three/single/zero presentations, carousel boundaries/rapid/keyboard/wheel/touch, cinematic lightbox lifecycle on both routes, cursor stacking probe, unchanged process/proof neighbours, themes, tablet/mobile, enlarged/reduced/no-JS, production absence at 10749px, and optional evidence. |
+| `e2e/services-faq.js` | ~5 min | DEL-SVC-A4.4 Curiosity Is Welcome FAQ: final order and approved copy, three published / four pending records, first-open state, one-at-a-time and rapid disclosure, natural height, keyboard/touch/focus, `/work` destination, themes, tablet/mobile, 24/32px text, short landscape, reduced/no-JS/print, lifecycle, frame pacing and production adjacency. |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -462,3 +478,28 @@ DEL-SVC-A4.3 artefacts under `tests/.local/out/services-testimonials/`
 - `production-absent.png`, `public-report.json` - the fresh production run:
   Expertise in Action meeting the footer, no testimonial section, no reserved
   space and the unchanged 10749px page height.
+
+DEL-SVC-A4.4 artefacts under `tests/.local/out/services-faq/`:
+
+- `desktop-light.png`, `desktop-dark.png` - the FAQ at 1440x900 in both themes
+  with the first question open.
+- `alternative-open.png`, `all-collapsed.png` - the second question expanded and
+  the all-collapsed resting state.
+- `keyboard-focus.png` - the focus-visible ring on the second summary, reached
+  with Shift+Tab.
+- `tablet.png`, `mobile.png` - the 834px stacked layout (artwork omitted) and the
+  390px single-column layout.
+- `enlarged.png` - 24px root text with the answer, question and indicator intact.
+- `reduced-motion.png`, `no-javascript.png` - reduced motion and native
+  disclosure; the no-JS capture shows the first and second answers open with the
+  coral indicators, because native disclosure allows multiple rows.
+- `print.png` - all three answers forced open, controls hidden, light surface.
+- `dev-transition.png` - the testimonial-to-FAQ seam in development.
+- `production-transition.png`, `public-report.json` - the fresh production seam:
+  Expertise in Action meets the FAQ at 9921.8px, the FAQ meets the footer at
+  10753.7px, no testimonials and no pending records.
+- `services-faq.mp4` - 5.9s, 1440x900, 15fps: the testimonial/FAQ seam, a switch
+  between two answers, a close, and the natural footer handoff.
+- `report.json` - order, copy, published/pending boundary, disclosure and rapid
+  recovery, focus, destinations, themes, responsive, enlarged/short-landscape,
+  reduced/no-JS/print, lifecycle, geometry and frame pacing.

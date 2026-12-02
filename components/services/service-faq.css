@@ -1,0 +1,485 @@
+/*
+ * DEL-SVC-A4.4 — "Curiosity is welcome." / Services FAQ.
+ *
+ * Scoped entirely to `[data-service-faq]`. No global token, other section or
+ * shared shell rule is touched. The section follows the Services `--svc-*`
+ * accent and surface contract, so light and dark use the existing palette.
+ *
+ * Layout is two columns on desktop (38 / 62) and one column below 1024px.
+ * Rows are native disclosures: only the summary and the optional link inside an
+ * open answer are interactive. The answer wrapper is the measured animation
+ * layer; it has no fixed height in any state.
+ */
+
+[data-service-faq] {
+  --faq-rule: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --faq-accent: var(--svc-accent-text, #d91438);
+  --faq-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Question-mark sculpture: pearl, violet and wine with a midnight contour. */
+  --faq-art-pearl: #f3ecff;
+  --faq-art-violet: #b7a2df;
+  --faq-art-wine: #631339;
+  --faq-art-ink: #150e34;
+  --faq-art-coral: #d91438;
+  --faq-art-faint: #57506e;
+  --faq-art-shadow: #631339;
+
+  position: relative;
+  z-index: 1;
+  overflow-x: clip;
+  background: var(--background);
+  color: var(--foreground);
+  padding-block: clamp(72px, 6.2vw, 92px);
+}
+
+.dark [data-service-faq] {
+  --faq-rule: color-mix(in srgb, var(--foreground) 18%, transparent);
+  --faq-accent: #ff1c43;
+
+  --faq-art-pearl: #fff7fb;
+  --faq-art-violet: #9a7cc9;
+  --faq-art-wine: #d78bad;
+  --faq-art-ink: #ffffff;
+  --faq-art-coral: #ff1c43;
+  --faq-art-faint: #9c93ba;
+  --faq-art-shadow: #000000;
+}
+
+[data-faq-inner] {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+[data-faq-grid] {
+  display: grid;
+  grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+  column-gap: clamp(64px, 6vw, 96px);
+  align-items: start;
+}
+
+/* ------------------------------------------------------------ introduction */
+
+[data-faq-eyebrow] {
+  margin: 0 0 clamp(16px, 1.8vw, 22px);
+  color: var(--faq-accent);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-faq-title] {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(3.25rem, 5.2vw, 4.75rem), 11vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.93;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+[data-faq-title-line] {
+  display: block;
+}
+
+[data-faq-stop] {
+  color: var(--faq-accent);
+}
+
+[data-faq-support] {
+  max-width: 36ch;
+  margin: clamp(22px, 2.4vw, 30px) 0 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: min(clamp(0.9375rem, 1.1vw, 1.0625rem), 5.4vw);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+[data-faq-art] {
+  width: clamp(180px, 17vw, 236px);
+  margin-top: clamp(24px, 2.6vw, 36px);
+  margin-left: clamp(0px, 1vw, 12px);
+}
+
+[data-faq-art] svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+[data-faq-caption] {
+  max-width: 260px;
+  margin: clamp(24px, 2.6vw, 30px) 0 0;
+  border-top: 1px solid var(--faq-rule);
+  padding-top: clamp(14px, 1.6vw, 18px);
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: min(0.625rem, 4vw);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------- rows */
+
+[data-faq-list] {
+  border-top: 1px solid var(--faq-rule);
+}
+
+[data-faq-item] {
+  border-bottom: 1px solid var(--faq-rule);
+}
+
+[data-faq-summary] {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 2.4rem;
+  align-items: center;
+  column-gap: clamp(14px, 1.6vw, 22px);
+  min-height: clamp(64px, 5vw, 72px);
+  padding-block: clamp(14px, 1.4vw, 18px);
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-faq-summary]::-webkit-details-marker {
+  display: none;
+}
+
+[data-faq-summary]:focus-visible {
+  outline: 2px solid var(--faq-accent);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+
+[data-faq-index] {
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: min(0.625rem, 4vw);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.16em;
+}
+
+[data-faq-question] {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: min(clamp(1.0625rem, 1.35vw, 1.25rem), 5.4vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  overflow-wrap: break-word;
+  transition: color 220ms ease;
+}
+
+[data-faq-icon] {
+  position: relative;
+  display: block;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--faq-rule);
+  border-radius: 50%;
+  color: var(--foreground);
+  transition:
+    background-color 240ms var(--faq-ease),
+    border-color 240ms var(--faq-ease),
+    color 240ms var(--faq-ease),
+    transform 240ms var(--faq-ease);
+}
+
+[data-faq-icon] span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 1.5px;
+  background: currentColor;
+  translate: -50% -50%;
+  transition:
+    transform 240ms var(--faq-ease),
+    opacity 240ms var(--faq-ease);
+}
+
+[data-faq-icon] span:last-child {
+  transform: rotate(90deg);
+}
+
+[data-faq-item][open] [data-faq-icon] {
+  border-color: var(--faq-accent);
+  background: var(--faq-accent);
+  color: #ffffff;
+}
+
+[data-faq-item][open] [data-faq-icon] span:last-child {
+  transform: rotate(0deg);
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-faq-summary]:hover [data-faq-question] {
+    color: var(--faq-accent);
+  }
+
+  [data-faq-summary]:hover [data-faq-icon] {
+    border-color: var(--faq-accent);
+    color: var(--faq-accent);
+    transform: translateX(4px);
+  }
+
+  [data-faq-item][open] [data-faq-summary]:hover [data-faq-icon] {
+    color: #ffffff;
+  }
+}
+
+[data-faq-summary]:focus-visible [data-faq-question] {
+  color: var(--faq-accent);
+}
+
+[data-faq-summary]:focus-visible [data-faq-icon] {
+  border-color: var(--faq-accent);
+  color: var(--faq-accent);
+}
+
+[data-faq-item][open] [data-faq-summary]:focus-visible [data-faq-icon] {
+  color: #ffffff;
+}
+
+/*
+ * A closing row is no longer the selected item even though the native `open`
+ * attribute survives until the collapse finishes. The indicator returns to its
+ * inactive plus immediately; the hover/focus selectors are repeated so the
+ * white active icon can never flash on a transparent closing control.
+ */
+[data-faq-item][data-faq-state="closing"] [data-faq-icon] {
+  border-color: var(--faq-rule);
+  background: transparent;
+  color: var(--foreground);
+}
+
+[data-faq-item][data-faq-state="closing"] [data-faq-icon] span:last-child {
+  transform: rotate(90deg);
+  opacity: 1;
+}
+
+[data-faq-item][data-faq-state="closing"]
+  [data-faq-summary]:hover
+  [data-faq-icon],
+[data-faq-item][data-faq-state="closing"]
+  [data-faq-summary]:focus-visible
+  [data-faq-icon] {
+  border-color: var(--faq-rule);
+  background: transparent;
+  color: var(--foreground);
+}
+
+/* ----------------------------------------------------------------- answers */
+
+[data-faq-answer] {
+  overflow: hidden;
+}
+
+[data-faq-answer-inner] {
+  max-width: 60ch;
+  padding: 0 0 clamp(22px, 2.4vw, 30px)
+    calc(2rem + clamp(14px, 1.6vw, 22px));
+}
+
+[data-faq-answer-inner] p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: min(clamp(0.9375rem, 1.05vw, 1rem), 5.6vw);
+  line-height: 1.64;
+  overflow-wrap: break-word;
+}
+
+[data-faq-link] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  transition: color 200ms ease;
+}
+
+[data-faq-link] svg {
+  width: 9px;
+  height: 9px;
+}
+
+[data-faq-link]:hover {
+  color: var(--faq-accent);
+}
+
+[data-faq-link]:focus-visible {
+  outline: 2px solid var(--faq-accent);
+  outline-offset: 4px;
+}
+
+/* -------------------------------------------------------------- responsive */
+
+@media (max-width: 1023.98px) {
+  [data-faq-grid] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: clamp(40px, 5vw, 56px);
+  }
+
+  [data-faq-intro] {
+    max-width: 640px;
+  }
+
+  [data-faq-title] {
+    font-size: min(clamp(3rem, 8vw, 4.25rem), 12vw);
+  }
+
+  [data-faq-art] {
+    display: none;
+  }
+}
+
+@media (max-width: 767.98px) {
+  [data-service-faq] {
+    padding-block: clamp(64px, 12vw, 80px);
+  }
+
+  [data-faq-title] {
+    font-size: min(clamp(2.6rem, 11vw, 3.4rem), 12.5vw);
+  }
+
+  [data-faq-support] {
+    margin-top: 20px;
+  }
+
+  [data-faq-art] {
+    display: none;
+  }
+
+  [data-faq-caption] {
+    margin-top: 24px;
+  }
+
+  [data-faq-summary] {
+    grid-template-columns: 1.75rem minmax(0, 1fr) 2.25rem;
+    column-gap: 12px;
+    min-height: 64px;
+    padding-block: 16px;
+  }
+
+  [data-faq-question] {
+    font-size: min(1.125rem, 5.6vw);
+  }
+
+  [data-faq-icon] {
+    width: 34px;
+    height: 34px;
+  }
+
+  [data-faq-answer-inner] {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 479.98px) {
+  [data-faq-title] {
+    font-size: min(clamp(2.35rem, 12vw, 3rem), 13vw);
+  }
+}
+
+/* ---------------------------------------------------------- a11y + print */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-faq-question],
+  [data-faq-icon],
+  [data-faq-icon] span,
+  [data-faq-link] {
+    transition: none;
+  }
+}
+
+@media print {
+  [data-service-faq] {
+    background: #ffffff !important;
+    color: #150e34 !important;
+    padding-block: 28px;
+  }
+
+  [data-faq-grid] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 24px;
+  }
+
+  [data-faq-art] {
+    display: none !important;
+  }
+
+  [data-faq-eyebrow],
+  [data-faq-stop] {
+    color: #631339 !important;
+  }
+
+  [data-faq-support],
+  [data-faq-caption],
+  [data-faq-index],
+  [data-faq-answer-inner] p {
+    color: #57506e !important;
+  }
+
+  [data-faq-item] {
+    break-inside: avoid;
+    border-color: #d9d5e2 !important;
+  }
+
+  [data-faq-summary] {
+    min-height: 0;
+    padding-block: 12px;
+    cursor: default;
+  }
+
+  [data-faq-question] {
+    color: #150e34 !important;
+  }
+
+  [data-faq-icon] {
+    display: none !important;
+  }
+
+  /* Native details hide closed content in print too. Force every published
+     answer open so the printed page carries the complete FAQ. */
+  [data-faq-answer] {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  [data-faq-answer-inner] {
+    padding-bottom: 18px;
+  }
+
+  [data-faq-link] {
+    color: #150e34 !important;
+  }
+
+  [data-faq-reveal],
+  [data-faq-row],
+  [data-faq-answer] {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+}

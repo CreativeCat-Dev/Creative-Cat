@@ -526,15 +526,49 @@ delivery-sprint policy because the consolidated viewport matrix is not rerun.
 | TST-13 | Escape, the close control, backdrop click and rapid double-Escape all pause immediately, reverse or fade out, release locks and restore focus | same: close starts with player paused and poster reverse-visible; every path removes the dialog, clears html/body overflow, restarts Lenis and returns focus to the originating play control | D |
 | TST-14 | The lightbox lifecycle survives route unmount and repeated use on the homepage | same: client navigation to `/` leaves the cached dialog closed, 0x0, paused, locks released and Lenis running; a fresh homepage open/settle/Escape leaves zero open or visible dialogs and locks released | D |
 | TST-15 | Light/dark, tablet, mobile, enlarged text, reduced motion and no-JS keep the section complete and overflow-free | same: light `#f7f6f3`/white card, dark `#150e34`/`#1e1642`; 834px card 650.5x430, section 868.5; 390px card 350x614 stacked, close 46px inside the safe area; 24px root text section 1125.2 with no clipping; reduced motion has no card transform and a 195ms direct close; no-JS keeps quotes and the MP4 href; 0 overflow everywhere | D |
-| TST-16 | The reported custom-cursor defect is either corrected or honestly unconfirmed, the frozen neighbours still behave, and the gates are clean | same: 0 custom-cursor nodes, unused `--z-cursor: 60`, `:modal` top layer, only dialog/html nodes at four probed points, native pointer visible — reported unconfirmed with no speculative edit; process 5 tabs / 1 active / tab 3 -> `create`, proof 1 trigger and 10 total at mount, 3 canonical links; `tsc` 0, scoped ESLint 0 errors, `pnpm build` 28/28, `git diff --check` clean | D |
+| TST-16 | The reported custom-cursor defect is either corrected or honestly unconfirmed, the frozen neighbours still behave, and the gates are clean | same: 0 custom-cursor nodes, unused `--z-cursor: 60`, `:modal` top layer, only dialog/html nodes at four probed points, native pointer visible - reported unconfirmed with no speculative edit; process 5 tabs / 1 active / tab 3 -> `create`, proof 1 trigger and 10 total at mount, 3 canonical links; `tsc` 0, scoped ESLint 0 errors, `pnpm build` 28/28, `git diff --check` clean | D |
 
-**Totals:** 58 currently verified, 10 historically passed, 167 deferred, 1 not yet
+## XII. Curiosity Is Welcome — Services FAQ (DEL-SVC-A4.4)
+
+DEL-SVC-A4.4 closes the Services page with a compact editorial FAQ after the
+optional testimonial section. Seven candidate questions were resolved against
+the repository: three are fully supported and published; four pricing, process,
+timeline and contact questions remain pending because the repository contains no
+approved policy or working channel. `e2e/services-faq.js` passes 0 failures in
+development and on the fresh production build. The section is 832px tall, the
+development page is 12602px, production is 11581px, and production moves from
+Expertise in Action at 9921.8px straight into the FAQ with no testimonial gap.
+Rows remain **D** under the delivery-sprint policy because the consolidated
+matrix is not rerun.
+
+| ID | Case | Evidence / script | Status |
+|---|---|---|---|
+| FQ-01 | The FAQ sits after the optional testimonial section and before the shared footer; in production without approved testimonials, Expertise in Action meets it with no empty band | same: dev order `hero > chapters > process > proof > testimonials > faq`, testimonial-to-FAQ gap 0; production order `hero > chapters > process > proof > faq`, proof bottom 9921.8 = FAQ top, FAQ bottom 10753.7 = footer top | D |
+| FQ-02 | The approved eyebrow, two-line heading with coral full stop, supporting copy and optional caption are exactly as specified | same: "GOOD QUESTIONS. CLEAR ANSWERS." (rendered uppercase), "Curiosity is" / "welcome." as two `display:block` lines, full support sentence, "STAY CURIOUS / KEEP CREATING" | D |
+| FQ-03 | Only fully supported records publish; pending business-policy questions and their owner notes never reach the public HTML or the client bundle | same: 3 published rows (`faq-services-offered`, `faq-previous-work`, `faq-specific-service`), numbered 01-03; four pending questions and four pending-reason fragments absent from `document.body.innerHTML` | D |
+| FQ-04 | Published answers assert only canonical services, the Work archive/case studies and the service-detail pages; no price, timeline, guarantee, revision, refund, maintenance, response-time, partnership, result, coverage or native-mobile claim appears | same: answers limited to `lib/services.ts`, `app/work`, `app/services/[slug]`; a forbidden-claim scan over the visible FAQ text finds none of guarantee / unlimited revisions / free consultation / refund / response time / maintenance / partnership / native app / minimum budget | D |
+| FQ-05 | On load the first published question is open, the other two are closed, and native expanded state is accurate | same: `[true,false,false]`; state attributes `open,closed,closed`; first row 177.4px tall vs 73px collapsed rows | D |
+| FQ-06 | Selecting another question opens it and closes the previous one; selecting the open question closes it; only the selected row shows the coral minus | same: switch reaches `[false,true,false]` after the 300/340ms close/open overlap; second press reaches `[false,false,false]`; selected icon `rgb(217,20,56)`, closed icons transparent; no nested interactive control inside any summary | D |
+| FQ-07 | Expansion uses measured natural height, the question stays stationary, and rapid or interrupted input recovers without stale inline heights | same: open row height 187 vs summary 73; opening from all-collapsed moves its summary by <=1px; three selections in 100ms settle on the last with no inline height; an opening row pressed again recovers to closed | D |
+| FQ-08 | The disclosure is keyboard operable with native semantics, a visible focus ring and a logical tab order that skips closed answer content | same: Shift+Tab reaches summary 2 with `:focus-visible`, 2px solid outline; Space opens and Enter closes; Tab from a closed summary goes to the next summary, and from an open summary to its `/work` link then the next summary | D |
+| FQ-09 | Collapsing an answer that owns focus returns focus to its question; the verified internal destination resolves | same: link focused inside row 2, programmatic summary activation closes it and focus lands on that summary; "Explore the work" is `/work` and the Work archive renders with 0 overflow | D |
+| FQ-10 | Desktop composition is an asymmetric editorial split within the proposed geometry | same: 1200px measure, 423.2/690.5px columns (38/62 of the available width), 86.4px gap, 74.88px heading, 19.44px questions, 15.12px answers, 73px collapsed rows, 832px section | D |
+| FQ-11 | Light and dark are genuine counterparts with readable contrast and coral active accents, without forcing a theme | same: light white surface / midnight ink / `rgb(217,20,56)` active icon; dark `rgb(21,14,52)` surface / white ink / `rgb(255,28,67)`; theme class unchanged by the section | D |
+| FQ-12 | Tablet and mobile keep the complete FAQ readable, touch-friendly and free of horizontal overflow; decorative artwork is omitted when space is tight | same: 834px stacked section 758.1px with artwork `display:none`; 390px single column 792.7px, every summary >=44px, artwork hidden, a touch tap opens row 3, 0 overflow | D |
+| FQ-13 | Enlarged root text and short landscape grow naturally without clipping, overlap or overflow | same: 24px section 933.3px with no question/indicator overlap; 32px section 1267.4px; 844x390 section 760px; every summary >=44px; 0 overflow in all three | D |
+| FQ-14 | Reduced motion removes the entrance transform and toggles disclosure immediately while keeping the complete artwork | same: 0 section triggers via the dev hook, `data-faq-motion="off"`, no transform on reveal/row/art, toggle settles within 60ms, no inline height, artwork opacity 1 | D |
+| FQ-15 | Without JavaScript the first answer is readable and every question operates through native disclosure, with accurate active indicators | same: initial `[true,false,false]`; native click opens row 2, icon becomes `rgb(217,20,56)`, answer copy present; pending questions still absent | D |
+| FQ-16 | Print exposes every published question and answer, hides interaction chrome and uses a light surface without GSAP-hidden content | same: all three answers `display:block` with heights 92.4/102/67.6px, icons `display:none`, section background `rgb(255,255,255)`, all reveals visible, 0 overflow | D |
+| FQ-17 | Navigation cleans up the section and its trigger, Back restores exactly one, and the runtime budget and gates are clean | same: dev hook 1 trigger / 11 total; after client navigation the hook is gone and the cached tree is hidden (0 rects); Back restores 1 section / 3 rows / 1 trigger / 11 total; production FAQ window median 16.7ms / p95 33.2ms / 12 dropped of 240, while development passes ranged p95 16.9-33.4ms / 1-15 dropped; all stayed under the suite's 50ms p95 gate; `tsc` 0, scoped ESLint 0 errors, `pnpm build` 28/28, `git diff --check` clean | D |
+
+**Totals:** 58 currently verified, 10 historically passed, 184 deferred, 1 not yet
 tested, 0 failed.
 
 - 70 hero rows: 6+6+6+7+5+5+6+5+10+8+3+3.
-- 166 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to
+- 183 delivery rows: NL-01 to NL-11, NLP-01 to NLP-10, SW-01 to SW-34, ST-01 to
   ST-08, CP-01 to CP-16, TT-01 to TT-13, SV-01 to SV-12, CH-01 to CH-15,
-  PR-01 to PR-13, PRF-01 to PRF-18, TST-01 to TST-16 (all deferred).
+  PR-01 to PR-13, PRF-01 to PRF-18, TST-01 to TST-16, FQ-01 to FQ-17 (all
+  deferred).
 
 
 ## Script → case manifest
