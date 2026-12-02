@@ -157,6 +157,19 @@ order `hero > next-level > selected-work > studio > capabilities` is intact.
 When `FFMPEG_PATH` is set the fixture mode also writes two short MP4s: the
 section/carousel sequence and the lightbox open/play/close sequence.
 
+`e2e/services-hero.js` is the DEL-SVC-A1 Creative Spectrum suite. It covers the
+hero copy contract and one-h1 structure, the measured hero geometry at
+1440×900, the static server sculpture and its 13 rings / 26 depth-split paths,
+front/rear paint order, independent ring motion and monotonic phase, pointer
+tilt and recovery, offscreen and hidden-tab suspension with phase continuity,
+the menu's "Orbital sculpture motion" switch, repeated-navigation cleanup,
+light/dark materials, reduced motion, no JavaScript, nine responsive widths,
+enlarged text, short landscape, the Expertise Navigator's hover/focus artwork
+preview and real `/services/<id>` destinations, LCP identity and an integrated
+150-frame pacing sample. When `FFMPEG_PATH` is set it also writes a 10s orbital
+motion clip and a 6s entrance/navigation clip under
+`tests/.local/out/services-hero/`.
+
 Recommended first runs after a fresh checkout:
 
 | Script | Runtime | Why |
@@ -168,6 +181,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/studio-sculpture.js` | ~6 min | DEL-STUDIO-B.1 homepage section: sticky stage and 170svh runway, sculpture-only and type-only intros, delayed central card stack, intermediate spread, final gaps, reverse scroll, natural release, sculpture motion, pointer, live theme switch while paused, menu pause, context loss/restore, static fallback, no-WebGL, reduced/no-JS, enlarged text, tablet/mobile, overflow, retired lab routes and integrated frame pacing. |
 | `e2e/capabilities.js` | ~6 min | DEL-03 / DEL-03A six-card capabilities section: placement/order, owner artwork/WebP, 3/2/1 grid, perspective flip, hover reversal, stationary service link, separate disclosure, six service routes, Services index, 404, Browser Back, reverse copy, themes, reduced/no-JS, enlarged text, overflow and an optional 9.4s MP4. |
 | `e2e/testimonials.js` | ~4 min | DEL-04 / DEL-04.1 / DEL-04.2 testimonial carousel: finalized order, fixture-gated content, card geometry, next-card preview, previous/next boundaries, rapid recovery, keyboard, touch swipes, responsive, light/dark, reduced/no-JS, enlarged text, the cinematic centered lightbox (transparent stage, authentic ratio, thumbnail expansion, reverse close, floating close, backdrop dismissal, single player, playback stop, focus and scroll lifecycle) and the production publication gate. |
+| `e2e/services-hero.js` | ~3 min | DEL-SVC-A1 Services hero: copy contract, measured geometry, static sculpture and depth split, independent rotation and monotonic phase, pointer tilt/recovery, offscreen and hidden-tab suspension, menu pause with phase continuity, navigation cleanup, light/dark, reduced/no-JS, nine widths, enlarged text, short landscape, navigator preview/destinations, LCP and frame pacing (plus two optional MP4s). |
 | `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
@@ -282,3 +296,21 @@ production section is intentionally absent until approved content exists):
 - `testimonials-public/` - the fresh-production `TT_EXPECT=empty` run:
   `report.json` with `present: false`, the finalized order and zero failures,
   plus its own `public-handoff.png`.
+
+DEL-SVC-A1 artefacts under `tests/.local/out/services-hero/`:
+
+- `desktop-dark.png`, `desktop-light.png` - the 1440x900 hero in both themes.
+- `pointer-tilt.png` - the sculpture responding to a pointer in the upper-right
+  of its pane (captured before the recovery check).
+- `navigator-hover.png` - the Expertise Navigator with row 04 active and the
+  shared preview switched to SaaS Design.
+- `menu-motion-switch.png` - the navigation overlay with "Orbit motion paused".
+- `reduced-motion.png`, `no-javascript.png` - the complete static sculpture and
+  fully visible copy.
+- `tablet.png`, `mobile.png`, `enlarged-text.png`, `short-landscape.png`.
+- `services-orbit.mp4` - 10s, 1440x900, 10fps: continuous rotation with the
+  independent ring periods.
+- `services-entrance-navigation.mp4` - 6s, 1440x900, 10fps: the hero entrance
+  and the scroll into the navigator.
+- `report.json` - geometry, LCP identity, suspension windows, pause/resume
+  phase, responsive matrix and frame pacing.

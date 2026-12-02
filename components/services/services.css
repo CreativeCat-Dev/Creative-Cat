@@ -1,0 +1,472 @@
+/*
+ * DEL-SVC-A1 — Creative Spectrum: Services hero and Expertise Navigator.
+ *
+ * Scoped entirely to `[data-services-page]`. No global token, navbar, footer,
+ * homepage section or service-detail rule is touched.
+ *
+ * Two rules carry the whole structure:
+ *
+ * 1. The hero grid is four named areas. On desktop the sculpture spans the copy
+ *    rows; below 1024px the same areas re-stack to headline -> sculpture ->
+ *    supporting copy, so the visual order changes without touching DOM order.
+ * 2. Sculpture materials are CSS variables. The SVG markup is identical in both
+ *    themes and needs no JavaScript theme read, which is why there is no
+ *    hydration mismatch and no flash of the wrong palette.
+ */
+
+[data-services-page] {
+  --svc-gutter: clamp(20px, 4vw, 64px);
+  --svc-max: 1408px;
+  --svc-gap: clamp(24px, 4vw, 72px);
+  --svc-rule: color-mix(in srgb, var(--foreground) 14%, transparent);
+  /* Small coral text on paper uses the darker tone (5.1:1); the bright brand
+     coral would fail contrast at label sizes. */
+  --svc-accent-text: #d91438;
+
+  /* Light sculpture: midnight, wine and coral contours on a pearl sphere. */
+  --svc-orbit-pearl: #150e34;
+  --svc-orbit-coral: #ff1c43;
+  --svc-orbit-wine: #631339;
+  --svc-orbit-faint: #57506e;
+
+  --svc-sphere-halo: rgb(255 28 67 / 0.18);
+  --svc-sphere-core: #ffffff;
+  --svc-sphere-mid: #fbf6f9;
+  --svc-sphere-edge: #e6d8e3;
+  --svc-sphere-rim-fill: #cdbacb;
+  --svc-sphere-hi: #ffffff;
+  --svc-sphere-shadow: rgb(99 19 57 / 0.16);
+  --svc-sphere-edge-line: rgb(21 14 52 / 0.16);
+  --svc-sphere-specular: #ffffff;
+
+  --svc-aura-1: rgb(255 28 67 / 0.14);
+  --svc-aura-2: rgb(99 19 57 / 0.1);
+
+  color: var(--foreground);
+}
+
+/*
+ * Dark sculpture: the approved reference presentation. Pearl contours lift to
+ * white, wine lifts to a rose tone so it survives a midnight field, and the
+ * sphere becomes luminous pearl with a wine core rather than an inverted light
+ * sphere.
+ */
+.dark [data-services-page] {
+  --svc-rule: color-mix(in srgb, var(--foreground) 18%, transparent);
+  --svc-accent-text: #ff1c43;
+
+  --svc-orbit-pearl: #ffffff;
+  --svc-orbit-coral: #ff1c43;
+  --svc-orbit-wine: #d78bad;
+  --svc-orbit-faint: #9c93ba;
+
+  --svc-sphere-halo: rgb(255 28 67 / 0.32);
+  --svc-sphere-core: #fff8fa;
+  --svc-sphere-mid: #f4cfdf;
+  --svc-sphere-edge: #a63b6a;
+  --svc-sphere-rim-fill: #470f2f;
+  --svc-sphere-hi: #ffffff;
+  --svc-sphere-shadow: transparent;
+  --svc-sphere-edge-line: rgb(255 255 255 / 0.3);
+  --svc-sphere-specular: #ffffff;
+
+  --svc-aura-1: rgb(255 28 67 / 0.26);
+  --svc-aura-2: rgb(99 19 57 / 0.24);
+}
+
+[data-svc-shell] {
+  width: 100%;
+  max-width: var(--svc-max);
+  margin-inline: auto;
+  padding-inline: var(--svc-gutter);
+}
+
+/* -------------------------------------------------------------------- hero */
+
+[data-svc-hero] {
+  position: relative;
+  overflow-x: clip;
+  padding-block: clamp(124px, 15vh, 176px) clamp(56px, 9vh, 112px);
+}
+
+[data-svc-hero-grid] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  grid-template-areas:
+    "eyebrow orbit"
+    "title orbit"
+    "support orbit";
+  align-content: center;
+  align-items: start;
+  column-gap: var(--svc-gap);
+  min-height: min(74svh, 700px);
+}
+
+[data-svc-eyebrow],
+[data-svc-label],
+[data-svc-nav-label],
+[data-svc-nav-range],
+[data-svc-nav-index],
+[data-svc-nav-caption] {
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-svc-eyebrow] {
+  grid-area: eyebrow;
+  margin: 0 0 clamp(18px, 2.2vw, 30px);
+  color: var(--svc-accent-text);
+}
+
+[data-svc-title] {
+  grid-area: title;
+  margin: 0;
+  font-family: var(--font-heading);
+  /* The viewport cap keeps the longest word inside the measure when a visitor
+     enlarges root text; the rem range still grows normally at 16px. */
+  font-size: min(clamp(3.5rem, 7.4vw, 8rem), 14.5vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.87;
+  letter-spacing: -0.04em;
+  overflow-wrap: break-word;
+}
+
+[data-svc-line] {
+  display: block;
+}
+
+[data-svc-stop] {
+  color: var(--primary);
+}
+
+[data-svc-support-block] {
+  grid-area: support;
+  margin-top: clamp(28px, 3.4vw, 46px);
+}
+
+[data-svc-label] {
+  margin: 0 0 clamp(10px, 1.2vw, 14px);
+  color: var(--muted-foreground);
+}
+
+[data-svc-support] {
+  max-width: 42ch;
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-size: min(clamp(1rem, 1.25vw, 1.25rem), 5.4vw);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+/* ------------------------------------------------------------------ orbit */
+
+[data-svc-orbit-pane] {
+  position: relative;
+  grid-area: orbit;
+  align-self: center;
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  isolation: isolate;
+}
+
+/*
+ * Atmosphere is a CSS gradient outside the SVG on purpose: the rings rewrite
+ * their geometry every frame, and a static painted layer costs nothing to keep.
+ */
+[data-svc-orbit-pane]::before {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    var(--svc-aura-1) 0%,
+    var(--svc-aura-2) 36%,
+    transparent 68%
+  );
+  pointer-events: none;
+}
+
+[data-svc-orbit-float] {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+[data-svc-orbit] {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+[data-svc-orbit] [data-orbit-ring] {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-svc-orbit] [data-orbit-material="pearl"] {
+  stroke: var(--svc-orbit-pearl);
+}
+
+[data-svc-orbit] [data-orbit-material="coral"] {
+  stroke: var(--svc-orbit-coral);
+}
+
+[data-svc-orbit] [data-orbit-material="wine"] {
+  stroke: var(--svc-orbit-wine);
+}
+
+[data-svc-orbit] [data-orbit-material="faint"] {
+  stroke: var(--svc-orbit-faint);
+}
+
+[data-svc-orbit] .orbit-edge {
+  fill: none;
+  stroke: var(--svc-sphere-edge-line);
+  stroke-width: 1;
+}
+
+[data-svc-orbit] .orbit-specular {
+  fill: var(--svc-sphere-specular);
+  opacity: 0.5;
+}
+
+/* ------------------------------------------------------------ navigator */
+
+[data-svc-navigator] {
+  padding-block: clamp(24px, 4vw, 56px) clamp(72px, 9vw, 136px);
+}
+
+[data-svc-nav-head] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: clamp(8px, 1.2vw, 14px);
+  padding-bottom: clamp(12px, 1.4vw, 18px);
+  border-bottom: 1px solid var(--svc-rule);
+}
+
+[data-svc-nav-label] {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+[data-svc-nav-range] {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-svc-nav-body] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+  column-gap: clamp(32px, 5vw, 88px);
+  align-items: start;
+}
+
+[data-svc-nav-list] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-svc-nav-list] li {
+  border-bottom: 1px solid var(--svc-rule);
+}
+
+[data-svc-nav-link] {
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 1.6vw, 22px);
+  min-height: clamp(62px, 6.6vw, 86px);
+  padding-block: clamp(10px, 1.2vw, 16px);
+  color: var(--foreground);
+  text-decoration: none;
+  outline: none;
+  transition: color 220ms ease;
+}
+
+[data-svc-nav-link]:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ring) 50%, transparent);
+  outline-offset: 4px;
+}
+
+[data-svc-nav-index] {
+  flex: none;
+  width: 2.6ch;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  transition: color 220ms ease;
+}
+
+[data-svc-nav-title] {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(1.55rem, 2.9vw, 2.9rem), 8.5vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+  transition: color 220ms ease;
+}
+
+[data-svc-nav-arrow] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--muted-foreground);
+  transition:
+    color 220ms ease,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-svc-nav-arrow-glyph] {
+  width: 12px;
+  height: 12px;
+}
+
+[data-svc-nav-link]:hover [data-svc-nav-title],
+[data-svc-nav-link]:focus-visible [data-svc-nav-title] {
+  color: var(--svc-accent-text);
+}
+
+[data-svc-nav-link]:hover [data-svc-nav-index],
+[data-svc-nav-link]:focus-visible [data-svc-nav-index] {
+  color: var(--foreground);
+}
+
+[data-svc-nav-link]:hover [data-svc-nav-arrow],
+[data-svc-nav-link]:focus-visible [data-svc-nav-arrow] {
+  color: var(--svc-accent-text);
+  transform: translate(3px, -3px);
+}
+
+/* One shared preview surface: six optimized covers, one visible at a time. */
+[data-svc-nav-preview] {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  justify-self: end;
+}
+
+[data-svc-nav-frames] {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--secondary);
+}
+
+[data-svc-nav-frame] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* The server renders this state, so the first artwork is correct before
+   hydration and for visitors without JavaScript. */
+[data-svc-nav-frame][data-active="true"] {
+  opacity: 1;
+}
+
+[data-svc-nav-frame] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+[data-svc-nav-caption] {
+  display: flex;
+  gap: 12px;
+  margin: 14px 0 0;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------- responsive */
+
+@media (max-width: 1023.98px) {
+  [data-svc-hero-grid] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "eyebrow"
+      "title"
+      "orbit"
+      "support";
+    align-content: start;
+    min-height: 0;
+  }
+
+  [data-svc-title] {
+    font-size: min(clamp(4rem, 11vw, 7rem), 13vw);
+  }
+
+  [data-svc-orbit-pane] {
+    max-width: min(100%, 500px);
+    margin-block: clamp(24px, 5vw, 52px);
+  }
+
+  [data-svc-nav-body] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+    column-gap: clamp(24px, 3vw, 40px);
+  }
+
+  [data-svc-nav-preview] {
+    max-width: 300px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /*
+   * Touch-first navigation: the row itself is the control, so the hover preview
+   * is withdrawn instead of becoming a second thing to tap.
+   */
+  [data-svc-nav-body] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-svc-nav-preview] {
+    display: none;
+  }
+
+  [data-svc-hero] {
+    padding-block: clamp(112px, 14vh, 144px) clamp(40px, 7vh, 72px);
+  }
+}
+
+/* ------------------------------------------------------------- a11y modes */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-svc-nav-link],
+  [data-svc-nav-index],
+  [data-svc-nav-title],
+  [data-svc-nav-arrow] {
+    transition: none;
+  }
+
+  [data-svc-nav-link]:hover [data-svc-nav-arrow],
+  [data-svc-nav-link]:focus-visible [data-svc-nav-arrow] {
+    transform: none;
+  }
+
+  [data-svc-orbit-float] {
+    will-change: auto;
+  }
+}

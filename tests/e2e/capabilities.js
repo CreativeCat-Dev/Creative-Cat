@@ -63,6 +63,20 @@ const CARD_ARTWORK = [
   "ui-ux-design",
 ];
 
+/**
+ * DEL-SVC-A1 — page-local order of the Services experience. It is not a second
+ * collection: the same six canonical routes, re-sequenced for the Services page
+ * only. The homepage cards and the route table keep `CARD_SLUGS` order.
+ */
+const SERVICES_SPECTRUM_SLUGS = [
+  "brand-design",
+  "ui-ux-design",
+  "web-app-development",
+  "saas-design",
+  "digital-marketing",
+  "video-motion",
+];
+
 const CARD_CAPABILITIES = [
   ["Brand strategy.", "Visual identity systems.", "Packaging and collateral."],
   ["SEO.", "Social media marketing.", "Performance marketing."],
@@ -1081,14 +1095,17 @@ async function runServiceRoutes(browser) {
     hrefs.length === 6,
     `${tag}: index has ${hrefs.length} service links`,
   );
+  // DEL-SVC-A1 gives the Services route its own editorial chapter order. The
+  // canonical collection and the homepage card order are unchanged; only this
+  // index reads the page-local spectrum order, so the assertion follows it.
   check(
     hrefs.join(" ") ===
-      CARD_SLUGS.map((slug) => `/services/${slug}`).join(" "),
+      SERVICES_SPECTRUM_SLUGS.map((slug) => `/services/${slug}`).join(" "),
     `${tag}: index hrefs ${hrefs.join(" ")}`,
   );
   check(
     (await index.page.locator("h1").first().textContent())?.trim() ===
-      "End-to-end digital capabilities.",
+      "Creativity knows no limits.",
     `${tag}: index heading`,
   );
   await index.page.screenshot({

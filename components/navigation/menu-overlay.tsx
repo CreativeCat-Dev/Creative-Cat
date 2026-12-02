@@ -28,6 +28,12 @@ import {
   subscribeSculptureMotion,
   toggleSculptureMotion,
 } from "@/lib/sculpture-motion";
+import {
+  getOrbitMotionAvailable,
+  getOrbitMotionPaused,
+  subscribeOrbitMotion,
+  toggleOrbitMotion,
+} from "@/lib/orbit-motion";
 
 type MenuOverlayProps = {
   open: boolean;
@@ -88,6 +94,16 @@ export function MenuOverlay({ open, onClose, onNavigate, onClosed }: MenuOverlay
   const sculptureAvailable = useSyncExternalStore(
     subscribeSculptureMotion,
     getSculptureMotionAvailable,
+    () => false,
+  );
+  const orbitPaused = useSyncExternalStore(
+    subscribeOrbitMotion,
+    getOrbitMotionPaused,
+    () => false,
+  );
+  const orbitAvailable = useSyncExternalStore(
+    subscribeOrbitMotion,
+    getOrbitMotionAvailable,
     () => false,
   );
   /**
@@ -539,6 +555,27 @@ export function MenuOverlay({ open, onClose, onNavigate, onClosed }: MenuOverlay
                 <span aria-hidden>Sculpture motion</span>
                 <span aria-hidden className="text-muted-foreground/60">
                   {sculpturePaused ? "Paused" : "On"}
+                </span>
+              </button>
+            ) : null}
+            {orbitAvailable ? (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!orbitPaused}
+                aria-label="Orbital sculpture motion"
+                onClick={toggleOrbitMotion}
+                className={`inline-flex min-h-11 items-center gap-2 rounded-full px-1 text-muted-foreground transition-colors hover:text-primary motion-reduce:hidden ${microLabel} ${focusRing}`}
+              >
+                <span
+                  aria-hidden
+                  className={`size-1.5 rounded-full ${
+                    orbitPaused ? "bg-muted-foreground/40" : "bg-primary"
+                  }`}
+                />
+                <span aria-hidden>Orbit motion</span>
+                <span aria-hidden className="text-muted-foreground/60">
+                  {orbitPaused ? "Paused" : "On"}
                 </span>
               </button>
             ) : null}
