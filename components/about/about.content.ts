@@ -40,7 +40,10 @@ export const ABOUT_HERO_STUDIO = "Independent Creative Studio";
 export const ABOUT_HERO_DISCIPLINES =
   "Strategy / Design / Technology / Motion / Growth";
 
-/** PROPOSED — shown only when an approved film is installed. */
+/**
+ * PROPOSED — owner-review wordmark for the delivered film. The presence of the
+ * media file does not make this caption approved copy.
+ */
 export const ABOUT_HERO_CAPTION = "A study in instinct and imagination.";
 
 export const ABOUT_HERO_CUE = "Scroll to the story";

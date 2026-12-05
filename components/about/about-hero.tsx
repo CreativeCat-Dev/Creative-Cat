@@ -11,17 +11,18 @@ import { AboutHeroMotion } from "./about-hero-motion";
 import { getAboutHeroMedia } from "./about-hero.assets.server";
 
 /**
- * DEL-ABOUT-A — Human × Cat.
+ * DEL-ABOUT-A / DEL-ABOUT-MEDIA — Human × Cat.
  *
  * Bottom-aligned editorial hero: eyebrow at the top left, oversized Clash
  * Display headline at the bottom left, support and metadata at the bottom
- * right. The stage behind it is the owner's approved film, an approved still
- * when no film exists, or the code-native optical plate below.
+ * right. The delivered landscape film sits in the upper band inside a 16:9
+ * frame, above the headline rather than behind it. When no film exists the
+ * approved still (if any) or the code-native optical plate below takes its
+ * place; the plate never overlays real footage.
  *
  * The plate is deliberately abstract. It is a pearl halo, two facing arcs and a
  * coral bridge across the gap, not a drawn hand or paw: a crude illustration
- * must never pretend to be the production film. When the approved footage is
- * installed the plate disappears and the same composition sits over the film.
+ * must never pretend to be the production film.
  */
 
 function AboutHeroPlate() {
@@ -127,25 +128,27 @@ export function AboutHero() {
         ) : (
           <div data-about-hero-stage aria-hidden="true">
             {media.poster ? (
-              <picture
-                data-about-hero-poster
-                data-static
-                className="about-hero-poster"
-              >
-                {media.poster.mobile ? (
-                  <source
-                    media="(max-width: 767px)"
-                    srcSet={media.poster.mobile}
+              <div data-about-hero-media-frame>
+                <picture
+                  data-about-hero-poster
+                  data-static
+                  className="about-hero-poster"
+                >
+                  {media.poster.mobile ? (
+                    <source
+                      media="(max-width: 767px)"
+                      srcSet={media.poster.mobile}
+                    />
+                  ) : null}
+                  <img
+                    src={media.poster.desktop}
+                    alt=""
+                    loading="eager"
+                    decoding="async"
+                    fetchPriority="high"
                   />
-                ) : null}
-                <img
-                  src={media.poster.desktop}
-                  alt=""
-                  loading="eager"
-                  decoding="async"
-                  fetchPriority="high"
-                />
-              </picture>
+                </picture>
+              </div>
             ) : (
               <div data-about-hero-plate-frame>
                 <AboutHeroPlate />

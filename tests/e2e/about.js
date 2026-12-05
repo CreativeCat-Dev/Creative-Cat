@@ -1,30 +1,27 @@
 "use strict";
 
 /*
- * DEL-ABOUT-A / DEL-ABOUT-B — The Quiet Connection route verification.
+ * DEL-ABOUT-A / DEL-ABOUT-B / DEL-ABOUT-MEDIA — The Quiet Connection suite.
  *
  * Read-only checks against a running site. The suite covers the complete About
- * route: the Human × Cat hero (film or optical plate), Inside Our Imagination
- * with the five practice attributes, the three creative principles, Beyond the
- * Ordinary with five canonical projects, Our Creative Philosophy and the shared
- * approval-gated testimonials.
+ * route: the Human × Cat hero (delivered film, approved still or optical
+ * plate), Inside Our Imagination with the five practice attributes, the three
+ * creative principles, Beyond the Ordinary with five canonical projects, Our
+ * Creative Philosophy and the shared approval-gated testimonials.
  *
  *   HERO_BASE_URL=http://localhost:3100/ node tests/e2e/about.js
  *
- * With the local fixture installed (tests/.local/fixtures/about-hero), the film
- * lifecycle is verified through the same script:
- *
- *   ABOUT_EXPECT_FILM=1 HERO_BASE_URL=http://localhost:3100/ node tests/e2e/about.js
- *
- * The default run expects a production build: no film, no approved
- * testimonials and no reserved testimonial gap. Point the fixture mode at a
- * development server to verify the shared component's labelled fixtures:
+ * When public/about/hero/human-cat-desktop.mp4 exists the run automatically
+ * becomes the actual-film verification: the real three-second master is
+ * measured, played, paused, replayed and failed, never a temporary fixture.
+ * The poster-to-first-frame comparison runs against the real poster.
  *
  *   ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1 HERO_BASE_URL=http://localhost:3000/ \
  *     node tests/e2e/about.js
  *
- * Evidence is written to tests/.local/out/about-final. Fixture media is never
- * part of the production build and this script never writes to public/.
+ * Evidence is written to tests/.local/out/about-final unless ABOUT_OUT names
+ * another folder below tests/.local/out (DEL-ABOUT-MEDIA uses about-media).
+ * This script never writes to public/.
  */
 
 const fs = require("node:fs");
@@ -36,7 +33,20 @@ const { out } = require("../lib/paths");
 const BASE = process.env.HERO_BASE_URL || "http://localhost:3100/";
 const ABOUT = new URL("about", BASE).href;
 const OUT = out(process.env.ABOUT_OUT || "about-final");
-const EXPECT_FILM = process.env.ABOUT_EXPECT_FILM === "1";
+const DELIVERED_FILM = path.join(
+  __dirname,
+  "..",
+  "..",
+  "public",
+  "about",
+  "hero",
+  "human-cat-desktop.mp4",
+);
+const REAL_FILM_PRESENT = fs.existsSync(DELIVERED_FILM);
+const FILM_OVERRIDE = process.env.ABOUT_EXPECT_FILM;
+const EXPECT_FILM =
+  FILM_OVERRIDE === "1" || (FILM_OVERRIDE !== "0" && REAL_FILM_PRESENT);
+const EXPECT_REAL_FILM = EXPECT_FILM && REAL_FILM_PRESENT;
 const EXPECT_TESTIMONIAL_FIXTURE =
   process.env.ABOUT_EXPECT_TESTIMONIAL_FIXTURE === "1";
 const BASELINE_HEIGHT = Number(process.env.ABOUT_BASELINE_HEIGHT || 3888);
@@ -204,6 +214,8 @@ async function geometry(page) {
       support: rect("[data-about-hero-support]"),
       cue: rect("[data-about-cue]"),
       plate: rect("[data-about-hero-plate]"),
+      mediaFrame: rect("[data-about-hero-media-frame]"),
+      filmUi: rect("[data-about-hero-film-ui]"),
       story: rect("#inside-our-imagination"),
       principles: rect("[data-about-principles]"),
       gallery: rect("[data-about-gallery]"),
@@ -244,6 +256,20 @@ async function contrastSnapshot(page) {
       bodyBackground: pick("body", "background-color"),
       titleColor: pick("[data-about-hero-title]", "color"),
       heroBackground: pick("[data-about-hero]", "background-image"),
+      media: (() => {
+        const frame = document.querySelector("[data-about-hero-media-frame]");
+        const video = document.querySelector("[data-about-hero-video]");
+        if (!frame) return null;
+        const box = frame.getBoundingClientRect();
+        return {
+          width: Math.round(box.width),
+          height: Math.round(box.height),
+          videoFilter: video ? getComputedStyle(video).filter : null,
+          vignette:
+            getComputedStyle(frame, "::after").backgroundImage.slice(0, 48) ||
+            null,
+        };
+      })(),
     };
   });
 }
@@ -1288,6 +1314,30 @@ async function checkThemes(browser) {
     lightState.heroBackground !== darkState.heroBackground,
     "hero optical field follows the theme",
   );
+
+  if (EXPECT_FILM) {
+    check(
+      lightState.media && lightState.media.width > 0,
+      "light theme: the film frame has a box",
+    );
+    check(
+      darkState.media && darkState.media.width > 0,
+      "dark theme: the film frame has a box",
+    );
+    check(
+      lightState.media?.width === darkState.media?.width &&
+        lightState.media?.height === darkState.media?.height,
+      "film frame keeps one geometry across themes",
+    );
+    check(
+      lightState.media?.videoFilter !== darkState.media?.videoFilter,
+      "light and dark apply different media treatments",
+    );
+    check(
+      lightState.media?.vignette !== darkState.media?.vignette,
+      "dark theme adds its own media vignette",
+    );
+  }
 }
 
 async function checkResponsive(browser) {
@@ -1369,6 +1419,41 @@ async function checkResponsive(browser) {
         `${viewport.name}: gallery stays inside the viewport`,
       );
 
+      if (EXPECT_FILM) {
+        const frame = boxes.mediaFrame;
+        check(Boolean(frame), `${viewport.name}: film frame renders`);
+        if (frame) {
+          check(
+            Math.abs(frame.width / frame.height - 16 / 9) < 0.025,
+            `${viewport.name}: film frame keeps the 16:9 master ratio`,
+          );
+          check(
+            frame.left >= -1 && frame.right <= viewport.width + 1,
+            `${viewport.name}: film frame stays inside the viewport`,
+          );
+          check(
+            Math.abs(frame.left - (viewport.width - frame.right)) <= 2,
+            `${viewport.name}: film frame is horizontally centred`,
+          );
+          check(
+            boxes.title && boxes.title.top >= frame.bottom - 2,
+            `${viewport.name}: headline starts below the film, not over it`,
+          );
+          check(
+            boxes.filmUi && boxes.filmUi.top >= frame.bottom - 1,
+            `${viewport.name}: playback control sits below the film`,
+          );
+          check(
+            boxes.filmUi && boxes.filmUi.right <= viewport.width + 1,
+            `${viewport.name}: playback control stays inside the viewport`,
+          );
+          check(
+            boxes.plate === null,
+            `${viewport.name}: optical plate is absent when the film exists`,
+          );
+        }
+      }
+
       if (viewport.name === "mobile-390") {
         await page.screenshot({
           path: path.join(OUT, "hero-mobile-390.png"),
@@ -1414,7 +1499,17 @@ async function checkEnlargedText(browser) {
 
     const size = await overflow(page);
     const boxes = await geometry(page);
-    record("enlargedText", { ...size, ...boxes });
+    const chrome = await page.evaluate(() => {
+      const header = document.querySelector("header")?.getBoundingClientRect();
+      const eyebrow = document
+        .querySelector("[data-about-hero-eyebrow]")
+        ?.getBoundingClientRect();
+      return {
+        headerBottom: header ? Math.round(header.bottom) : null,
+        eyebrowTop: eyebrow ? Math.round(eyebrow.top) : null,
+      };
+    });
+    record("enlargedText", { ...size, ...boxes, ...chrome });
 
     check(
       size.scrollWidth <= size.clientWidth + 1,
@@ -1426,6 +1521,23 @@ async function checkEnlargedText(browser) {
       ),
       "enlarged text: headline stays inside the viewport",
     );
+    check(
+      chrome.eyebrowTop !== null &&
+        chrome.headerBottom !== null &&
+        chrome.eyebrowTop >= chrome.headerBottom + 1,
+      `enlarged text: eyebrow clears the taller navbar (${chrome.eyebrowTop} vs ${chrome.headerBottom})`,
+    );
+    if (EXPECT_FILM && boxes.mediaFrame) {
+      check(
+        Math.abs(boxes.mediaFrame.width / boxes.mediaFrame.height - 16 / 9) <
+          0.025,
+        "enlarged text: film keeps its native ratio",
+      );
+      check(
+        boxes.title.top >= boxes.mediaFrame.bottom - 2,
+        "enlarged text: headline still clears the film",
+      );
+    }
     check(
       boxes.galleryItems.length === 5 &&
         boxes.galleryItems.every((item) => {
@@ -1477,6 +1589,56 @@ async function checkReducedMotion(browser) {
     check(state.eyebrow === "1", "reduced motion: hero eyebrow is visible");
     check(state.titleLine === "1", "reduced motion: hero title is visible");
     check(videoRequests.length === 0, "reduced motion: no media request");
+
+    if (EXPECT_FILM) {
+      const film = await page.evaluate(() => {
+        const el = document.querySelector("[data-about-hero-video]");
+        const poster = document.querySelector("[data-about-hero-poster]");
+        return {
+          videos: document.querySelectorAll("video").length,
+          src: el?.getAttribute("src") || el?.currentSrc || "",
+          paused: el?.paused,
+          posterOpacity: poster ? getComputedStyle(poster).opacity : null,
+          label: document
+            .querySelector("[data-about-film-label]")
+            ?.textContent.trim(),
+        };
+      });
+      record("reducedMotionFilm", film);
+      check(film.videos === 1, "reduced motion: the film element exists");
+      check(film.src === "", "reduced motion: no source before explicit opt-in");
+      check(film.posterOpacity === "1", "reduced motion: the poster is visible");
+      check(
+        film.label === "Play film",
+        `reduced motion: explicit play control (${film.label})`,
+      );
+
+      await page.click("[data-about-film-control]");
+      await page.waitForTimeout(1600);
+      const optedIn = await page.evaluate(() => {
+        const el = document.querySelector("[data-about-hero-video]");
+        return {
+          src: el?.currentSrc || "",
+          paused: el?.paused,
+          label: document
+            .querySelector("[data-about-film-label]")
+            ?.textContent.trim(),
+        };
+      });
+      record("reducedMotionOptIn", optedIn);
+      check(
+        /\/about\/hero\/human-cat-desktop\.mp4$/.test(
+          optedIn.src ? new URL(optedIn.src).pathname : "",
+        ),
+        "reduced motion: the control opts into the delivered master",
+      );
+      check(
+        optedIn.paused === false && optedIn.label === "Pause film",
+        "reduced motion: explicit playback starts",
+      );
+      await page.click("[data-about-film-control]");
+      await page.waitForTimeout(250);
+    }
 
     await page.evaluate(() => {
       document.querySelector("#beyond-the-ordinary")?.scrollIntoView();
@@ -1605,6 +1767,21 @@ async function checkNoJs(browser) {
       testimonials: document.querySelectorAll("[data-testimonials]").length,
       videos: document.querySelectorAll("video").length,
       controls: document.querySelectorAll("[data-about-film-control]").length,
+      poster: (() => {
+        const image = document.querySelector("[data-about-hero-poster] img");
+        if (!image) return null;
+        return {
+          src: image.getAttribute("src"),
+          width: image.naturalWidth,
+          height: image.naturalHeight,
+        };
+      })(),
+      frame: (() => {
+        const frame = document.querySelector("[data-about-hero-media-frame]");
+        if (!frame) return null;
+        const box = frame.getBoundingClientRect();
+        return { width: Math.round(box.width), height: Math.round(box.height) };
+      })(),
       cue: document
         .querySelector("[data-about-cue]")
         ?.getAttribute("href"),
@@ -1642,6 +1819,21 @@ async function checkNoJs(browser) {
         ? "no-JS: the film poster layer renders with no source"
         : "no-JS: no video element without footage",
     );
+    if (EXPECT_FILM) {
+      check(
+        info.poster?.src === "/about/hero/poster-desktop.webp",
+        "no-JS: the delivered poster is the visible hero layer",
+      );
+      check(
+        info.poster?.width === 1920 && info.poster?.height === 1080,
+        "no-JS: poster keeps the 1920x1080 master frame",
+      );
+      check(
+        info.frame &&
+          Math.abs(info.frame.width / info.frame.height - 16 / 9) < 0.025,
+        "no-JS: poster frame keeps the 16:9 ratio",
+      );
+    }
     check(info.controls === 0, "no-JS: no dead playback control");
     check(
       info.cue === "#inside-our-imagination",
@@ -1846,6 +2038,21 @@ async function measurePerformance(browser) {
             entry.name,
           ),
         ).length,
+        film: (() => {
+          const video = document.querySelector("[data-about-hero-video]");
+          const entry = resources.find((resource) =>
+            /\/about\/hero\/.+\.mp4/.test(resource.name),
+          );
+          if (!video && !entry) return null;
+          return {
+            src: entry?.name || video?.currentSrc || null,
+            duration: Number.isFinite(video?.duration) ? video.duration : null,
+            width: video?.videoWidth || null,
+            height: video?.videoHeight || null,
+            transferBytes: entry?.transferSize || 0,
+            responseEnd: entry ? Math.round(entry.responseEnd) : null,
+          };
+        })(),
         height: document.documentElement.scrollHeight,
         heights: {
           gallery: Math.round(
@@ -1940,6 +2147,22 @@ async function measurePerformance(browser) {
           requestAnimationFrame(step);
         }),
     );
+
+    if (EXPECT_REAL_FILM && data.film) {
+      check(
+        data.film.width === 1920 && data.film.height === 1080,
+        `performance: delivered master is 1920x1080 (${data.film.width}x${data.film.height})`,
+      );
+      check(
+        Number.isFinite(data.film.duration) &&
+          Math.abs(data.film.duration - 3) < 0.1,
+        `performance: delivered master is three seconds (${data.film.duration})`,
+      );
+      check(
+        data.film.transferBytes > 0,
+        "performance: the delivered master transferred over the network",
+      );
+    }
 
     record("performance", {
       ...data,
@@ -2079,6 +2302,10 @@ async function checkFilm(browser) {
   try {
     const video = page.locator("[data-about-hero-video]");
     check((await video.count()) === 1, "film: exactly one video element");
+    check(
+      (await page.locator("[data-about-hero-media-frame]").count()) === 1,
+      "film: exactly one 16:9 media frame",
+    );
 
     const initial = await page.evaluate(() => {
       const el = document.querySelector("[data-about-hero-video]");
@@ -2086,6 +2313,10 @@ async function checkFilm(browser) {
         src: el?.getAttribute("src") || el?.currentSrc || "",
         paused: el?.paused,
         controls: document.querySelectorAll("[data-about-film-control]").length,
+        videos: document.querySelectorAll("video").length,
+        poster: document
+          .querySelector("[data-about-hero-poster] img")
+          ?.getAttribute("src"),
       };
     });
     record("filmRestoredScroll", initial);
@@ -2107,6 +2338,11 @@ async function checkFilm(browser) {
         label: document
           .querySelector("[data-about-film-label]")
           ?.textContent.trim(),
+        width: el?.videoWidth,
+        height: el?.videoHeight,
+        duration: el?.duration,
+        readyState: el?.readyState,
+        videos: document.querySelectorAll("video").length,
         requests: performance
           .getEntriesByType("resource")
           .filter((entry) => entry.initiatorType === "video").length,
@@ -2116,6 +2352,26 @@ async function checkFilm(browser) {
     check(Boolean(state.src), "film: source assigned once eligible");
     check(state.paused === false, "film: plays once eligible");
     check(state.label === "Pause film", `film: playing label (${state.label})`);
+    check(state.videos === 1, "film: exactly one active video element");
+    check(
+      /\/about\/hero\/human-cat-desktop\.mp4$/.test(new URL(state.src).pathname),
+      `film: the delivered master is the only source (${state.src})`,
+    );
+    if (EXPECT_REAL_FILM) {
+      check(
+        state.width === 1920 && state.height === 1080,
+        `film: delivered master decodes at 1920x1080 (${state.width}x${state.height})`,
+      );
+      check(
+        Number.isFinite(state.duration) && Math.abs(state.duration - 3) < 0.1,
+        `film: delivered master runs three seconds (${state.duration})`,
+      );
+      check(state.requests === 1, "film: exactly one media request");
+      check(
+        initial.poster === "/about/hero/poster-desktop.webp",
+        "film: the first-frame poster is present",
+      );
+    }
 
     await page.click("[data-about-film-control]");
     await page.waitForTimeout(300);
@@ -2146,6 +2402,14 @@ async function checkFilm(browser) {
     record("filmResumed", state);
     check(state.paused === false, "film: control resumes playback");
     check(state.label === "Pause film", "film: resumed label");
+
+    // Restart the short master before the suspension checks so the three-second
+    // film cannot end between the return checks and the explicit end check.
+    await page.evaluate(() => {
+      const el = document.querySelector("[data-about-hero-video]");
+      if (el) el.currentTime = 0;
+    });
+    await page.waitForTimeout(150);
 
     // Offscreen suspension keeps the intent and resumes on return.
     await page.evaluate(() => {
@@ -2194,11 +2458,13 @@ async function checkFilm(browser) {
       check(state.paused === false, "film: resumes when the document is visible");
     }
 
-    // End state and explicit replay.
+    // End state and explicit replay. Playback is resumed explicitly so the
+    // three-second master cannot sit paused on a suspense-intent boundary.
     await page.evaluate(() => {
       const el = document.querySelector("[data-about-hero-video]");
       if (el && Number.isFinite(el.duration)) {
         el.currentTime = Math.max(0, el.duration - 0.35);
+        el.play().catch(() => {});
       }
     });
     await page.waitForTimeout(1200);
@@ -2231,6 +2497,87 @@ async function checkFilm(browser) {
     record("filmReplay", state);
     check(state.paused === false && state.ended === false, "film: replay restarts");
     check(state.label === "Pause film", "film: replay label");
+
+    // Let the three-second master run out on its own. This is the actual
+    // delivered duration, not a timer or an eight-second hold.
+    await page.waitForTimeout(3200);
+    state = await page.evaluate(() => {
+      const el = document.querySelector("[data-about-hero-video]");
+      return {
+        ended: el?.ended,
+        time: el?.currentTime,
+        duration: el?.duration,
+        label: document
+          .querySelector("[data-about-film-label]")
+          ?.textContent.trim(),
+      };
+    });
+    record("filmNaturalEnd", state);
+    check(state.ended === true, "film: the real three-second master ends naturally");
+    check(
+      Number.isFinite(state.duration) && Math.abs(state.time - state.duration) < 0.2,
+      "film: playback reaches the master's real duration",
+    );
+
+    // Poster-to-first-frame continuity: the poster was extracted from frame 0,
+    // so a raw canvas comparison of both must be near-identical.
+    const continuity = await page.evaluate(async () => {
+      const image = document.querySelector("[data-about-hero-poster] img");
+      const el = document.querySelector("[data-about-hero-video]");
+      if (!image || !el || !image.complete) return null;
+
+      const width = 320;
+      const height = 180;
+      const sample = (source) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        context.drawImage(source, 0, 0, width, height);
+        return context.getImageData(0, 0, width, height).data;
+      };
+
+      el.pause();
+      el.currentTime = 0;
+      if (el.seeking) {
+        await new Promise((resolve) => {
+          el.addEventListener("seeked", resolve, { once: true });
+        });
+      }
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+
+      const posterPixels = sample(image);
+      const videoPixels = sample(el);
+
+      let delta = 0;
+      for (let index = 0; index < posterPixels.length; index += 4) {
+        delta += Math.abs(posterPixels[index] - videoPixels[index]);
+        delta += Math.abs(posterPixels[index + 1] - videoPixels[index + 1]);
+        delta += Math.abs(posterPixels[index + 2] - videoPixels[index + 2]);
+      }
+
+      return {
+        meanDelta: delta / (width * height * 3),
+        poster:
+          image.naturalWidth && image.naturalHeight
+            ? `${image.naturalWidth}x${image.naturalHeight}`
+            : null,
+      };
+    });
+    record("filmPosterContinuity", continuity);
+    if (EXPECT_REAL_FILM) {
+      check(continuity !== null, "film: poster can be compared with frame one");
+      check(
+        continuity && continuity.poster === "1920x1080",
+        `film: poster is the 1920x1080 master frame (${continuity?.poster})`,
+      );
+      check(
+        continuity && continuity.meanDelta < 8,
+        `film: poster matches the first decoded frame (${continuity?.meanDelta?.toFixed?.(2)})`,
+      );
+    }
 
     // Unrecoverable media failure restores the static layer.
     await page.evaluate(() => {
@@ -2271,6 +2618,156 @@ async function checkFilm(browser) {
     check(after.controls === 1, "film: one control after route return");
   } finally {
     await context.close();
+  }
+}
+
+/* --------------------------------------------------------- save-data policy */
+
+async function checkSaveData(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "light",
+  });
+  await context.addInitScript(() => {
+    try {
+      Object.defineProperty(Navigator.prototype, "connection", {
+        configurable: true,
+        get: () => ({ saveData: true, effectiveType: "4g" }),
+      });
+    } catch {
+      /* the browser refused to expose the hint */
+    }
+  });
+
+  const page = await context.newPage();
+  const requests = [];
+  page.on("request", (request) => {
+    if (/\/about\/hero\/.+\.mp4/.test(request.url())) requests.push(request.url());
+  });
+
+  try {
+    await page.goto(ABOUT, { waitUntil: "networkidle" });
+    await page.waitForTimeout(1500);
+
+    const state = await page.evaluate(() => {
+      const el = document.querySelector("[data-about-hero-video]");
+      return {
+        saveData: Boolean(navigator.connection?.saveData),
+        src: el?.getAttribute("src") || el?.currentSrc || "",
+        label: document
+          .querySelector("[data-about-film-label]")
+          ?.textContent.trim(),
+        poster: Boolean(document.querySelector("[data-about-hero-poster]")),
+      };
+    });
+    record("saveData", { ...state, requests: requests.length });
+
+    check(state.saveData === true, "save-data: the hint is exposed");
+    check(state.src === "", "save-data: no automatic media source");
+    check(state.label === "Play film", "save-data: explicit play remains");
+    check(state.poster === true, "save-data: the poster still renders");
+    check(requests.length === 0, "save-data: no video transfer before opt-in");
+
+    await page.click("[data-about-film-control]");
+    await page.waitForTimeout(1600);
+    const optedIn = await page.evaluate(() => {
+      const el = document.querySelector("[data-about-hero-video]");
+      return {
+        src: el?.currentSrc || "",
+        paused: el?.paused,
+      };
+    });
+    check(
+      /\/about\/hero\/human-cat-desktop\.mp4$/.test(
+        optedIn.src ? new URL(optedIn.src).pathname : "",
+      ),
+      "save-data: the visitor can opt into the delivered master",
+    );
+    check(optedIn.paused === false, "save-data: opted-in playback runs");
+  } finally {
+    await context.close();
+  }
+}
+
+/* ------------------------------------------------------------ film evidence */
+
+async function captureFilmEvidence(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "light",
+  });
+  const page = await context.newPage();
+
+  const seek = async (time) => {
+    await page.evaluate((value) => {
+      const el = document.querySelector("[data-about-hero-video]");
+      if (!el) return;
+      el.pause();
+      el.currentTime = value;
+    }, time);
+    await page.waitForTimeout(450);
+  };
+
+  try {
+    await page.goto(ABOUT, { waitUntil: "networkidle" });
+    await page.waitForFunction(
+      () => {
+        const el = document.querySelector("[data-about-hero-video]");
+        return Boolean(el && el.currentSrc && el.readyState >= 2);
+      },
+      undefined,
+      { timeout: 20000 },
+    );
+
+    // The film is auto-playing here; capture the running control before any
+    // external seek changes the controller's pause ownership.
+    await page.waitForTimeout(350);
+    await page.screenshot({
+      path: path.join(OUT, "film-control-playing.png"),
+    });
+
+    await seek(0.05);
+    await page.screenshot({ path: path.join(OUT, "film-opening-1440.png") });
+    await page.screenshot({
+      path: path.join(OUT, "film-control-paused.png"),
+    });
+
+    await seek(1.5);
+    await page.screenshot({ path: path.join(OUT, "film-mid-1440.png") });
+
+    await seek(2.95);
+    await page.screenshot({ path: path.join(OUT, "film-final-1440.png") });
+
+    // Let it reach the last frame so the control shows its "Replay film" state.
+    await page.evaluate(() => {
+      const el = document.querySelector("[data-about-hero-video]");
+      if (!el) return;
+      el.play().catch(() => {});
+      el.currentTime = Math.max(0, el.duration - 0.08);
+    });
+    await page.waitForTimeout(900);
+    await page.screenshot({
+      path: path.join(OUT, "film-control-ended.png"),
+    });
+  } finally {
+    await context.close();
+  }
+
+  // Poster-only presentation with JavaScript disabled.
+  const noJs = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "light",
+    javaScriptEnabled: false,
+  });
+  const posterPage = await noJs.newPage();
+  try {
+    await posterPage.goto(ABOUT, { waitUntil: "networkidle" });
+    await posterPage.waitForTimeout(500);
+    await posterPage.screenshot({
+      path: path.join(OUT, "film-poster-no-js.png"),
+    });
+  } finally {
+    await noJs.close();
   }
 }
 
@@ -2455,6 +2952,8 @@ async function captureRecording(browser) {
     await captureSectionEvidence(browser);
 
     if (EXPECT_FILM) {
+      await checkSaveData(browser);
+      await captureFilmEvidence(browser);
       await checkFilm(browser);
     }
 
@@ -2474,7 +2973,11 @@ async function captureRecording(browser) {
     failures.forEach((failure) => console.log(`  - ${failure}`));
     process.exitCode = 1;
   } else {
-    console.log("RESULT PASS — DEL-ABOUT-B complete route checks");
+    console.log(
+      REAL_FILM_PRESENT
+        ? "RESULT PASS — DEL-ABOUT-MEDIA actual-film route checks"
+        : "RESULT PASS — DEL-ABOUT-B complete route checks",
+    );
   }
   console.log(`Evidence: ${OUT}`);
 })().catch((error) => {

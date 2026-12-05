@@ -1,11 +1,11 @@
 /**
- * DEL-ABOUT-A — hero media contract.
+ * DEL-ABOUT-A / DEL-ABOUT-MEDIA — hero media contract.
  *
- * The owner-supplied Human × Cat film has not been delivered. This module names
- * the exact files the hero looks for in `public/about/hero/` so dropping the
- * approved assets in is the only step needed to activate the cinematic hero;
- * nothing here invents footage, downloads media or points at the homepage
- * showreel.
+ * The owner-supplied Human × Cat master is installed at
+ * `public/about/hero/human-cat-desktop.mp4` with its first-frame poster. The
+ * cinematic hero activates from these exact files; nothing here invents
+ * footage, downloads media or points at the homepage showreel. The portrait cut
+ * remains optional and is only used when the owner supplies it.
  *
  * Keep the list explicit rather than scanning the directory: a stray QA file in
  * `public/about/hero/` must never become public production media by accident.

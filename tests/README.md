@@ -157,7 +157,7 @@ no-JS and 1440/1024x600/834/390 evidence under
 `tests/.local/out/home-final/`. It works against dev and production; the React
 hydration diagnostic is development-only.
 
-`e2e/about.js` is the DEL-ABOUT-A/B complete route suite. It covers the
+`e2e/about.js` is the DEL-ABOUT-A/B/MEDIA complete route suite. It covers the
 `/about` 200 response, metadata, one-h1 structure, the full section order
 (hero → Inside Our Imagination → principles → Beyond the Ordinary → philosophy →
 shared footer), the complete server-rendered copy, the five canonical practice
@@ -171,23 +171,35 @@ scroll drift on separate wrappers, ±3° pointer tilt with restoration, and Back
 navigation/scroll restoration from a real case study. It also covers light/dark
 surfaces and navbar transitions (inherit → dark over the wine → inherit over the
 footer at a viewport where the footer reaches the probe), 1440/1024x600/834/390/
-320/short-landscape geometry, enlarged root text, reduced motion, no-JS content,
-zero horizontal overflow and zero media requests when the owner film is absent.
-It distinguishes the optical-plate fallback from real media: with no
-`public/about/hero/` master it asserts there is no video element and no playback
-control. `ABOUT_EXPECT_FILM=1` runs the fixture lifecycle (source only when
-eligible, one play-through, pause/resume, offscreen and hidden-tab suspension,
-ended hold, explicit replay, failure fallback, route cleanup); it requires a
-build that contains a temporary local fixture in `public/about/hero/`, which is
-removed before the final production build and never committed.
-`ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1` expects a development server: it asserts the
-shared component's three labelled fixtures between the philosophy and the footer.
-The default production run asserts no testimonial section, no cards and a 0px
-reserved gap. `ABOUT_BASELINE_HEIGHT` records the document-height delta from the
-A-scope baseline (default 3888). `ABOUT_DEV_HYDRATION=1` adds the four
-system/saved light/dark hydration combinations and asserts zero mismatch and zero
-GSAP plugin warnings. Evidence, the results JSON and a short
-screencast-encoded WebM are written under `tests/.local/out/about-final/`.
+320/short-landscape geometry, enlarged root text, reduced motion, no-JS content
+and zero horizontal overflow.
+
+When `public/about/hero/human-cat-desktop.mp4` exists the run automatically
+becomes the **actual-film** verification and measures the real master, not a
+fixture: one 16:9 media frame, 1920x1080, three seconds, exactly one video and one
+media request, the delivered source URL, poster-to-frame-zero canvas continuity,
+one natural three-second play-through, pause/resume, last-frame hold, explicit
+replay, offscreen and hidden-tab suspension, failure fallback with the poster
+restored, and route cleanup. It also verifies Save-Data suppression with the
+control as opt-in, reduced-motion withholding with explicit opt-in, and that the
+poster alone renders with JavaScript disabled. The film frame keeps 16:9 and
+stays centred, the headline starts below it and the control below that at every
+viewport; enlarged type shrinks the desktop band instead of colliding with the
+headline, and the eyebrow clears the taller fixed navbar. With no master present
+it falls back to the optical-plate assertions (no video, no control, no media
+request). `ABOUT_EXPECT_FILM=0` forces that absence mode; `ABOUT_EXPECT_FILM=1`
+forces film mode. `ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1` expects a development
+server: it asserts the shared component's three labelled fixtures between the
+philosophy and the footer. The default production run asserts no testimonial
+section, no cards and a 0px reserved gap. `ABOUT_BASELINE_HEIGHT` records the
+document-height delta from the A-scope baseline (default 3888).
+`ABOUT_DEV_HYDRATION=1` adds the four system/saved light/dark hydration
+combinations and asserts zero mismatch and zero GSAP plugin warnings.
+`ABOUT_OUT` selects the evidence folder below `tests/.local/out` (default
+`about-final`; `about-media` for this checkpoint). Evidence includes the results
+JSON, opening/mid/final film frames, every control state, the poster-only no-JS
+presentation, all viewport screenshots and a short screencast-encoded WebM of the
+actual playback and scroll into the story.
 
 `e2e/testimonials.js` is the DEL-04 / DEL-04.1 / DEL-04.2 Client Relationships &
 Testimonials suite. It has two modes. `TT_EXPECT=fixtures` (development) drives

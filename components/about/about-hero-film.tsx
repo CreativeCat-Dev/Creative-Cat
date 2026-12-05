@@ -5,26 +5,30 @@ import { ABOUT_HERO_CAPTION } from "./about.content";
 import type { AboutHeroFilmAssets } from "./about-hero.data";
 
 /**
- * DEL-ABOUT-A — one authoritative hero film lifecycle.
+ * DEL-ABOUT-A / DEL-ABOUT-MEDIA — one authoritative hero film lifecycle.
  *
  * Contract:
  *
- * 1. The server renders the poster and every word of copy. The film is
- *    decorative, silent and hidden from assistive technology; the H1, support
- *    line and caption carry the meaning.
- * 2. No source is assigned until playback is eligible. Eligibility is 35% of
+ * 1. The server renders the poster and every word of copy. The poster is the
+ *    first frame of the delivered three-second master, so the hand-off is
+ *    frame-continuous. The film is decorative, silent and hidden from
+ *    assistive technology; the H1, support line and caption carry the meaning.
+ * 2. The video and poster live inside one 16:9 media frame so the landscape
+ *    master is never stretched or macro-cropped to the hero.
+ * 3. No source is assigned until playback is eligible. Eligibility is 35% of
  *    the viewport covered by the hero, measured from the observer rect rather
  *    than `intersectionRatio`, so a hero taller than the viewport can still
  *    become eligible.
- * 3. It plays once. It never loops, never scrubs with scroll and never seeks
- *    except when the visitor presses Replay.
- * 4. Visibility suspension, hidden-tab suspension and user pause are separate
+ * 4. It plays once. It never loops, never scrubs with scroll and never seeks
+ *    except when the visitor presses Replay. The master is three seconds; there
+ *    is no artificial hold or countdown before the page stays interactive.
+ * 5. Visibility suspension, hidden-tab suspension and user pause are separate
  *    states. Suspension keeps the playback intent, user pause clears it.
- * 5. Reduced motion and Save-Data suppress automatic loading. The visible
+ * 6. Reduced motion and Save-Data suppress automatic loading. The visible
  *    control remains the explicit opt-in.
- * 6. The control is rendered only after hydration, so the no-JS page has no
+ * 7. The control is rendered only after hydration, so the no-JS page has no
  *    dead button.
- * 7. Every listener, observer and play promise is scoped to the mount. Stale
+ * 8. Every listener, observer and play promise is scoped to the mount. Stale
  *    callbacks cannot write state after the route has changed.
  */
 
@@ -284,36 +288,41 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
   return (
     <>
       <div data-about-hero-stage aria-hidden="true">
-        <video
-          ref={videoRef}
-          data-about-hero-video
-          data-film-started={started ? "" : undefined}
-          className="about-hero-video"
-          muted
-          playsInline
-          preload="none"
-          disablePictureInPicture
-          tabIndex={-1}
-        />
+        <div data-about-hero-media-frame>
+          <video
+            ref={videoRef}
+            data-about-hero-video
+            data-film-started={started ? "" : undefined}
+            className="about-hero-video"
+            muted
+            playsInline
+            preload="none"
+            disablePictureInPicture
+            tabIndex={-1}
+          />
 
-        {poster ? (
-          <picture
-            data-about-hero-poster
-            data-hidden={hasPlayed && phase !== "failed" ? "" : undefined}
-            className="about-hero-poster"
-          >
-            {assets.posterMobile ? (
-              <source media="(max-width: 767px)" srcSet={assets.posterMobile} />
-            ) : null}
-            <img
-              src={poster}
-              alt=""
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
-          </picture>
-        ) : null}
+          {poster ? (
+            <picture
+              data-about-hero-poster
+              data-hidden={hasPlayed && phase !== "failed" ? "" : undefined}
+              className="about-hero-poster"
+            >
+              {assets.posterMobile ? (
+                <source
+                  media="(max-width: 767px)"
+                  srcSet={assets.posterMobile}
+                />
+              ) : null}
+              <img
+                src={poster}
+                alt=""
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+              />
+            </picture>
+          ) : null}
+        </div>
       </div>
 
       <div data-about-hero-film-ui>
