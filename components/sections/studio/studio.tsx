@@ -58,6 +58,11 @@ declare global {
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 const MOBILE_QUERY = "(max-width: 767.98px)";
 
+/** Hydration gate; mirrors the mounted-state pattern in `ThemeToggle`. */
+const subscribeMounted = () => () => {};
+const getMountedClientSnapshot = () => true;
+const getMountedServerSnapshot = () => false;
+
 function subscribeMedia(query: string, callback: () => void) {
   const media = window.matchMedia(query);
   media.addEventListener("change", callback);
@@ -87,7 +92,18 @@ export function Studio() {
   const metricsRef = useRef<StudioMetrics | null>(null);
 
   const { resolvedTheme } = useTheme();
-  const theme = resolvedTheme === "dark" ? "dark" : "light";
+  // `next-themes` cannot resolve the theme during the server render, and its
+  // client hydration render reads localStorage/matchMedia immediately. Gating
+  // on a mounted snapshot keeps the server and hydration markup on the same
+  // "light" value; the real theme is applied right after mount, matching the
+  // `ThemeToggle` convention. The sculpture's renderer is created once and
+  // recoloured through `setTheme`, never recreated.
+  const mounted = useSyncExternalStore(
+    subscribeMounted,
+    getMountedClientSnapshot,
+    getMountedServerSnapshot,
+  );
+  const theme = mounted && resolvedTheme === "dark" ? "dark" : "light";
 
   const reducedMotion = useSyncExternalStore(
     (callback) => subscribeMedia(REDUCED_QUERY, callback),

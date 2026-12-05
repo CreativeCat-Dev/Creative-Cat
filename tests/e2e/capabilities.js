@@ -361,6 +361,7 @@ const READ = () => {
       expanded: disclosure?.getAttribute("aria-expanded") ?? null,
       disclosureLabel: disclosure?.getAttribute("aria-label") ?? "",
       cardOpacity: getComputedStyle(card).opacity,
+      cardVisibility: getComputedStyle(card).visibility,
       cardTransform: getComputedStyle(card).transform,
       backBg: back ? getComputedStyle(back).backgroundColor : null,
       backClientHeight: back?.clientHeight ?? 0,
@@ -400,6 +401,9 @@ const READ = () => {
       title: document.querySelector("[data-cap-title]")?.textContent?.trim() ?? "",
       support: document.querySelector("[data-cap-support]")?.textContent?.trim() ?? "",
     },
+    titleVisibility: titleElement
+      ? getComputedStyle(titleElement).visibility
+      : null,
     order,
     cards: cardData,
     overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
@@ -549,6 +553,47 @@ async function runDesktop(browser) {
     initial.cards.every((card) => card.disclosureDisplay === "grid"),
     `${tag}: disclosure hidden`,
   );
+
+  // DEL-HOME-FINAL-B: the entrance is staged with opacity only. Before the
+  // section is scrolled into view the heading and all six service controls stay
+  // in the accessibility tree and the Tab order.
+  check(
+    initial.titleVisibility === "visible",
+    `${tag}: section heading hidden before reveal (${initial.titleVisibility})`,
+  );
+  check(
+    initial.cards.every(
+      (card) => card.cardVisibility === "visible" && card.cardOpacity === "0",
+    ),
+    `${tag}: cards not semantically available before reveal ${JSON.stringify(
+      initial.cards.map((card) => [card.cardVisibility, card.cardOpacity]),
+    )}`,
+  );
+
+  // Focusing an unrevealed service control completes the entrance immediately,
+  // without requiring a manual scroll and without leaving focus on an invisible
+  // control.
+  await page.evaluate(() => {
+    const nav = document.querySelector("[data-cap-nav]");
+    nav?.focus({ preventScroll: true });
+  });
+  await page.waitForTimeout(80);
+  const focusedEntry = await read(page);
+  const focusIsServiceLink = await page.evaluate(
+    () => document.activeElement?.hasAttribute("data-cap-nav") ?? false,
+  );
+  check(focusIsServiceLink, `${tag}: service link did not receive focus`);
+  check(
+    focusedEntry.cards.every(
+      (card) => card.cardOpacity === "1" && card.cardVisibility === "visible",
+    ),
+    `${tag}: focusing a control did not complete the entrance ${JSON.stringify(
+      focusedEntry.cards.map((card) => card.cardOpacity),
+    )}`,
+  );
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
 
   await scrollToGrid(page);
   const loaded = await read(page);

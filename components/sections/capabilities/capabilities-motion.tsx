@@ -51,10 +51,14 @@ export function useCapabilitiesMotion(rootRef: RefObject<HTMLElement | null>) {
           },
         });
 
+        // The entrance stages the semantic content with opacity only. The
+        // heading, support copy and every service control stay in the
+        // accessibility tree and the Tab order before the section is revealed;
+        // `visibility: hidden` (autoAlpha) removed them until a manual scroll.
         timeline
           .from(intro, {
             y: 24,
-            autoAlpha: 0,
+            opacity: 0,
             duration: 0.6,
             stagger: 0.08,
             ease: "power3.out",
@@ -63,7 +67,7 @@ export function useCapabilitiesMotion(rootRef: RefObject<HTMLElement | null>) {
             cards,
             {
               y: 48,
-              autoAlpha: 0,
+              opacity: 0,
               duration: 0.7,
               stagger: 0.1,
               ease: "power3.out",
@@ -71,12 +75,21 @@ export function useCapabilitiesMotion(rootRef: RefObject<HTMLElement | null>) {
             "-=0.18",
           );
 
+        // A keyboard visitor can reach a service control before the scroll
+        // entrance has run. Focusing it completes the entrance immediately
+        // instead of leaving focus on an invisible control.
+        const completeEntrance = () => {
+          if (timeline.progress() < 1) timeline.progress(1);
+        };
+        root.addEventListener("focusin", completeEntrance);
+
         // The enhanced layout is shorter than the static fallback. Measure the
         // new height after the attribute has painted.
         requestAnimationFrame(() => scheduleRefresh());
         document.fonts?.ready.then(() => scheduleRefresh()).catch(() => {});
 
         return () => {
+          root.removeEventListener("focusin", completeEntrance);
           timeline.scrollTrigger?.kill();
           timeline.kill();
           gsap.set([...intro, ...cards], {

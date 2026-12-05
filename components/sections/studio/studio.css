@@ -261,6 +261,19 @@
   will-change: transform;
 }
 
+/*
+ * The cards are staged with opacity only so their headings and descriptions
+ * stay in the accessibility tree before the reveal. While they are transparent
+ * they must not intercept pointer interaction meant for the sculpture.
+ * `data-studio-interactive` is published by the section timeline at the 0.40
+ * card-arrival boundary and withdrawn on reverse scroll.
+ */
+[data-studio-motion="on"]
+  [data-studio-cards][data-studio-interactive="false"]
+  [data-studio-card] {
+  pointer-events: none;
+}
+
 /* The opening stack reads from the first card. Later cards keep their DOM
    reading order but sit behind it; the order is irrelevant once the grid has
    spread. */

@@ -104,14 +104,28 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
         // The sculpture-only and sculpture-plus-type phases must show no cards.
         // They wait just below the stack, fully transparent, so the arrival is
         // restrained opacity plus a short vertical settle.
+        //
+        // Opacity only: `visibility: hidden` (autoAlpha) removed the five
+        // headings and descriptions from the accessibility tree before the
+        // reveal. The cards keep their entrance geometry; the cards layer
+        // withdraws pointer events while they are transparent so the sculpture
+        // stays interactive during the opening phases.
         const hiddenState = () => ({
           x: (index: number) => stackX(index) + (index - 2) * 4,
           y: (index: number) => (index - 2) * 3 + arrivalLift,
           rotate: (index: number) => (index - 2) * 0.8,
           scale: stackScale,
-          autoAlpha: 0,
+          opacity: 0,
           transformOrigin: "50% 50%",
         });
+
+        const setCardsInteractive = (interactive: boolean) => {
+          const value = interactive ? "true" : "false";
+          if (cardsLayer.dataset.studioInteractive !== value) {
+            cardsLayer.dataset.studioInteractive = value;
+          }
+        };
+        setCardsInteractive(false);
 
         // Apply the full opening state before the timeline is created. A
         // staggered fromTo alone can leave later cards at their final grid
@@ -128,6 +142,7 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               root.dataset.studioProgress = self.progress.toFixed(4);
+              setCardsInteractive(self.progress >= 0.4);
             },
           },
         });
@@ -135,8 +150,9 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
         const resetStack = () => {
           if ((timeline.scrollTrigger?.progress ?? 0) < 0.01) {
             gsap.set(cards, hiddenState());
+            setCardsInteractive(false);
             if (words.length) {
-              gsap.set(words, { autoAlpha: 0, yPercent: 14 });
+              gsap.set(words, { opacity: 0, yPercent: 14 });
             }
             if (sculpture) {
               gsap.set(sculpture, { yPercent: 2.6, scale: 0.97 });
@@ -162,14 +178,14 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
         }
 
         // Phase 2 (0.15–0.30): reveal We are / Creative Cat at their fixed
-        // positions. Only visibility and a small settle change; geometry is
-        // untouched. Cards remain hidden.
+        // positions. Only opacity and a small settle change; geometry is
+        // untouched. Cards remain transparent.
         if (words.length) {
-          gsap.set(words, { autoAlpha: 0, yPercent: 14 });
+          gsap.set(words, { opacity: 0, yPercent: 14 });
           timeline.to(
             words,
             {
-              autoAlpha: 1,
+              opacity: 1,
               yPercent: 0,
               duration: 0.15,
               ease: "power2.out",
@@ -194,7 +210,7 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
             y: (index) => (index - 2) * 3,
             rotate: (index) => (index - 2) * 0.8,
             scale: stackScale,
-            autoAlpha: 1,
+            opacity: 1,
             duration: 0.085,
             stagger: 0.003,
             ease: "power2.out",
@@ -212,7 +228,7 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
             y: 0,
             rotate: 0,
             scale: 1,
-            autoAlpha: 1,
+            opacity: 1,
             duration: 0.28,
             stagger: 0.01,
             ease: "power1.inOut",
@@ -245,6 +261,7 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
           timeline.kill();
           root.dataset.studioMotion = "off";
           delete root.dataset.studioProgress;
+          delete cardsLayer.dataset.studioInteractive;
           gsap.set(cards, { clearProps: "transform,opacity,visibility" });
           if (words.length) {
             gsap.set(words, {

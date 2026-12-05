@@ -143,6 +143,7 @@ const READ = () => {
     })(),
     cardOpacity: cards.map((card) => +getComputedStyle(card).opacity),
     cardVisibility: cards.map((card) => getComputedStyle(card).visibility),
+    cardPointerEvents: cards.map((card) => getComputedStyle(card).pointerEvents),
     cardDescriptions: cards.map(
       (card) =>
         card.querySelector("[data-studio-card-desc]")?.textContent?.trim() ??
@@ -336,17 +337,24 @@ async function runDesktop(browser) {
   );
 
   // Phase 1 (0–15%): sculpture-only. The enlarged sculpture is live and moving,
-  // the headings are unrevealed and all five cards are visually hidden.
+  // the headings are staged at zero opacity (but stay in the accessibility
+  // tree), and all five cards are transparent without intercepting pointers.
   check(
-    initial.wordVisibility.every((value) => value === "hidden"),
-    `${tag}: type visible in sculpture-only state ${initial.wordVisibility}`,
+    initial.wordVisibility.every((value) => value === "visible") &&
+      initial.wordOpacity.every((value) => value === 0),
+    `${tag}: type visibility in sculpture-only state ${JSON.stringify({
+      visibility: initial.wordVisibility,
+      opacity: initial.wordOpacity,
+    })}`,
   );
   check(
     initial.cardOpacity.every((value) => value === 0) &&
-      initial.cardVisibility.every((value) => value === "hidden"),
+      initial.cardVisibility.every((value) => value === "visible") &&
+      initial.cardPointerEvents.every((value) => value === "none"),
     `${tag}: cards visible in sculpture-only state ${JSON.stringify({
       opacity: initial.cardOpacity,
       visibility: initial.cardVisibility,
+      pointerEvents: initial.cardPointerEvents,
     })}`,
   );
   // The opening settle scales the wrapper to 0.97, so compare the layout width
@@ -419,8 +427,13 @@ async function runDesktop(browser) {
   );
   check(
     intro.cardOpacity.every((value) => value === 0) &&
-      intro.cardVisibility.every((value) => value === "hidden"),
-    `${tag}: cards appeared before 40% ${JSON.stringify(intro.cardOpacity)}`,
+      intro.cardVisibility.every((value) => value === "visible") &&
+      intro.cardPointerEvents.every((value) => value === "none"),
+    `${tag}: cards appeared before 40% ${JSON.stringify({
+      opacity: intro.cardOpacity,
+      visibility: intro.cardVisibility,
+      pointerEvents: intro.cardPointerEvents,
+    })}`,
   );
   // Settled heading geometry is the accepted geometry: 108/64 and
   // right/bottom 1376/868.5 at 1440x900 from the unchanged type rules.
@@ -449,8 +462,12 @@ async function runDesktop(browser) {
   );
   check(
     stacked.cardOpacity.every((value) => value > 0.85) &&
-      stacked.cardVisibility.every((value) => value === "visible"),
-    `${tag}: cards not arrived ${JSON.stringify(stacked.cardOpacity)}`,
+      stacked.cardVisibility.every((value) => value === "visible") &&
+      stacked.cardPointerEvents.every((value) => value === "auto"),
+    `${tag}: cards not arrived ${JSON.stringify({
+      opacity: stacked.cardOpacity,
+      pointerEvents: stacked.cardPointerEvents,
+    })}`,
   );
   check(stackedSpread < 90, `${tag}: stack spread ${stackedSpread}`);
   check(
@@ -577,7 +594,9 @@ async function runDesktop(browser) {
   await scrollToProgress(page, 0.34);
   const reverseIntro = await read(page);
   check(
-    reverseIntro.cardVisibility.every((value) => value === "hidden") &&
+    reverseIntro.cardOpacity.every((value) => value === 0) &&
+      reverseIntro.cardVisibility.every((value) => value === "visible") &&
+      reverseIntro.cardPointerEvents.every((value) => value === "none") &&
       reverseIntro.wordVisibility.every((value) => value === "visible"),
     `${tag}: reverse did not withdraw the cards before the type`,
   );
@@ -585,8 +604,11 @@ async function runDesktop(browser) {
   const reversed = await read(page);
   check(reversed.progress === 0, `${tag}: reverse progress ${reversed.progress}`);
   check(
-    reversed.wordVisibility.every((value) => value === "hidden") &&
-      reversed.cardVisibility.every((value) => value === "hidden"),
+    reversed.wordVisibility.every((value) => value === "visible") &&
+      reversed.wordOpacity.every((value) => value === 0) &&
+      reversed.cardOpacity.every((value) => value === 0) &&
+      reversed.cardVisibility.every((value) => value === "visible") &&
+      reversed.cardPointerEvents.every((value) => value === "none"),
     `${tag}: reverse did not return to the sculpture-only state`,
   );
 
