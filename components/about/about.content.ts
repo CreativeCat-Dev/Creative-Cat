@@ -46,6 +46,13 @@ export const ABOUT_HERO_DISCIPLINES =
  */
 export const ABOUT_HERO_CAPTION = "A study in instinct and imagination.";
 
+/**
+ * PROPOSED — owner-review instruction for the scroll-driven film. It replaces
+ * the retired Play/Pause/Replay control; the gesture advances only while the
+ * reader scrolls.
+ */
+export const ABOUT_HERO_FILM_INSTRUCTION = "Scroll to connect";
+
 export const ABOUT_HERO_CUE = "Scroll to the story";
 
 /* -------------------------------------------------------------------- story */

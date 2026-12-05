@@ -157,49 +157,62 @@ no-JS and 1440/1024x600/834/390 evidence under
 `tests/.local/out/home-final/`. It works against dev and production; the React
 hydration diagnostic is development-only.
 
-`e2e/about.js` is the DEL-ABOUT-A/B/MEDIA complete route suite. It covers the
-`/about` 200 response, metadata, one-h1 structure, the full section order
-(hero → Inside Our Imagination → principles → Beyond the Ordinary → philosophy →
-shared footer), the complete server-rendered copy, the five canonical practice
-attributes from `studio.data.ts`, the three principles, the five gallery projects
-from `lib/work.ts`, the philosophy statement and the shared testimonial gate.
-Gallery checks cover one semantic link per project, canonical destinations and
-cover URLs, intrinsic dimensions and native ratios, one identifiable frame,
-always-visible captions, pointer hit-testing at the centre and corners, keyboard
-reach and focus rings on all five links and the Work destination, differential
-scroll drift on separate wrappers, ±3° pointer tilt with restoration, and Back
-navigation/scroll restoration from a real case study. It also covers light/dark
-surfaces and navbar transitions (inherit → dark over the wine → inherit over the
-footer at a viewport where the footer reaches the probe), 1440/1024x600/834/390/
-320/short-landscape geometry, enlarged root text, reduced motion, no-JS content
-and zero horizontal overflow.
+`e2e/about.js` is the DEL-ABOUT-A/B/MEDIA-SCROLL complete route suite. It
+covers the `/about` 200 response, metadata, one-h1 structure, the full section
+order (hero → Inside Our Imagination → principles → Beyond the Ordinary →
+philosophy → shared footer), the complete server-rendered copy, the five
+canonical practice attributes from `studio.data.ts`, the three principles, the
+five gallery projects from `lib/work.ts`, the philosophy statement and the
+shared testimonial gate. Gallery checks cover one semantic link per project,
+canonical destinations and cover URLs, intrinsic dimensions and native ratios,
+one identifiable frame, always-visible captions, pointer hit-testing at the
+centre and corners, keyboard reach and focus rings on all five links and the
+Work destination, differential scroll drift on separate wrappers, ±3° pointer
+tilt with restoration, and Back navigation/scroll restoration from a real case
+study. It also covers light/dark surfaces and navbar transitions (inherit → dark
+over the wine → inherit over the footer at a viewport where the footer reaches
+the probe), 1440/1280x800/1024x768/1024x600/834/390/320/short-landscape
+geometry, enlarged root text, reduced motion, no-JS content and zero horizontal
+overflow.
 
 When `public/about/hero/human-cat-desktop.mp4` exists the run automatically
-becomes the **actual-film** verification and measures the real master, not a
-fixture: one 16:9 media frame, 1920x1080, three seconds, exactly one video and one
-media request, the delivered source URL, poster-to-frame-zero canvas continuity,
-one natural three-second play-through, pause/resume, last-frame hold, explicit
-replay, offscreen and hidden-tab suspension, failure fallback with the poster
-restored, and route cleanup. It also verifies Save-Data suppression with the
-control as opt-in, reduced-motion withholding with explicit opt-in, and that the
-poster alone renders with JavaScript disabled. The film frame keeps 16:9 and
-stays centred, the headline starts below it and the control below that at every
-viewport; enlarged type shrinks the desktop band instead of colliding with the
-headline, and the eyebrow clears the taller fixed navbar. With no master present
-it falls back to the optical-plate assertions (no video, no control, no media
-request). `ABOUT_EXPECT_FILM=0` forces that absence mode; `ABOUT_EXPECT_FILM=1`
-forces film mode. `ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1` expects a development
-server: it asserts the shared component's three labelled fixtures between the
-philosophy and the footer. The default production run asserts no testimonial
-section, no cards and a 0px reserved gap. `ABOUT_BASELINE_HEIGHT` records the
+becomes the **actual-film** verification of the scroll-driven hero. The film is
+a frame source, never a playback: the suite asserts one video and one 16:9 media
+frame, the seek-optimized derivative as the source (or the master as its
+fallback), 1920x1080 and three seconds, exactly one media request, zero
+`play`/`playing` events, and a frame that does not advance while the scroll is
+still. It drives the runway to 25/50/75/100% and asserts the presented frame is
+the mapped frame at each point, the progress rail matches, the stage stays
+sticky, and every seek stays inside the playable range. It then verifies the
+final frame is held before release, the sticky composition releases into the
+story, a reverse sweep presents earlier frames only, a return from deep in the
+story reactivates the corridor, a rapid direction change converges on the latest
+frame, a hidden document holds its presented frame and resynchronises on
+visibility, and the poster still matches decoded frame zero.
+The story cue and a direct `#inside-our-imagination` load bypass the complete
+corridor, land under the navbar, and a hash load outside the hero withholds the
+media source and request. Static mode is asserted at 1024x600, tablet, phone and
+short landscape: no 200svh runway, no instruction, no media source or request,
+and the final-frame still is shown. Reduced motion, Save-Data and no-JS all
+render the complete static hero with no dead control; the no-JS anchor works
+natively. Failure is exercised by aborting both media files; the still returns
+and no control appears. With no master present the suite falls back to the
+optical-plate assertions (no video, no control, no media request).
+`ABOUT_EXPECT_FILM=0` forces that absence mode; `ABOUT_EXPECT_FILM=1` forces
+film mode. `ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1` expects a development server: it
+asserts the shared component's three labelled fixtures between the philosophy
+and the footer. The default production run asserts no testimonial section, no
+cards and a 0px reserved gap. `ABOUT_BASELINE_HEIGHT` records the
 document-height delta from the A-scope baseline (default 3888).
 `ABOUT_DEV_HYDRATION=1` adds the four system/saved light/dark hydration
 combinations and asserts zero mismatch and zero GSAP plugin warnings.
 `ABOUT_OUT` selects the evidence folder below `tests/.local/out` (default
-`about-final`; `about-media` for this checkpoint). Evidence includes the results
-JSON, opening/mid/final film frames, every control state, the poster-only no-JS
-presentation, all viewport screenshots and a short screencast-encoded WebM of the
-actual playback and scroll into the story.
+`about-final`; `about-scroll` for this checkpoint). Evidence includes the results
+JSON, scroll 0/25/50/75/100 frames, the reverse sweep, the release into the
+story, light and dark compositions, every viewport, the reduced-motion and
+no-JS presentations, and the primary acceptance recording
+`about-scroll-motion.webm` (scroll down → approach → freeze → scroll up →
+reverse → down → connection → story).
 
 `e2e/testimonials.js` is the DEL-04 / DEL-04.1 / DEL-04.2 Client Relationships &
 Testimonials suite. It has two modes. `TT_EXPECT=fixtures` (development) drives

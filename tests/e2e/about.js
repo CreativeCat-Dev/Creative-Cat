@@ -1,10 +1,11 @@
 "use strict";
 
 /*
- * DEL-ABOUT-A / DEL-ABOUT-B / DEL-ABOUT-MEDIA — The Quiet Connection suite.
+ * DEL-ABOUT-A / DEL-ABOUT-B / DEL-ABOUT-MEDIA-SCROLL — The Quiet Connection
+ * suite.
  *
  * Read-only checks against a running site. The suite covers the complete About
- * route: the Human × Cat hero (delivered film, approved still or optical
+ * route: the Human × Cat hero (scroll-driven film, static still or optical
  * plate), Inside Our Imagination with the five practice attributes, the three
  * creative principles, Beyond the Ordinary with five canonical projects, Our
  * Creative Philosophy and the shared approval-gated testimonials.
@@ -12,15 +13,17 @@
  *   HERO_BASE_URL=http://localhost:3100/ node tests/e2e/about.js
  *
  * When public/about/hero/human-cat-desktop.mp4 exists the run automatically
- * becomes the actual-film verification: the real three-second master is
- * measured, played, paused, replayed and failed, never a temporary fixture.
- * The poster-to-first-frame comparison runs against the real poster.
+ * becomes the actual-film verification. The film is a frame source driven by
+ * scroll, not a playback: the suite measures the opening poster, the
+ * 25/50/75/100% frames, a reverse sweep, a rapid direction change, the sticky
+ * release into the story, the withheld source outside the hero and the static
+ * reduced-motion / Save-Data / no-JS presentations.
  *
  *   ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1 HERO_BASE_URL=http://localhost:3000/ \
  *     node tests/e2e/about.js
  *
  * Evidence is written to tests/.local/out/about-final unless ABOUT_OUT names
- * another folder below tests/.local/out (DEL-ABOUT-MEDIA uses about-media).
+ * another folder below tests/.local/out (this checkpoint uses about-scroll).
  * This script never writes to public/.
  */
 
@@ -33,20 +36,25 @@ const { out } = require("../lib/paths");
 const BASE = process.env.HERO_BASE_URL || "http://localhost:3100/";
 const ABOUT = new URL("about", BASE).href;
 const OUT = out(process.env.ABOUT_OUT || "about-final");
-const DELIVERED_FILM = path.join(
-  __dirname,
-  "..",
-  "..",
-  "public",
-  "about",
-  "hero",
-  "human-cat-desktop.mp4",
+const HERO_DIR = path.join(__dirname, "..", "..", "public", "about", "hero");
+const DELIVERED_FILM = path.join(HERO_DIR, "human-cat-desktop.mp4");
+const DELIVERED_SCRUB = path.join(HERO_DIR, "human-cat-desktop.scrub.mp4");
+const DELIVERED_CONNECTED = path.join(
+  HERO_DIR,
+  "poster-connected-desktop.webp",
 );
 const REAL_FILM_PRESENT = fs.existsSync(DELIVERED_FILM);
+const SCRUB_PRESENT = fs.existsSync(DELIVERED_SCRUB);
+const CONNECTED_PRESENT = fs.existsSync(DELIVERED_CONNECTED);
 const FILM_OVERRIDE = process.env.ABOUT_EXPECT_FILM;
 const EXPECT_FILM =
   FILM_OVERRIDE === "1" || (FILM_OVERRIDE !== "0" && REAL_FILM_PRESENT);
 const EXPECT_REAL_FILM = EXPECT_FILM && REAL_FILM_PRESENT;
+const EXPECT_SCRUB = EXPECT_REAL_FILM && SCRUB_PRESENT;
+const SCRUB_SOURCE_RE = /\/about\/hero\/human-cat-desktop\.scrub\.mp4$/;
+const CONNECTED_POSTER = "/about/hero/poster-connected-desktop.webp";
+const OPENING_POSTER = "/about/hero/poster-desktop.webp";
+const FILM_INSTRUCTION = "Scroll to connect";
 const EXPECT_TESTIMONIAL_FIXTURE =
   process.env.ABOUT_EXPECT_TESTIMONIAL_FIXTURE === "1";
 const BASELINE_HEIGHT = Number(process.env.ABOUT_BASELINE_HEIGHT || 3888);
@@ -136,6 +144,13 @@ async function open(browser, options = {}) {
     javaScriptEnabled: options.javaScriptEnabled ?? true,
   });
 
+  if (options.initScript) {
+    await context.addInitScript(options.initScript);
+  }
+  if (options.route) {
+    await context.route(options.route.pattern, options.route.handler);
+  }
+
   const page = await context.newPage();
   const messages = [];
   page.on("console", (message) => {
@@ -169,6 +184,153 @@ async function open(browser, options = {}) {
   await page.waitForTimeout(options.settle ?? 900);
 
   return { context, page, messages, videoRequests, status: response?.status() };
+}
+
+/**
+ * The scroll experience is added after hydration. Waiting for the runway
+ * attribute is the reliable signal that the environment has been evaluated,
+ * whether it resolved to scroll or static.
+ */
+async function waitForFilmMode(page, expected, timeout = 8000) {
+  try {
+    await page.waitForFunction(
+      (scroll) => {
+        const runway = document.querySelector("[data-about-hero-runway]");
+        if (!runway) return false;
+        return runway.hasAttribute("data-about-hero-scroll") === scroll;
+      },
+      expected,
+      { timeout },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForFilmReady(page, timeout = 25000) {
+  try {
+    await page.waitForFunction(
+      () => {
+        const video = document.querySelector("[data-about-hero-video]");
+        return Boolean(
+          video &&
+            video.currentSrc &&
+            video.readyState >= 2 &&
+            video.dataset.presentedFrame !== undefined,
+        );
+      },
+      undefined,
+      { timeout },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function waitForPresentedFrame(
+  page,
+  expected,
+  tolerance = 1,
+  timeout = 8000,
+) {
+  try {
+    await page.waitForFunction(
+      ({ target, slack }) => {
+        const video = document.querySelector("[data-about-hero-video]");
+        const value = Number(video?.dataset.presentedFrame);
+        return Number.isFinite(value) && Math.abs(value - target) <= slack;
+      },
+      { target: expected, slack: tolerance },
+      { timeout, polling: 50 },
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function scrollToFilmProgress(page, progress) {
+  await page.evaluate((value) => {
+    const runway = document.querySelector("[data-about-hero-runway]");
+    if (!runway) return;
+    const top = runway.getBoundingClientRect().top + window.scrollY;
+    const travel = runway.getBoundingClientRect().height - window.innerHeight;
+    window.scrollTo(0, top + travel * value);
+  }, progress);
+}
+
+async function filmSnapshot(page) {
+  return page.evaluate(() => {
+    const runway = document.querySelector("[data-about-hero-runway]");
+    const hero = document.querySelector("[data-about-hero]");
+    const video = document.querySelector("[data-about-hero-video]");
+    const ui = document.querySelector("[data-about-hero-film-ui]");
+    const poster = document.querySelector("[data-about-hero-poster] img");
+    const frame = document.querySelector("[data-about-hero-media-frame]");
+    const box = (element) => {
+      if (!element) return null;
+      const rect = element.getBoundingClientRect();
+      return {
+        top: Math.round(rect.top),
+        bottom: Math.round(rect.bottom),
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+        height: Math.round(rect.height),
+      };
+    };
+    return {
+      scrollY: Math.round(window.scrollY),
+      viewport: window.innerHeight,
+      scrollHeight: document.documentElement.scrollHeight,
+      scrollMode: runway?.hasAttribute("data-about-hero-scroll") ?? false,
+      runway: box(runway),
+      hero: box(hero),
+      frame: box(frame),
+      title: box(document.querySelector("[data-about-hero-title]")),
+      filmUi: box(ui),
+      progress: ui?.dataset.progress ?? null,
+      instruction:
+        document
+          .querySelector("[data-about-film-instruction]")
+          ?.textContent.trim() ?? null,
+      controls: document.querySelectorAll("[data-about-film-control]").length,
+      poster: poster?.getAttribute("src") ?? null,
+      posterHidden:
+        document
+          .querySelector("[data-about-hero-poster]")
+          ?.hasAttribute("data-hidden") ?? null,
+      video: video
+        ? {
+            src: video.getAttribute("src") ?? "",
+            currentSrc: video.currentSrc,
+            paused: video.paused,
+            ended: video.ended,
+            time: Number.isFinite(video.currentTime)
+              ? Number(video.currentTime.toFixed(4))
+              : null,
+            duration: Number.isFinite(video.duration) ? video.duration : null,
+            width: video.videoWidth,
+            height: video.videoHeight,
+            readyState: video.readyState,
+            desired: video.dataset.desiredFrame ?? null,
+            presented: video.dataset.presentedFrame ?? null,
+            seeks: Number(video.dataset.seeks || 0),
+            lastSeekMs: video.dataset.lastSeekMs
+              ? Number(video.dataset.lastSeekMs)
+              : null,
+            failed: video.dataset.failed ?? null,
+          }
+        : null,
+    };
+  });
+}
+
+/** The frame index a normalised scroll progress should present. */
+function frameForProgress(progress, frames = 72) {
+  return Math.round(progress * (frames - 1));
 }
 
 async function overflow(page) {
@@ -210,6 +372,7 @@ async function geometry(page) {
 
     return {
       hero: rect("[data-about-hero]"),
+      runway: rect("[data-about-hero-runway]"),
       title: rect("[data-about-hero-title]"),
       support: rect("[data-about-hero-support]"),
       cue: rect("[data-about-cue]"),
@@ -286,6 +449,8 @@ async function scrollTo(page, selector) {
 async function checkStructure(browser) {
   const { context, page, messages, videoRequests } = await open(browser);
   try {
+    if (EXPECT_FILM) await waitForFilmMode(page, true);
+
     const info = await page.evaluate(() => {
       const text = document.body.innerText;
       const position = (selector) => {
@@ -392,6 +557,20 @@ async function checkStructure(browser) {
         videos: document.querySelectorAll("video").length,
         filmControls: document.querySelectorAll("[data-about-film-control]")
           .length,
+        scrollMode:
+          document
+            .querySelector("[data-about-hero-runway]")
+            ?.hasAttribute("data-about-hero-scroll") ?? false,
+        runwayHeight: Math.round(
+          document
+            .querySelector("[data-about-hero-runway]")
+            ?.getBoundingClientRect().height ?? 0,
+        ),
+        viewportHeight: window.innerHeight,
+        instruction:
+          document
+            .querySelector("[data-about-film-instruction]")
+            ?.textContent.trim() ?? null,
         scrollMargin: getComputedStyle(
           document.querySelector("#inside-our-imagination"),
         ).scrollMarginTop,
@@ -542,13 +721,27 @@ async function checkStructure(browser) {
 
     if (EXPECT_FILM) {
       check(info.videos === 1, "film mode renders one video element");
-      check(info.filmControls === 1, "film mode renders one control");
+      check(info.scrollMode === true, "film mode activates the scroll runway");
+      check(
+        info.instruction === FILM_INSTRUCTION,
+        `film mode shows the scroll instruction (${info.instruction})`,
+      );
+      check(info.filmControls === 0, "no time-based playback control exists");
+      check(
+        Math.abs(info.runwayHeight - info.viewportHeight * 2) <= 4,
+        `the scroll runway is two viewports tall (${info.runwayHeight} vs ${info.viewportHeight * 2})`,
+      );
     } else {
       check(info.videos === 0, "no video element without approved footage");
       check(
         info.filmControls === 0,
         "no dead playback control without approved footage",
       );
+      check(
+        info.scrollMode === false,
+        "no scroll runway without approved footage",
+      );
+      check(info.instruction === null, "no film instruction without footage");
       check(videoRequests.length === 0, "no media request without footage");
     }
 
@@ -1186,16 +1379,34 @@ async function checkAnchor(browser) {
   const { context, page } = await open(browser);
   try {
     await page.click("[data-about-cue]");
-    await page.waitForTimeout(1400);
+    await page
+      .waitForFunction(
+        () => {
+          const story = document.querySelector("#inside-our-imagination");
+          const top = story ? story.getBoundingClientRect().top : -1;
+          return top >= -2 && top <= 200;
+        },
+        undefined,
+        { timeout: 8000 },
+      )
+      .catch(() => {});
+    await page.waitForTimeout(500);
 
     const anchor = await page.evaluate(() => {
       const story = document.querySelector("#inside-our-imagination");
+      const runway = document.querySelector("[data-about-hero-runway]");
       const box = story.getBoundingClientRect();
       return {
         hash: window.location.hash,
         top: Math.round(box.top),
         scrollY: Math.round(window.scrollY),
         margin: parseFloat(getComputedStyle(story).scrollMarginTop),
+        runwayHeight: Math.round(
+          runway?.getBoundingClientRect().height ?? 0,
+        ),
+        viewport: window.innerHeight,
+        scrollMode:
+          runway?.hasAttribute("data-about-hero-scroll") ?? false,
       };
     });
 
@@ -1206,8 +1417,56 @@ async function checkAnchor(browser) {
       anchor.top >= 0 && anchor.top <= anchor.margin + 24,
       `story lands under the navbar (top ${anchor.top}, margin ${anchor.margin})`,
     );
+    if (EXPECT_FILM && anchor.scrollMode) {
+      check(
+        anchor.scrollY >= anchor.runwayHeight - anchor.viewport - 2,
+        `cue bypasses the complete hero corridor (${anchor.scrollY} vs ${anchor.runwayHeight - anchor.viewport})`,
+      );
+    }
   } finally {
     await context.close();
+  }
+
+  // A direct hash load must resolve against the grown runway, not the shorter
+  // pre-hydration document, and must not fetch the media.
+  const direct = await open(browser, {
+    url: `${ABOUT}#inside-our-imagination`,
+    settle: 1400,
+  });
+  try {
+    const state = await direct.page.evaluate(() => {
+      const story = document.querySelector("#inside-our-imagination");
+      const runway = document.querySelector("[data-about-hero-runway]");
+      const video = document.querySelector("[data-about-hero-video]");
+      return {
+        hash: window.location.hash,
+        top: Math.round(story.getBoundingClientRect().top),
+        margin: parseFloat(getComputedStyle(story).scrollMarginTop),
+        scrollY: Math.round(window.scrollY),
+        scrollMode:
+          runway?.hasAttribute("data-about-hero-scroll") ?? false,
+        mediaSrc: video?.getAttribute("src") || video?.currentSrc || "",
+      };
+    });
+    record("directHash", { ...state, mediaRequests: direct.videoRequests.length });
+    check(
+      state.hash === "#inside-our-imagination",
+      "direct hash keeps its target",
+    );
+    check(
+      state.top >= 0 && state.top <= state.margin + 24,
+      `direct hash lands under the navbar (top ${state.top}, margin ${state.margin})`,
+    );
+    check(
+      state.mediaSrc === "",
+      "direct hash outside the hero withholds the media source",
+    );
+    check(
+      direct.videoRequests.length === 0,
+      "direct hash outside the hero requests no media",
+    );
+  } finally {
+    await direct.context.close();
   }
 }
 
@@ -1342,28 +1601,35 @@ async function checkThemes(browser) {
 
 async function checkResponsive(browser) {
   const viewports = [
-    { name: "desktop-1440", width: 1440, height: 900 },
-    { name: "laptop-1024", width: 1024, height: 600 },
-    { name: "tablet-834", width: 834, height: 1194 },
-    { name: "mobile-390", width: 390, height: 844 },
-    { name: "mobile-320", width: 320, height: 720 },
-    { name: "landscape-844", width: 844, height: 390 },
+    { name: "desktop-1440", width: 1440, height: 900, scroll: true },
+    { name: "laptop-1280", width: 1280, height: 800, scroll: true },
+    { name: "laptop-1024-tall", width: 1024, height: 768, scroll: true },
+    { name: "laptop-1024", width: 1024, height: 600, scroll: false },
+    { name: "tablet-834", width: 834, height: 1194, scroll: false },
+    { name: "mobile-390", width: 390, height: 844, scroll: false },
+    { name: "mobile-320", width: 320, height: 720, scroll: false },
+    { name: "landscape-844", width: 844, height: 390, scroll: false },
   ];
 
   const measurements = {};
 
   for (const viewport of viewports) {
-    const { context, page, messages } = await open(browser, {
+    const { context, page, messages, videoRequests } = await open(browser, {
       viewport: { width: viewport.width, height: viewport.height },
     });
 
     try {
+      if (EXPECT_FILM) await waitForFilmMode(page, viewport.scroll);
+
       const size = await overflow(page);
       const boxes = await geometry(page);
+      const film = EXPECT_FILM ? await filmSnapshot(page) : null;
 
       measurements[viewport.name] = {
         ...size,
         ...boxes,
+        film,
+        mediaRequests: videoRequests.length,
         console: messages.filter((message) => message.type === "error").length,
       };
 
@@ -1419,7 +1685,7 @@ async function checkResponsive(browser) {
         `${viewport.name}: gallery stays inside the viewport`,
       );
 
-      if (EXPECT_FILM) {
+      if (EXPECT_FILM && film) {
         const frame = boxes.mediaFrame;
         check(Boolean(frame), `${viewport.name}: film frame renders`);
         if (frame) {
@@ -1441,15 +1707,90 @@ async function checkResponsive(browser) {
           );
           check(
             boxes.filmUi && boxes.filmUi.top >= frame.bottom - 1,
-            `${viewport.name}: playback control sits below the film`,
+            `${viewport.name}: film UI sits below the film`,
           );
           check(
             boxes.filmUi && boxes.filmUi.right <= viewport.width + 1,
-            `${viewport.name}: playback control stays inside the viewport`,
+            `${viewport.name}: film UI stays inside the viewport`,
           );
           check(
             boxes.plate === null,
             `${viewport.name}: optical plate is absent when the film exists`,
+          );
+        }
+
+        check(
+          film.scrollMode === viewport.scroll,
+          `${viewport.name}: scroll mode is ${viewport.scroll ? "active" : "withheld"} (${film.scrollMode})`,
+        );
+        check(
+          film.instruction === (viewport.scroll ? FILM_INSTRUCTION : null),
+          `${viewport.name}: instruction matches the mode (${film.instruction})`,
+        );
+        check(
+          film.controls === 0,
+          `${viewport.name}: no time-based playback control`,
+        );
+
+        if (viewport.scroll) {
+          check(
+            Math.abs(film.runway.height - viewport.height * 2) <= 4,
+            `${viewport.name}: the runway is two viewports tall (${film.runway.height})`,
+          );
+          check(
+            await waitForFilmReady(page),
+            `${viewport.name}: the frame source becomes ready`,
+          );
+          const ready = await filmSnapshot(page);
+          check(
+            Boolean(ready.video?.currentSrc),
+            `${viewport.name}: the source is assigned at the top of the page`,
+          );
+          check(
+            ready.video?.paused === true,
+            `${viewport.name}: the frame source never plays`,
+          );
+          check(
+            videoRequests.length === 1,
+            `${viewport.name}: exactly one media request (${videoRequests.length})`,
+          );
+          if (EXPECT_REAL_FILM) {
+            check(
+              ready.video?.width === 1920 && ready.video?.height === 1080,
+              `${viewport.name}: the master decodes at 1920x1080`,
+            );
+            check(
+              ready.video?.presented === "0",
+              `${viewport.name}: the opening frame is presented at scroll 0`,
+            );
+          }
+          if (EXPECT_SCRUB) {
+            check(
+              SCRUB_SOURCE_RE.test(
+                ready.video?.currentSrc
+                  ? new URL(ready.video.currentSrc).pathname
+                  : "",
+              ),
+              `${viewport.name}: the seek derivative is the scroll source`,
+            );
+          }
+        } else {
+          check(
+            Math.abs((film.runway?.height ?? 0) - (film.hero?.height ?? 0)) <= 2,
+            `${viewport.name}: no runway is added in static mode`,
+          );
+          check(
+            videoRequests.length === 0,
+            `${viewport.name}: static mode requests no media (${videoRequests.length})`,
+          );
+          check(
+            (film.video?.src ?? "") === "",
+            `${viewport.name}: static mode assigns no source`,
+          );
+          check(
+            film.poster ===
+              (CONNECTED_PRESENT ? CONNECTED_POSTER : OPENING_POSTER),
+            `${viewport.name}: static mode shows the connected still (${film.poster})`,
           );
         }
       }
@@ -1479,6 +1820,21 @@ async function checkResponsive(browser) {
           path: path.join(OUT, "hero-desktop-1440.png"),
         });
       }
+      if (viewport.name === "laptop-1024") {
+        await page.screenshot({
+          path: path.join(OUT, "hero-laptop-1024.png"),
+        });
+      }
+      if (viewport.name === "laptop-1024-tall") {
+        await page.screenshot({
+          path: path.join(OUT, "hero-laptop-1024-tall.png"),
+        });
+      }
+      if (viewport.name === "laptop-1280") {
+        await page.screenshot({
+          path: path.join(OUT, "hero-laptop-1280.png"),
+        });
+      }
     } finally {
       await context.close();
     }
@@ -1495,10 +1851,11 @@ async function checkEnlargedText(browser) {
     await page.evaluate(() => {
       document.documentElement.style.fontSize = "24px";
     });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(700);
 
     const size = await overflow(page);
     const boxes = await geometry(page);
+    const film = EXPECT_FILM ? await filmSnapshot(page) : null;
     const chrome = await page.evaluate(() => {
       const header = document.querySelector("header")?.getBoundingClientRect();
       const eyebrow = document
@@ -1537,6 +1894,56 @@ async function checkEnlargedText(browser) {
         boxes.title.top >= boxes.mediaFrame.bottom - 2,
         "enlarged text: headline still clears the film",
       );
+
+      // Enlarged type is only a reason to leave the sticky stage when the
+      // measured hero no longer fits it. At 1440 it still fits, so the scroll
+      // experience remains valid; the check is on the measured outcome rather
+      // than on the font size alone.
+      const contentFits = await page.evaluate(() => {
+        const section = document.querySelector("[data-about-hero]");
+        return section
+          ? section.scrollHeight <= window.innerHeight + 1
+          : false;
+      });
+      record("enlargedTextFit", {
+        contentFits,
+        scrollMode: film?.scrollMode,
+        sectionHeight: film?.hero?.height,
+      });
+      if (contentFits) {
+        check(
+          film?.scrollMode === true,
+          "enlarged text: a fitting hero keeps the scroll experience",
+        );
+        check(
+          Math.abs(
+            (film?.runway?.height ?? 0) - (film?.viewport ?? 900) * 2,
+          ) <= 4,
+          "enlarged text: the fitting hero keeps its two-viewport runway",
+        );
+        check(
+          film?.instruction === FILM_INSTRUCTION,
+          "enlarged text: the scroll instruction remains",
+        );
+      } else {
+        check(
+          film?.scrollMode === false,
+          "enlarged text: a hero that no longer fits returns to natural flow",
+        );
+        check(
+          Math.abs((film?.runway?.height ?? 0) - (film?.hero?.height ?? 0)) <= 2,
+          "enlarged text: no scroll runway is added when static",
+        );
+        check(
+          film?.instruction === null,
+          "enlarged text: no scroll instruction is claimed when static",
+        );
+        check(
+          film?.poster ===
+            (CONNECTED_PRESENT ? CONNECTED_POSTER : OPENING_POSTER),
+          `enlarged text: the connected still is shown (${film?.poster})`,
+        );
+      }
     }
     check(
       boxes.galleryItems.length === 5 &&
@@ -1563,6 +1970,8 @@ async function checkEnlargedText(browser) {
 async function checkReducedMotion(browser) {
   const { context, page, videoRequests } = await open(browser, { reduced: true });
   try {
+    if (EXPECT_FILM) await waitForFilmMode(page, false);
+
     await page.evaluate(() => {
       document.querySelector("#inside-our-imagination")?.scrollIntoView();
     });
@@ -1580,6 +1989,14 @@ async function checkReducedMotion(browser) {
         titleLine: opacity("[data-about-hero-line]"),
         videos: document.querySelectorAll("video").length,
         controls: document.querySelectorAll("[data-about-film-control]").length,
+        scrollMode:
+          document
+            .querySelector("[data-about-hero-runway]")
+            ?.hasAttribute("data-about-hero-scroll") ?? false,
+        instruction:
+          document
+            .querySelector("[data-about-film-instruction]")
+            ?.textContent.trim() ?? null,
       };
     });
 
@@ -1594,50 +2011,46 @@ async function checkReducedMotion(browser) {
       const film = await page.evaluate(() => {
         const el = document.querySelector("[data-about-hero-video]");
         const poster = document.querySelector("[data-about-hero-poster]");
+        const runway = document.querySelector("[data-about-hero-runway]");
+        const hero = document.querySelector("[data-about-hero]");
         return {
           videos: document.querySelectorAll("video").length,
           src: el?.getAttribute("src") || el?.currentSrc || "",
           paused: el?.paused,
           posterOpacity: poster ? getComputedStyle(poster).opacity : null,
-          label: document
-            .querySelector("[data-about-film-label]")
-            ?.textContent.trim(),
+          poster: poster?.querySelector("img")?.getAttribute("src") ?? null,
+          scrollMode: runway?.hasAttribute("data-about-hero-scroll") ?? false,
+          runwayHeight: Math.round(
+            runway?.getBoundingClientRect().height ?? 0,
+          ),
+          heroHeight: Math.round(hero?.getBoundingClientRect().height ?? 0),
+          instruction:
+            document
+              .querySelector("[data-about-film-instruction]")
+              ?.textContent.trim() ?? null,
         };
       });
       record("reducedMotionFilm", film);
       check(film.videos === 1, "reduced motion: the film element exists");
-      check(film.src === "", "reduced motion: no source before explicit opt-in");
-      check(film.posterOpacity === "1", "reduced motion: the poster is visible");
       check(
-        film.label === "Play film",
-        `reduced motion: explicit play control (${film.label})`,
+        film.src === "",
+        "reduced motion: no automatic media source",
       );
-
-      await page.click("[data-about-film-control]");
-      await page.waitForTimeout(1600);
-      const optedIn = await page.evaluate(() => {
-        const el = document.querySelector("[data-about-hero-video]");
-        return {
-          src: el?.currentSrc || "",
-          paused: el?.paused,
-          label: document
-            .querySelector("[data-about-film-label]")
-            ?.textContent.trim(),
-        };
-      });
-      record("reducedMotionOptIn", optedIn);
+      check(film.paused === true, "reduced motion: the film never plays");
+      check(film.posterOpacity === "1", "reduced motion: the still is visible");
+      check(film.scrollMode === false, "reduced motion: no sticky runway");
       check(
-        /\/about\/hero\/human-cat-desktop\.mp4$/.test(
-          optedIn.src ? new URL(optedIn.src).pathname : "",
-        ),
-        "reduced motion: the control opts into the delivered master",
+        Math.abs(film.runwayHeight - film.heroHeight) <= 2,
+        "reduced motion: the hero stays in natural flow",
       );
       check(
-        optedIn.paused === false && optedIn.label === "Pause film",
-        "reduced motion: explicit playback starts",
+        film.instruction === null,
+        "reduced motion: no scroll instruction is claimed",
       );
-      await page.click("[data-about-film-control]");
-      await page.waitForTimeout(250);
+      check(
+        film.poster === (CONNECTED_PRESENT ? CONNECTED_POSTER : OPENING_POSTER),
+        `reduced motion: the connected still is shown (${film.poster})`,
+      );
     }
 
     await page.evaluate(() => {
@@ -1767,6 +2180,29 @@ async function checkNoJs(browser) {
       testimonials: document.querySelectorAll("[data-testimonials]").length,
       videos: document.querySelectorAll("video").length,
       controls: document.querySelectorAll("[data-about-film-control]").length,
+      videoSrc:
+        document
+          .querySelector("[data-about-hero-video]")
+          ?.getAttribute("src") ?? null,
+      scrollMode:
+        document
+          .querySelector("[data-about-hero-runway]")
+          ?.hasAttribute("data-about-hero-scroll") ?? false,
+      runwayHeight: Math.round(
+        document
+          .querySelector("[data-about-hero-runway]")
+          ?.getBoundingClientRect().height ?? 0,
+      ),
+      heroHeight: Math.round(
+        document
+          .querySelector("[data-about-hero]")
+          ?.getBoundingClientRect().height ?? 0,
+      ),
+      instruction:
+        document
+          .querySelector("[data-about-film-instruction]")
+          ?.textContent.trim() ?? null,
+      scrollHeight: document.documentElement.scrollHeight,
       poster: (() => {
         const image = document.querySelector("[data-about-hero-poster] img");
         if (!image) return null;
@@ -1833,6 +2269,22 @@ async function checkNoJs(browser) {
           Math.abs(info.frame.width / info.frame.height - 16 / 9) < 0.025,
         "no-JS: poster frame keeps the 16:9 ratio",
       );
+      check(
+        info.scrollMode === false,
+        "no-JS: no scroll runway is added",
+      );
+      check(
+        Math.abs(info.runwayHeight - info.heroHeight) <= 2,
+        `no-JS: the hero stays in natural flow (${info.runwayHeight} vs ${info.heroHeight})`,
+      );
+      check(
+        info.instruction === null,
+        "no-JS: no scroll instruction is claimed",
+      );
+      check(
+        info.videoSrc === null,
+        "no-JS: no media source is assigned",
+      );
     }
     check(info.controls === 0, "no-JS: no dead playback control");
     check(
@@ -1841,6 +2293,27 @@ async function checkNoJs(browser) {
     );
     check(info.storyOpacity === "1", "no-JS: story is visible without motion");
 
+    // The anchor must work natively, without the scroll enhancement.
+    await page.click("[data-about-cue]");
+    await page.waitForTimeout(350);
+    const anchored = await page.evaluate(() => {
+      const story = document.querySelector("#inside-our-imagination");
+      const box = story.getBoundingClientRect();
+      return {
+        top: Math.round(box.top),
+        scrollY: Math.round(window.scrollY),
+        margin: parseFloat(getComputedStyle(story).scrollMarginTop),
+      };
+    });
+    record("noJsAnchor", anchored);
+    check(anchored.scrollY > 100, "no-JS: the cue moves the document");
+    check(
+      anchored.top >= 0 && anchored.top <= anchored.margin + 24,
+      `no-JS: the story lands under the navbar (top ${anchored.top}, margin ${anchored.margin})`,
+    );
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, "hero-no-js.png") });
 
     await page.evaluate(() => {
@@ -2081,9 +2554,21 @@ async function measurePerformance(browser) {
     });
     const cueScrollMs = Date.now() - started;
 
-    // Let the smooth cue settle before requesting the next band; a scrollIntoView
-    // fired mid-animation is consumed by the still-running Lenis tween.
-    await page.waitForTimeout(2400);
+    // Let the smooth cue settle at the story before requesting the next band.
+    // A scrollIntoView fired mid-animation is consumed by the running tween.
+    await page
+      .waitForFunction(
+        () => {
+          const story = document.querySelector("#inside-our-imagination");
+          const top = story ? story.getBoundingClientRect().top : -1;
+          return top >= -2 && top <= 200;
+        },
+        undefined,
+        { timeout: 8000 },
+      )
+      .catch(() => {});
+    const cueSettleMs = Date.now() - started;
+    await page.waitForTimeout(600);
 
     await page.evaluate(() => {
       document.querySelector("#beyond-the-ordinary")?.scrollIntoView();
@@ -2162,17 +2647,28 @@ async function measurePerformance(browser) {
         data.film.transferBytes > 0,
         "performance: the delivered master transferred over the network",
       );
+      if (EXPECT_SCRUB) {
+        check(
+          SCRUB_SOURCE_RE.test(
+            data.film.src ? new URL(data.film.src).pathname : "",
+          ),
+          "performance: the seek derivative is the transferred source",
+        );
+      }
     }
 
     record("performance", {
       ...data,
       cueScrollMs,
+      cueSettleMs,
       gallery,
       frameIntervals,
       baselineHeight: BASELINE_HEIGHT,
       heightDelta: data.height - BASELINE_HEIGHT,
       viewport: "1440x900",
-      scrollTriggers: 5,
+      // One section-local hero trigger plus the four pre-existing scroll
+      // systems recorded by DEL-ABOUT-B.
+      scrollTriggers: 6,
     });
   } finally {
     await context.close();
@@ -2293,234 +2789,357 @@ async function captureSectionEvidence(browser) {
 
 async function checkFilm(browser) {
   const { context, page, videoRequests } = await open(browser, {
-    url: `${ABOUT}#about-principles`,
-    settle: 1200,
+    settle: 1600,
+    initScript: () => {
+      window.__aboutFilmEvents = { plays: 0, playing: 0, ended: 0 };
+      const isHero = (event) =>
+        event.target?.hasAttribute?.("data-about-hero-video") === true;
+      document.addEventListener(
+        "play",
+        (event) => {
+          if (isHero(event)) window.__aboutFilmEvents.plays += 1;
+        },
+        true,
+      );
+      document.addEventListener(
+        "playing",
+        (event) => {
+          if (isHero(event)) window.__aboutFilmEvents.playing += 1;
+        },
+        true,
+      );
+      document.addEventListener(
+        "ended",
+        (event) => {
+          if (isHero(event)) window.__aboutFilmEvents.ended += 1;
+        },
+        true,
+      );
+    },
   });
 
-  const client = await context.newCDPSession(page).catch(() => null);
+  const screenshot = (name) =>
+    page.screenshot({ path: path.join(OUT, name), fullPage: false });
 
   try {
-    const video = page.locator("[data-about-hero-video]");
-    check((await video.count()) === 1, "film: exactly one video element");
+    check(
+      (await page.locator("[data-about-hero-video]").count()) === 1,
+      "film: exactly one video element",
+    );
     check(
       (await page.locator("[data-about-hero-media-frame]").count()) === 1,
       "film: exactly one 16:9 media frame",
     );
-
-    const initial = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        src: el?.getAttribute("src") || el?.currentSrc || "",
-        paused: el?.paused,
-        controls: document.querySelectorAll("[data-about-film-control]").length,
-        videos: document.querySelectorAll("video").length,
-        poster: document
-          .querySelector("[data-about-hero-poster] img")
-          ?.getAttribute("src"),
-      };
-    });
-    record("filmRestoredScroll", initial);
     check(
-      initial.src === "",
-      "film: restored scroll below the hero requests no source",
+      await waitForFilmMode(page, true),
+      "film: the scroll experience activates at desktop size",
     );
-    check(videoRequests.length === 0, "film: no media request before eligibility");
-    check(initial.controls === 1, "film: control exists after hydration");
+    check(await waitForFilmReady(page), "film: the frame source becomes ready");
 
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.waitForTimeout(1600);
-
-    let state = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        src: el?.currentSrc || el?.getAttribute("src") || "",
-        paused: el?.paused,
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-        width: el?.videoWidth,
-        height: el?.videoHeight,
-        duration: el?.duration,
-        readyState: el?.readyState,
-        videos: document.querySelectorAll("video").length,
-        requests: performance
-          .getEntriesByType("resource")
-          .filter((entry) => entry.initiatorType === "video").length,
-      };
-    });
-    record("filmPlaying", state);
-    check(Boolean(state.src), "film: source assigned once eligible");
-    check(state.paused === false, "film: plays once eligible");
-    check(state.label === "Pause film", `film: playing label (${state.label})`);
-    check(state.videos === 1, "film: exactly one active video element");
+    const initial = await filmSnapshot(page);
+    record("scrollInitial", initial);
+    check(initial.scrollMode === true, "film: the runway is active");
     check(
-      /\/about\/hero\/human-cat-desktop\.mp4$/.test(new URL(state.src).pathname),
-      `film: the delivered master is the only source (${state.src})`,
+      Math.abs(initial.runway.height - initial.viewport * 2) <= 4,
+      `film: the runway is two viewports tall (${initial.runway.height})`,
+    );
+    check(initial.controls === 0, "film: no time-based playback control");
+    check(
+      initial.instruction === FILM_INSTRUCTION,
+      `film: the scroll instruction is shown (${initial.instruction})`,
+    );
+    check(
+      Boolean(initial.video?.currentSrc),
+      "film: the source is assigned at the top of the page",
+    );
+    if (EXPECT_SCRUB) {
+      check(
+        SCRUB_SOURCE_RE.test(
+          initial.video?.currentSrc
+            ? new URL(initial.video.currentSrc).pathname
+            : "",
+        ),
+        `film: the seek derivative is the scroll source (${initial.video?.currentSrc})`,
+      );
+    } else {
+      check(
+        /\/about\/hero\/human-cat-desktop\.mp4$/.test(
+          initial.video?.currentSrc
+            ? new URL(initial.video.currentSrc).pathname
+            : "",
+        ),
+        "film: the delivered master is the fallback scroll source",
+      );
+    }
+    check(initial.video?.paused === true, "film: the frame source never plays");
+    check(initial.video?.ended === false, "film: the frame source does not end");
+    check(
+      initial.video?.presented === "0",
+      `film: the opening frame is presented at scroll 0 (${initial.video?.presented})`,
+    );
+    check(
+      videoRequests.length === 1,
+      `film: exactly one media request (${videoRequests.length})`,
+    );
+    check(
+      initial.poster === OPENING_POSTER,
+      `film: the first-frame poster is present (${initial.poster})`,
     );
     if (EXPECT_REAL_FILM) {
       check(
-        state.width === 1920 && state.height === 1080,
-        `film: delivered master decodes at 1920x1080 (${state.width}x${state.height})`,
+        initial.video?.width === 1920 && initial.video?.height === 1080,
+        `film: the master decodes at 1920x1080 (${initial.video?.width}x${initial.video?.height})`,
       );
       check(
-        Number.isFinite(state.duration) && Math.abs(state.duration - 3) < 0.1,
-        `film: delivered master runs three seconds (${state.duration})`,
-      );
-      check(state.requests === 1, "film: exactly one media request");
-      check(
-        initial.poster === "/about/hero/poster-desktop.webp",
-        "film: the first-frame poster is present",
+        Number.isFinite(initial.video?.duration) &&
+          Math.abs(initial.video.duration - 3) < 0.1,
+        `film: the master runs three seconds (${initial.video?.duration})`,
       );
     }
 
-    await page.click("[data-about-film-control]");
-    await page.waitForTimeout(300);
-    state = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        paused: el?.paused,
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-      };
-    });
-    record("filmPaused", state);
-    check(state.paused === true, "film: control pauses playback");
-    check(state.label === "Resume film", `film: paused label (${state.label})`);
+    const events = await page.evaluate(() => window.__aboutFilmEvents);
+    record("scrollEvents", events);
+    check(events.plays === 0, "film: play() is never called");
+    check(events.playing === 0, "film: no playback session starts");
+    check(events.ended === 0, "film: no playback end fires");
 
-    await page.click("[data-about-film-control]");
-    await page.waitForTimeout(600);
-    state = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        paused: el?.paused,
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-      };
-    });
-    record("filmResumed", state);
-    check(state.paused === false, "film: control resumes playback");
-    check(state.label === "Pause film", "film: resumed label");
+    await screenshot("scroll-00-opening.png");
 
-    // Restart the short master before the suspension checks so the three-second
-    // film cannot end between the return checks and the explicit end check.
-    await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      if (el) el.currentTime = 0;
-    });
-    await page.waitForTimeout(150);
-
-    // Offscreen suspension keeps the intent and resumes on return.
-    await page.evaluate(() => {
-      document.querySelector("[data-about-principles]")?.scrollIntoView();
-    });
-    await page.waitForTimeout(700);
-    state = await page.evaluate(() => ({
-      paused: document.querySelector("[data-about-hero-video]")?.paused,
-    }));
-    record("filmOffscreen", state);
-    check(state.paused === true, "film: suspends when the hero leaves the viewport");
-
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // 1. The opened film holds its frame while the page does not move.
+    const frozenTime = initial.video?.time;
     await page.waitForTimeout(900);
-    state = await page.evaluate(() => ({
-      paused: document.querySelector("[data-about-hero-video]")?.paused,
-    }));
-    check(state.paused === false, "film: resumes when the hero returns");
-
-    // Hidden-tab suspension.
-    if (client) {
-      await page.evaluate(() => {
-        Object.defineProperty(document, "hidden", {
-          configurable: true,
-          get: () => true,
-        });
-        document.dispatchEvent(new Event("visibilitychange"));
-      });
-      await page.waitForTimeout(300);
-      state = await page.evaluate(() => ({
-        paused: document.querySelector("[data-about-hero-video]")?.paused,
-      }));
-      check(state.paused === true, "film: suspends when the document is hidden");
-
-      await page.evaluate(() => {
-        Object.defineProperty(document, "hidden", {
-          configurable: true,
-          get: () => false,
-        });
-        document.dispatchEvent(new Event("visibilitychange"));
-      });
-      await page.waitForTimeout(900);
-      state = await page.evaluate(() => ({
-        paused: document.querySelector("[data-about-hero-video]")?.paused,
-      }));
-      check(state.paused === false, "film: resumes when the document is visible");
-    }
-
-    // End state and explicit replay. Playback is resumed explicitly so the
-    // three-second master cannot sit paused on a suspense-intent boundary.
-    await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      if (el && Number.isFinite(el.duration)) {
-        el.currentTime = Math.max(0, el.duration - 0.35);
-        el.play().catch(() => {});
-      }
+    const held = await filmSnapshot(page);
+    record("scrollHold", {
+      before: frozenTime,
+      after: held.video?.time,
+      paused: held.video?.paused,
     });
-    await page.waitForTimeout(1200);
-    state = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        ended: el?.ended,
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-        time: el?.currentTime,
-      };
-    });
-    record("filmEnded", state);
-    check(state.ended === true, "film: ends and holds");
-    check(state.label === "Replay film", `film: ended label (${state.label})`);
-
-    await page.click("[data-about-film-control]");
-    await page.waitForTimeout(500);
-    state = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        paused: el?.paused,
-        ended: el?.ended,
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-      };
-    });
-    record("filmReplay", state);
-    check(state.paused === false && state.ended === false, "film: replay restarts");
-    check(state.label === "Pause film", "film: replay label");
-
-    // Let the three-second master run out on its own. This is the actual
-    // delivered duration, not a timer or an eight-second hold.
-    await page.waitForTimeout(3200);
-    state = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        ended: el?.ended,
-        time: el?.currentTime,
-        duration: el?.duration,
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-      };
-    });
-    record("filmNaturalEnd", state);
-    check(state.ended === true, "film: the real three-second master ends naturally");
     check(
-      Number.isFinite(state.duration) && Math.abs(state.time - state.duration) < 0.2,
-      "film: playback reaches the master's real duration",
+      held.video?.time === frozenTime,
+      `film: the frame does not advance while the scroll is still (${held.video?.time})`,
+    );
+    check(held.video?.paused === true, "film: holding keeps the media paused");
+
+    // 2. Forward phases.
+    const phases = [0.25, 0.5, 0.75, 1];
+    const forward = [];
+    for (const progress of phases) {
+      await scrollToFilmProgress(page, progress);
+      const expected = frameForProgress(progress);
+      const reached = await waitForPresentedFrame(page, expected, 1);
+      const snapshot = await filmSnapshot(page);
+      const latency = snapshot.video?.lastSeekMs ?? null;
+      forward.push({
+        progress,
+        expected,
+        desired: snapshot.video?.desired,
+        presented: snapshot.video?.presented,
+        time: snapshot.video?.time,
+        latency,
+        paused: snapshot.video?.paused,
+        heroTop: snapshot.hero?.top,
+        progressRail: snapshot.progress,
+      });
+      record(`scrollPhase${Math.round(progress * 100)}`, forward[forward.length - 1]);
+
+      check(
+        reached,
+        `film: ${Math.round(progress * 100)}% reaches frame ${expected} (${snapshot.video?.presented})`,
+      );
+      check(
+        Math.abs(Number(snapshot.video?.presented) - expected) <= 1,
+        `film: ${Math.round(progress * 100)}% presents the target frame`,
+      );
+      check(
+        Math.abs(Number(snapshot.progress) - progress) <= 0.01,
+        `film: ${Math.round(progress * 100)}% drives the progress rail (${snapshot.progress})`,
+      );
+      check(
+        snapshot.video?.paused === true,
+        `film: ${Math.round(progress * 100)}% never starts playback`,
+      );
+      check(
+        Number.isFinite(snapshot.video?.time) &&
+          snapshot.video.time >= 0 &&
+          snapshot.video.time <= snapshot.video.duration,
+        `film: ${Math.round(progress * 100)}% stays inside the playable range`,
+      );
+      if (progress < 1) {
+        check(
+          Math.abs(snapshot.hero?.top ?? -1) <= 1,
+          `film: ${Math.round(progress * 100)}% keeps the stage sticky`,
+        );
+      }
+      await screenshot(`scroll-${String(Math.round(progress * 100)).padStart(2, "0")}.png`);
+    }
+    record("scrollForward", forward);
+
+    // 3. The final frame is held at the end of the travel, before release.
+    const final = await filmSnapshot(page);
+    check(
+      final.video?.presented === String(frameForProgress(1)),
+      `film: the final frame is held before release (${final.video?.presented})`,
+    );
+    check(
+      Math.abs(final.hero?.top ?? -1) <= 1,
+      "film: the final frame is still sticky before release",
     );
 
-    // Poster-to-first-frame continuity: the poster was extracted from frame 0,
-    // so a raw canvas comparison of both must be near-identical.
+    // 4. Release into the story.
+    await page.evaluate(() => {
+      const runway = document.querySelector("[data-about-hero-runway]");
+      if (!runway) return;
+      const top = runway.getBoundingClientRect().top + window.scrollY;
+      const end = top + runway.getBoundingClientRect().height - window.innerHeight;
+      window.scrollTo(0, end + 400);
+    });
+    await page.waitForTimeout(1000);
+    const released = await filmSnapshot(page);
+    const storyTop = await page.evaluate(() => {
+      const story = document.querySelector("#inside-our-imagination");
+      return story ? Math.round(story.getBoundingClientRect().top) : null;
+    });
+    record("scrollRelease", {
+      ...released,
+      storyTop,
+    });
+    check(
+      (released.hero?.top ?? 0) < 0,
+      `film: the sticky composition releases (${released.hero?.top})`,
+    );
+    check(
+      storyTop !== null && storyTop < released.viewport,
+      `film: the story follows the release (${storyTop})`,
+    );
+    check(
+      released.video?.presented === String(frameForProgress(1)),
+      "film: the final frame remains presented after release",
+    );
+    await screenshot("release-into-story.png");
+
+    // 5. Reverse sweep from inside the story back to the opening.
+    const reverse = [];
+    let previousFrame = frameForProgress(1);
+    for (const progress of [0.75, 0.5, 0.25, 0]) {
+      await scrollToFilmProgress(page, progress);
+      const expected = frameForProgress(progress);
+      const reached = await waitForPresentedFrame(page, expected, 1);
+      const snapshot = await filmSnapshot(page);
+      const presented = Number(snapshot.video?.presented);
+      reverse.push({
+        progress,
+        expected,
+        presented: snapshot.video?.presented,
+        time: snapshot.video?.time,
+        paused: snapshot.video?.paused,
+      });
+      record(`scrollReverse${Math.round(progress * 100)}`, reverse[reverse.length - 1]);
+      check(
+        reached,
+        `film: reverse to ${Math.round(progress * 100)}% presents frame ${expected} (${snapshot.video?.presented})`,
+      );
+      check(
+        presented <= previousFrame + 1,
+        `film: reverse to ${Math.round(progress * 100)}% only moves backwards`,
+      );
+      previousFrame = presented;
+      await screenshot(`reverse-${String(Math.round(progress * 100)).padStart(2, "0")}.png`);
+    }
+    record("scrollReverse", reverse);
+
+    // 5b. Deep exit and return: the runway can leave the viewport entirely and
+    // re-enter without the observer firing again at this exact position.
+    await page.evaluate(() => {
+      document.querySelector("#beyond-the-ordinary")?.scrollIntoView();
+    });
+    await page.waitForTimeout(900);
+    const deepExit = await filmSnapshot(page);
+    check(
+      deepExit.hero?.bottom !== undefined && deepExit.hero.bottom < 0,
+      "film: the hero can leave the viewport entirely",
+    );
+    await scrollToFilmProgress(page, 0.6);
+    check(
+      await waitForPresentedFrame(page, frameForProgress(0.6), 1),
+      "film: returning from deep in the story reseeks to the corridor frame",
+    );
+    record("scrollDeepReturn", await filmSnapshot(page));
+    await screenshot("scroll-deep-return.png");
+
+    // 6. Rapid direction changes converge on the latest request.
+    await scrollToFilmProgress(page, 0.95);
+    await scrollToFilmProgress(page, 0.18);
+    await scrollToFilmProgress(page, 0.64);
+    const rapidTarget = frameForProgress(0.64);
+    const converged = await waitForPresentedFrame(page, rapidTarget, 1);
+    const rapid = await filmSnapshot(page);
+    record("scrollRapid", {
+      target: rapidTarget,
+      desired: rapid.video?.desired,
+      presented: rapid.video?.presented,
+      time: rapid.video?.time,
+      duration: rapid.video?.duration,
+      paused: rapid.video?.paused,
+      seeks: rapid.video?.seeks,
+    });
+    check(
+      converged,
+      `film: a rapid reversal converges on frame ${rapidTarget} (${rapid.video?.presented})`,
+    );
+    check(
+      Math.abs(Number(rapid.video?.presented) - rapidTarget) <= 1,
+      "film: the converged frame matches the latest scroll position",
+    );
+    check(
+      Number.isFinite(rapid.video?.time) &&
+        rapid.video.time >= 0 &&
+        rapid.video.time <= rapid.video.duration,
+      "film: a rapid reversal never seeks outside the playable range",
+    );
+    check(rapid.video?.paused === true, "film: rapid scrolling never plays");
+
+    // 7. Hidden document suspension: the desired frame may change but the
+    // presented frame must wait for visibility, then synchronise.
+    await scrollToFilmProgress(page, 0.3);
+    await waitForPresentedFrame(page, frameForProgress(0.3), 1);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const hiddenStart = await filmSnapshot(page);
+    await scrollToFilmProgress(page, 0.85);
+    await page.waitForTimeout(700);
+    const hiddenState = await filmSnapshot(page);
+    record("scrollHidden", {
+      before: hiddenStart.video?.presented,
+      desired: hiddenState.video?.desired,
+      presented: hiddenState.video?.presented,
+    });
+    check(
+      hiddenState.video?.presented === hiddenStart.video?.presented,
+      "film: a hidden document does not advance the presented frame",
+    );
+    await page.evaluate(() => {
+      Object.defineProperty(document, "hidden", {
+        configurable: true,
+        get: () => false,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const visibleTarget = frameForProgress(0.85);
+    check(
+      await waitForPresentedFrame(page, visibleTarget, 1),
+      `film: visibility resynchronises to frame ${visibleTarget}`,
+    );
+    record("scrollVisible", await filmSnapshot(page));
+
+    // 8. Poster-to-frame-zero continuity after returning to the opening.
+    await scrollToFilmProgress(page, 0);
+    await waitForPresentedFrame(page, 0, 1);
+    await page.waitForTimeout(500);
     const continuity = await page.evaluate(async () => {
       const image = document.querySelector("[data-about-hero-poster] img");
       const el = document.querySelector("[data-about-hero-video]");
@@ -2536,17 +3155,6 @@ async function checkFilm(browser) {
         context.drawImage(source, 0, 0, width, height);
         return context.getImageData(0, 0, width, height).data;
       };
-
-      el.pause();
-      el.currentTime = 0;
-      if (el.seeking) {
-        await new Promise((resolve) => {
-          el.addEventListener("seeked", resolve, { once: true });
-        });
-      }
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      );
 
       const posterPixels = sample(image);
       const videoPixels = sample(el);
@@ -2566,56 +3174,79 @@ async function checkFilm(browser) {
             : null,
       };
     });
-    record("filmPosterContinuity", continuity);
+    record("scrollPosterContinuity", continuity);
     if (EXPECT_REAL_FILM) {
-      check(continuity !== null, "film: poster can be compared with frame one");
+      check(continuity !== null, "film: the poster can be compared with frame one");
       check(
         continuity && continuity.poster === "1920x1080",
-        `film: poster is the 1920x1080 master frame (${continuity?.poster})`,
+        `film: the poster is the 1920x1080 master frame (${continuity?.poster})`,
       );
       check(
         continuity && continuity.meanDelta < 8,
-        `film: poster matches the first decoded frame (${continuity?.meanDelta?.toFixed?.(2)})`,
+        `film: the poster matches the first decoded frame (${continuity?.meanDelta?.toFixed?.(2)})`,
       );
     }
 
-    // Unrecoverable media failure restores the static layer.
-    await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      if (!el) return;
-      el.src = "/about/hero/does-not-exist.mp4";
-      el.load();
-    });
-    await page.waitForTimeout(900);
-    state = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        failed: el?.getAttribute("data-failed"),
-        opacity: el ? getComputedStyle(el).opacity : null,
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-        poster: Boolean(document.querySelector("[data-about-hero-poster]")),
-      };
-    });
-    record("filmFailure", state);
-    check(state.failed === "true", "film: failure marks the media layer");
-    check(state.opacity === "0", "film: failed media returns to the poster layer");
-    check(state.label === "Retry film", "film: failure exposes a retry label");
-
-    await page.screenshot({ path: path.join(OUT, "film-state.png") });
-
-    // Route cleanup: no duplicate video or control after leaving and returning.
+    // 9. Route cleanup: no duplicate controller, video, runway or instruction.
     await page.goto(new URL("work", BASE).href, { waitUntil: "networkidle" });
     await page.goto(ABOUT, { waitUntil: "networkidle" });
-    await page.waitForTimeout(800);
+    await waitForFilmMode(page, true).catch(() => false);
     const after = await page.evaluate(() => ({
       videos: document.querySelectorAll("video").length,
+      runways: document.querySelectorAll("[data-about-hero-runway]").length,
+      instructions: document.querySelectorAll("[data-about-film-instruction]")
+        .length,
       controls: document.querySelectorAll("[data-about-film-control]").length,
     }));
     record("filmRouteReturn", after);
     check(after.videos === 1, "film: one video after route return");
-    check(after.controls === 1, "film: one control after route return");
+    check(after.runways === 1, "film: one runway after route return");
+    check(
+      after.instructions === 1,
+      "film: one scroll instruction after route return",
+    );
+    check(after.controls === 0, "film: no control after route return");
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkFilmFailure(browser) {
+  const { context, page, videoRequests } = await open(browser, {
+    settle: 1400,
+    route: {
+      pattern: "**/about/hero/*.mp4",
+      handler: (route) => route.abort(),
+    },
+  });
+
+  try {
+    await waitForFilmMode(page, true).catch(() => false);
+    await page.waitForTimeout(1800);
+    const state = await page.evaluate(() => {
+      const video = document.querySelector("[data-about-hero-video]");
+      const poster = document.querySelector("[data-about-hero-poster]");
+      return {
+        failed: video?.dataset.failed ?? null,
+        opacity: video ? getComputedStyle(video).opacity : null,
+        posterHidden: poster?.hasAttribute("data-hidden") ?? null,
+        videos: document.querySelectorAll("video").length,
+        controls: document.querySelectorAll("[data-about-film-control]").length,
+        scrollMode:
+          document
+            .querySelector("[data-about-hero-runway]")
+            ?.hasAttribute("data-about-hero-scroll") ?? false,
+        src: video?.getAttribute("src") ?? null,
+      };
+    });
+    record("filmFailure", { ...state, mediaRequests: videoRequests.length });
+    check(state.failed === "true", "film: unrecoverable media marks the layer");
+    check(state.opacity === "0", "film: failed media returns to the still");
+    check(state.posterHidden === false, "film: the still stays visible");
+    check(state.videos === 1, "film: failure keeps one video element");
+    check(state.controls === 0, "film: failure adds no dead control");
+    check(state.scrollMode === true, "film: failure keeps the scroll geometry");
+    await page.screenshot({ path: path.join(OUT, "film-failure.png") });
   } finally {
     await context.close();
   }
@@ -2647,43 +3278,46 @@ async function checkSaveData(browser) {
 
   try {
     await page.goto(ABOUT, { waitUntil: "networkidle" });
-    await page.waitForTimeout(1500);
+    await waitForFilmMode(page, false);
+    await page.waitForTimeout(900);
 
     const state = await page.evaluate(() => {
       const el = document.querySelector("[data-about-hero-video]");
+      const runway = document.querySelector("[data-about-hero-runway]");
+      const poster = document.querySelector("[data-about-hero-poster]");
       return {
         saveData: Boolean(navigator.connection?.saveData),
         src: el?.getAttribute("src") || el?.currentSrc || "",
-        label: document
-          .querySelector("[data-about-film-label]")
-          ?.textContent.trim(),
-        poster: Boolean(document.querySelector("[data-about-hero-poster]")),
+        paused: el?.paused,
+        videos: document.querySelectorAll("video").length,
+        controls: document.querySelectorAll("[data-about-film-control]").length,
+        scrollMode: runway?.hasAttribute("data-about-hero-scroll") ?? false,
+        instruction:
+          document
+            .querySelector("[data-about-film-instruction]")
+            ?.textContent.trim() ?? null,
+        poster: poster?.querySelector("img")?.getAttribute("src") ?? null,
+        posterVisible: poster ? getComputedStyle(poster).opacity : null,
       };
     });
     record("saveData", { ...state, requests: requests.length });
 
     check(state.saveData === true, "save-data: the hint is exposed");
     check(state.src === "", "save-data: no automatic media source");
-    check(state.label === "Play film", "save-data: explicit play remains");
-    check(state.poster === true, "save-data: the poster still renders");
-    check(requests.length === 0, "save-data: no video transfer before opt-in");
-
-    await page.click("[data-about-film-control]");
-    await page.waitForTimeout(1600);
-    const optedIn = await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      return {
-        src: el?.currentSrc || "",
-        paused: el?.paused,
-      };
-    });
+    check(state.paused === true, "save-data: nothing plays");
+    check(state.videos === 1, "save-data: the still-only video layer renders");
+    check(state.controls === 0, "save-data: no playback control is exposed");
+    check(state.scrollMode === false, "save-data: no sticky runway is added");
     check(
-      /\/about\/hero\/human-cat-desktop\.mp4$/.test(
-        optedIn.src ? new URL(optedIn.src).pathname : "",
-      ),
-      "save-data: the visitor can opt into the delivered master",
+      state.instruction === null,
+      "save-data: no scroll instruction is claimed",
     );
-    check(optedIn.paused === false, "save-data: opted-in playback runs");
+    check(state.posterVisible === "1", "save-data: the still is visible");
+    check(
+      state.poster === (CONNECTED_PRESENT ? CONNECTED_POSTER : OPENING_POSTER),
+      `save-data: the connected still is shown (${state.poster})`,
+    );
+    check(requests.length === 0, "save-data: no video transfer");
   } finally {
     await context.close();
   }
@@ -2692,65 +3326,67 @@ async function checkSaveData(browser) {
 /* ------------------------------------------------------------ film evidence */
 
 async function captureFilmEvidence(browser) {
-  const context = await browser.newContext({
+  const screenshotPhase = async (page, progress, name) => {
+    await scrollToFilmProgress(page, progress);
+    await waitForPresentedFrame(page, frameForProgress(progress), 1);
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(OUT, name), fullPage: false });
+  };
+
+  const light = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     colorScheme: "light",
   });
-  const page = await context.newPage();
-
-  const seek = async (time) => {
-    await page.evaluate((value) => {
-      const el = document.querySelector("[data-about-hero-video]");
-      if (!el) return;
-      el.pause();
-      el.currentTime = value;
-    }, time);
-    await page.waitForTimeout(450);
-  };
-
+  const page = await light.newPage();
   try {
     await page.goto(ABOUT, { waitUntil: "networkidle" });
-    await page.waitForFunction(
-      () => {
-        const el = document.querySelector("[data-about-hero-video]");
-        return Boolean(el && el.currentSrc && el.readyState >= 2);
-      },
-      undefined,
-      { timeout: 20000 },
-    );
-
-    // The film is auto-playing here; capture the running control before any
-    // external seek changes the controller's pause ownership.
-    await page.waitForTimeout(350);
+    await waitForFilmMode(page, true);
+    await waitForFilmReady(page);
     await page.screenshot({
-      path: path.join(OUT, "film-control-playing.png"),
+      path: path.join(OUT, "scroll-00-opening.png"),
     });
+    for (const [progress, name] of [
+      [0.25, "scroll-25.png"],
+      [0.5, "scroll-50.png"],
+      [0.75, "scroll-75.png"],
+      [1, "scroll-100.png"],
+    ]) {
+      await screenshotPhase(page, progress, name);
+    }
+    await screenshotPhase(page, 0.5, "scroll-reverse-50.png");
+    await screenshotPhase(page, 0.75, "scroll-reverse-75.png");
 
-    await seek(0.05);
-    await page.screenshot({ path: path.join(OUT, "film-opening-1440.png") });
-    await page.screenshot({
-      path: path.join(OUT, "film-control-paused.png"),
-    });
-
-    await seek(1.5);
-    await page.screenshot({ path: path.join(OUT, "film-mid-1440.png") });
-
-    await seek(2.95);
-    await page.screenshot({ path: path.join(OUT, "film-final-1440.png") });
-
-    // Let it reach the last frame so the control shows its "Replay film" state.
     await page.evaluate(() => {
-      const el = document.querySelector("[data-about-hero-video]");
-      if (!el) return;
-      el.play().catch(() => {});
-      el.currentTime = Math.max(0, el.duration - 0.08);
+      const runway = document.querySelector("[data-about-hero-runway]");
+      if (!runway) return;
+      const top = runway.getBoundingClientRect().top + window.scrollY;
+      const end = top + runway.getBoundingClientRect().height - window.innerHeight;
+      window.scrollTo(0, end + 380);
     });
     await page.waitForTimeout(900);
     await page.screenshot({
-      path: path.join(OUT, "film-control-ended.png"),
+      path: path.join(OUT, "release-into-story.png"),
     });
   } finally {
-    await context.close();
+    await light.close();
+  }
+
+  const dark = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    colorScheme: "dark",
+  });
+  const darkPage = await dark.newPage();
+  try {
+    await darkPage.goto(ABOUT, { waitUntil: "networkidle" });
+    await waitForFilmMode(darkPage, true);
+    await waitForFilmReady(darkPage);
+    await darkPage.screenshot({
+      path: path.join(OUT, "scroll-00-dark.png"),
+    });
+    await screenshotPhase(darkPage, 0.5, "scroll-50-dark.png");
+    await screenshotPhase(darkPage, 1, "scroll-100-dark.png");
+  } finally {
+    await dark.close();
   }
 
   // Poster-only presentation with JavaScript disabled.
@@ -2839,22 +3475,56 @@ async function captureRecording(browser) {
         .catch(() => {});
     });
 
+    await page.goto(ABOUT, { waitUntil: "networkidle" });
+    await waitForFilmMode(page, true);
+    await waitForFilmReady(page);
+    await page.waitForTimeout(600);
+
+    // Start the screencast on the opening frame, after the load and entrance,
+    // so the clip is the gesture narrative rather than page-load chrome.
     await client.send("Page.startScreencast", {
       format: "jpeg",
-      quality: 74,
+      quality: 82,
       maxWidth: 1440,
       maxHeight: 900,
       everyNthFrame: 1,
     });
 
-    await page.goto(ABOUT, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(1800);
+    const travel = await page.evaluate(() => {
+      const runway = document.querySelector("[data-about-hero-runway]");
+      return runway
+        ? runway.getBoundingClientRect().height - window.innerHeight
+        : 0;
+    });
 
-    for (let step = 1; step <= 14; step += 1) {
-      await page.evaluate((position) => window.scrollTo(0, position), step * 110);
-      await page.waitForTimeout(150);
-    }
+    const glide = async (from, to, steps, delay) => {
+      for (let step = 1; step <= steps; step += 1) {
+        const progress = from + ((to - from) * step) / steps;
+        await scrollToFilmProgress(page, progress);
+        await page.waitForTimeout(delay);
+      }
+    };
+
+    // Scroll down → the paw approaches → stop → the image freezes.
+    await glide(0, 0.62, 26, 65);
     await page.waitForTimeout(700);
+
+    // Scroll up → the gesture reverses.
+    await glide(0.62, 0.22, 16, 65);
+    await page.waitForTimeout(500);
+
+    // Scroll down → the connection completes and holds on the final frame.
+    await glide(0.22, 1, 26, 65);
+    await page.waitForTimeout(900);
+
+    // Release the sticky composition into the story.
+    await page.evaluate((distance) => {
+      const runway = document.querySelector("[data-about-hero-runway]");
+      if (!runway) return;
+      const top = runway.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top + distance + 420);
+    }, travel);
+    await page.waitForTimeout(900);
 
     await client.send("Page.stopScreencast");
     await context.close();
@@ -2877,7 +3547,7 @@ async function captureRecording(browser) {
     const input = Buffer.concat(
       frames.map((name) => fs.readFileSync(path.join(frameDir, name))),
     );
-    const target = path.join(OUT, "about-final-motion.webm");
+    const target = path.join(OUT, "about-scroll-motion.webm");
 
     const encode = spawnSync(
       ffmpeg,
@@ -2891,7 +3561,7 @@ async function captureRecording(browser) {
         "-vcodec",
         "mjpeg",
         "-framerate",
-        "12",
+        "24",
         "-i",
         "pipe:0",
         "-c:v",
@@ -2955,9 +3625,9 @@ async function captureRecording(browser) {
       await checkSaveData(browser);
       await captureFilmEvidence(browser);
       await checkFilm(browser);
+      await checkFilmFailure(browser);
+      await captureRecording(browser);
     }
-
-    await captureRecording(browser);
   } finally {
     await browser.close();
   }
@@ -2975,7 +3645,7 @@ async function captureRecording(browser) {
   } else {
     console.log(
       REAL_FILM_PRESENT
-        ? "RESULT PASS — DEL-ABOUT-MEDIA actual-film route checks"
+        ? "RESULT PASS — DEL-ABOUT-MEDIA-SCROLL actual-film route checks"
         : "RESULT PASS — DEL-ABOUT-B complete route checks",
     );
   }

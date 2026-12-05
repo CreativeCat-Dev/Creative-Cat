@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   ABOUT_HERO_ASSET_DIRECTORY,
   ABOUT_HERO_ASSET_FILES,
+  ABOUT_HERO_FILM_META,
   type AboutHeroMedia,
 } from "./about-hero.data";
 
@@ -14,9 +15,10 @@ import {
  * deliberately imports `node:fs` and must never be imported by a client
  * component.
  *
- * Priority is film → approved poster → code-native optical plate. A poster
- * without footage renders as a static hero with no video element and no dead
- * playback control. No file is generated, copied or substituted here.
+ * Priority is scroll derivative → master → approved poster → code-native
+ * optical plate. A poster without footage renders as a static hero with no
+ * source and no playback control. No file is generated, copied or substituted
+ * here.
  */
 
 export function getAboutHeroMedia(): AboutHeroMedia {
@@ -27,17 +29,24 @@ export function getAboutHeroMedia(): AboutHeroMedia {
     return existsSync(onDisk) ? `/${ABOUT_HERO_ASSET_DIRECTORY}/${file}` : null;
   };
 
-  const desktopFilm = resolve(ABOUT_HERO_ASSET_FILES.desktop);
+  const master = resolve(ABOUT_HERO_ASSET_FILES.desktop);
+  const scrub = resolve(ABOUT_HERO_ASSET_FILES.scrub);
+  const filmSource = scrub ?? master;
   const desktopPoster = resolve(ABOUT_HERO_ASSET_FILES.poster);
 
   return {
-    film: desktopFilm
+    film: filmSource
       ? {
-          desktop: desktopFilm,
+          desktop: filmSource,
+          master: master ?? undefined,
           mobile: resolve(ABOUT_HERO_ASSET_FILES.mobile) ?? undefined,
           poster: desktopPoster ?? undefined,
+          posterConnected:
+            resolve(ABOUT_HERO_ASSET_FILES.posterConnected) ?? undefined,
           posterMobile:
             resolve(ABOUT_HERO_ASSET_FILES.posterMobile) ?? undefined,
+          fps: ABOUT_HERO_FILM_META.fps,
+          frames: ABOUT_HERO_FILM_META.frames,
         }
       : null,
     poster: desktopPoster

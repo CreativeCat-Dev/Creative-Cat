@@ -3,10 +3,9 @@
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { useRef, type ReactNode } from "react";
-import { getScrollTrigger } from "@/lib/scroll-trigger";
 
 /**
- * DEL-ABOUT-A — hero entrance and restrained scroll exit.
+ * DEL-ABOUT-A / DEL-ABOUT-MEDIA-SCROLL — hero entrance only.
  *
  * Nothing is hidden before hydration: the server paints the finished hero, the
  * from-states are applied after mount, and a hero that hydrated after the
@@ -15,13 +14,15 @@ import { getScrollTrigger } from "@/lib/scroll-trigger";
  *
  * Property ownership is split so no two animations fight:
  *
- * - the stage owns the scroll-linked scale;
  * - the optical plate owns its entrance scale;
- * - the copy block owns its scroll-linked lift;
  * - the type lines, eyebrow and meta own their entrance offsets.
  *
- * There is no pin, no extra scroll runway and no video seeking. Reduced motion
- * removes every tween and asserts the final state.
+ * Scroll progress, the frame scrub and the restrained end-of-hero exit are
+ * owned by the single section-local ScrollTrigger inside `AboutHeroFilm`. This
+ * component deliberately creates no ScrollTrigger and no pin, so the page has
+ * one scroll system for the hero rather than two.
+ *
+ * Reduced motion removes every tween and asserts the final state.
  */
 
 const LATE_HYDRATION_BUDGET_MS = 200;
@@ -41,75 +42,53 @@ export function AboutHeroMotion({ children }: { children: ReactNode }) {
       const eyebrow = q("[data-about-hero-eyebrow]");
       const lines = q("[data-about-hero-line]");
       const meta = q("[data-about-hero-meta]");
-      const copy = q("[data-about-hero-foot]");
 
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        let entrance: gsap.core.Timeline | null = null;
-
         const fcp = performance.getEntriesByName("first-contentful-paint").at(0);
         const lateHydration = Boolean(
           fcp && performance.now() - fcp.startTime > LATE_HYDRATION_BUDGET_MS,
         );
 
-        if (!lateHydration) {
-          entrance = gsap.timeline({ defaults: { ease: "power3.out" } });
+        if (lateHydration) return;
 
-          entrance
-            .fromTo(
-              plate,
-              { scale: 1.035 },
-              { scale: 1, duration: 1.5, ease: "power2.out" },
-              0,
-            )
-            .fromTo(
-              connection,
-              { strokeDashoffset: 1 },
-              { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut" },
-              0.5,
-            )
-            .fromTo(
-              eyebrow,
-              { opacity: 0, y: 8 },
-              { opacity: 1, y: 0, duration: 0.5 },
-              0.1,
-            )
-            .fromTo(
-              lines,
-              { opacity: 0, y: 26 },
-              { opacity: 1, y: 0, duration: 0.75, stagger: 0.1 },
-              0.25,
-            )
-            .fromTo(
-              meta,
-              { opacity: 0, y: 14 },
-              { opacity: 1, y: 0, duration: 0.6 },
-              0.7,
-            );
-        }
+        const entrance = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        // Register the plugin before the first scrollTrigger config is read.
-        getScrollTrigger();
-
-        // Scroll-linked exit only. The fixed navbar is untouched and the
-        // scroll cue stays visible, so a focused link never fades away.
-        const exit = gsap.timeline({
-          scrollTrigger: {
-            trigger: root,
-            start: "top top",
-            end: "bottom top",
-            scrub: 0.4,
-          },
-        });
-
-        exit.to(stage, { scale: 0.965, ease: "none" }, 0);
-        exit.to(copy, { y: -22, ease: "none" }, 0);
+        entrance
+          .fromTo(
+            plate,
+            { scale: 1.035 },
+            { scale: 1, duration: 1.5, ease: "power2.out" },
+            0,
+          )
+          .fromTo(
+            connection,
+            { strokeDashoffset: 1 },
+            { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut" },
+            0.5,
+          )
+          .fromTo(
+            eyebrow,
+            { opacity: 0, y: 8 },
+            { opacity: 1, y: 0, duration: 0.5 },
+            0.1,
+          )
+          .fromTo(
+            lines,
+            { opacity: 0, y: 26 },
+            { opacity: 1, y: 0, duration: 0.75, stagger: 0.1 },
+            0.25,
+          )
+          .fromTo(
+            meta,
+            { opacity: 0, y: 14 },
+            { opacity: 1, y: 0, duration: 0.6 },
+            0.7,
+          );
 
         return () => {
-          entrance?.kill();
-          exit.scrollTrigger?.kill();
-          exit.kill();
+          entrance.kill();
         };
       });
 

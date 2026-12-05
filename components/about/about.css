@@ -7,10 +7,12 @@
  * overrides them without reading `resolvedTheme` in JavaScript.
  *
  * Property ownership:
- * - the hero stage owns the scroll-linked scale (GSAP);
+ * - the hero runway owns the scroll length only when JavaScript enables it;
+ * - the motion wrapper is the native sticky stage (no GSAP pin);
  * - the media frame owns the 16:9 fit and the edge mask, no transform;
  * - the plate frame owns layout position, the SVG owns its entrance scale;
- * - the hero foot owns the scroll-linked lift;
+ * - the film controller's one ScrollTrigger writes the stage scale, the foot
+ *   lift and the progress rail; the entrance owns only its own offsets;
  * - the type lines own their entrance offsets.
  */
 
@@ -54,6 +56,47 @@
   max-width: var(--about-max);
   margin-inline: auto;
   padding-inline: var(--about-gutter);
+}
+
+/* DEL-ABOUT-MEDIA-SCROLL — the scroll runway is inert until JavaScript has
+   confirmed the sticky experience is appropriate. A no-JS, reduced-motion,
+   Save-Data or short-viewport visitor therefore never gets a taller document or
+   a blank corridor; the hero simply scrolls away in natural flow. */
+[data-about-hero-runway] {
+  position: relative;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] {
+  height: 200svh;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] > [data-about-hero-motion] {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+[data-about-hero-runway][data-about-hero-scroll]
+  > [data-about-hero-motion]
+  > [data-about-hero] {
+  height: 100%;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-stage],
+[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-foot] {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-about-hero-runway][data-about-hero-scroll] {
+    height: auto;
+  }
+
+  [data-about-hero-runway][data-about-hero-scroll]
+    > [data-about-hero-motion] {
+    position: static;
+    height: auto;
+  }
 }
 
 /* -------------------------------------------------------------------- hero */
@@ -185,9 +228,23 @@
      gesture instead of letting the two collide. */
   --about-media-height: clamp(
     0px,
-    min(56vh, calc(100svh - 24rem)),
+    min(56vh, calc(100svh - 24rem), 56.25vw),
     760px
   );
+}
+
+/* Between 1024 and 1279 the headline and metadata still share one column, so
+   the foot is taller than the 24rem reserve assumes. A 30rem reserve gives the
+   stacked type a clear band at 1024x768 and 1200x800 without changing the
+   1280+ two-column composition. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  [data-about-hero][data-hero-media] {
+    --about-media-height: clamp(
+      0px,
+      min(56vh, calc(100svh - 30rem), 56.25vw),
+      760px
+    );
+  }
 }
 
 @media (min-width: 1200px) {
@@ -437,47 +494,44 @@
   letter-spacing: 0.04em;
 }
 
-[data-about-film-control] {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--about-rule-strong);
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--background) 72%, transparent);
-  backdrop-filter: blur(6px);
-  color: var(--foreground);
+/* The scroll instruction replaces the retired Play/Pause/Replay control. The
+   rail is decorative: the film is aria-hidden, and every word of meaning stays
+   in the H1, support line and caption. */
+[data-about-film-scroll] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: min(200px, 100%);
+}
+
+[data-about-film-instruction] {
+  color: var(--about-accent-text);
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
 }
 
-[data-about-film-control]:hover {
-  border-color: var(--primary);
+[data-about-film-progress] {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: var(--about-rule-strong);
+  overflow: hidden;
 }
 
-[data-about-film-icon] {
-  display: inline-flex;
-  width: 14px;
-  height: 14px;
-  color: var(--primary);
-}
-
-[data-about-film-icon] svg {
+[data-about-film-progress-fill] {
+  display: block;
   width: 100%;
   height: 100%;
-  fill: currentColor;
+  background: var(--primary);
+  transform: scaleX(var(--about-film-progress, 0));
+  transform-origin: left center;
 }
 
-[data-about-cue]:focus-visible,
-[data-about-film-control]:focus-visible {
+[data-about-cue]:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 4px;
   border-radius: 2px;
@@ -1328,7 +1382,6 @@
   [data-about-cue] svg,
   [data-about-hero-video],
   .about-hero-poster,
-  [data-about-film-control],
   [data-about-gallery-frame],
   [data-about-gallery-arrow],
   [data-about-gallery-all] svg {
@@ -1340,8 +1393,10 @@
 
 /* Tablet portrait: the complete 16:9 frame sits in its own band under the
    eyebrow. Nothing is cropped horizontally, so the paw and the hand both stay
-   in frame while the headline keeps the lower region. */
-@media (min-width: 768px) and (max-width: 1199px) {
+   in frame while the headline keeps the lower region. From 1024px upward the
+   hero follows the desktop band, which is capped by 56.25vw so a tall narrow
+   desktop can never push the frame wider than the viewport. */
+@media (min-width: 768px) and (max-width: 1023px) {
   [data-about-hero][data-hero-media] [data-about-hero-stage] {
     top: clamp(112px, 15vh, 148px);
     height: auto;

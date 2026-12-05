@@ -1,53 +1,48 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ABOUT_HERO_CAPTION } from "./about.content";
-import type { AboutHeroFilmAssets } from "./about-hero.data";
+import { useEffect, useRef, useState } from "react";
+import { getLenis } from "@/lib/lenis";
+import { getScrollTrigger } from "@/lib/scroll-trigger";
+import {
+  ABOUT_HERO_CAPTION,
+  ABOUT_HERO_FILM_INSTRUCTION,
+} from "./about.content";
+import { ABOUT_HERO_FILM_META, type AboutHeroFilmAssets } from "./about-hero.data";
+import { createAboutHeroScrubber } from "./about-hero-scroll";
 
 /**
- * DEL-ABOUT-A / DEL-ABOUT-MEDIA — one authoritative hero film lifecycle.
+ * DEL-ABOUT-A / DEL-ABOUT-MEDIA / DEL-ABOUT-MEDIA-SCROLL — the one Human × Cat
+ * media controller.
  *
  * Contract:
  *
- * 1. The server renders the poster and every word of copy. The poster is the
- *    first frame of the delivered three-second master, so the hand-off is
- *    frame-continuous. The film is decorative, silent and hidden from
- *    assistive technology; the H1, support line and caption carry the meaning.
- * 2. The video and poster live inside one 16:9 media frame so the landscape
- *    master is never stretched or macro-cropped to the hero.
- * 3. No source is assigned until playback is eligible. Eligibility is 35% of
- *    the viewport covered by the hero, measured from the observer rect rather
- *    than `intersectionRatio`, so a hero taller than the viewport can still
- *    become eligible.
- * 4. It plays once. It never loops, never scrubs with scroll and never seeks
- *    except when the visitor presses Replay. The master is three seconds; there
- *    is no artificial hold or countdown before the page stays interactive.
- * 5. Visibility suspension, hidden-tab suspension and user pause are separate
- *    states. Suspension keeps the playback intent, user pause clears it.
- * 6. Reduced motion and Save-Data suppress automatic loading. The visible
- *    control remains the explicit opt-in.
- * 7. The control is rendered only after hydration, so the no-JS page has no
- *    dead button.
- * 8. Every listener, observer and play promise is scoped to the mount. Stale
- *    callbacks cannot write state after the route has changed.
+ * 1. The server renders the first-frame poster and every word of copy. The film
+ *    is decorative, silent and hidden from assistive technology; the H1, support
+ *    line and caption carry the meaning.
+ * 2. The film is a frame source, never a playback. Scroll position is the only
+ *    clock: there is no autoplay, no loop and no independent RAF loop.
+ * 3. The scroll experience is an enhancement. It runs only when the reader has
+ *    not asked for reduced motion, has not enabled Save-Data, has a desktop
+ *    viewport and the hero's content actually fits its sticky stage. Otherwise
+ *    the complete landscape still is shown and no media byte is fetched.
+ * 4. The outer runway and the sticky stage are added by JavaScript, so a no-JS
+ *    or reduced-motion visitor never receives a 200svh blank corridor.
+ * 5. The source is withheld until the hero corridor is near the viewport, and a
+ *    restored scroll inside the hero resolves to its correct frame.
+ * 6. One section-local ScrollTrigger owns progress. It drives the seek target,
+ *    the progress indicator and the restrained end-of-hero exit. No GSAP pin is
+ *    used; the sticky stage is native CSS.
+ * 7. A focusable playback control is deliberately absent: the composition is
+ *    read by scrolling, and the equivalent static presentation is always
+ *    available. There is no dead button without JavaScript.
+ * 8. Every listener, observer, seek and ScrollTrigger is scoped to the mount.
  */
 
-type Phase = "idle" | "loading" | "playing" | "paused" | "ended" | "failed";
+type Mode = "pending" | "scroll" | "static";
 
-const VISIBILITY_THRESHOLD = 0.35;
-const OBSERVER_THRESHOLDS = Array.from({ length: 21 }, (_, index) => index / 20);
-
-function labelFor(phase: Phase, started: boolean): string {
-  if (phase === "failed") return "Retry film";
-  if (!started) return "Play film";
-  if (phase === "ended") return "Replay film";
-  if (phase === "playing") return "Pause film";
-  return "Resume film";
-}
-
-function isReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+const DESKTOP_QUERY = "(min-width: 1024px)";
+const CORRIDOR_VISIBILITY = 0.25;
+const EXIT_START = 0.82;
 
 function isSaveData(): boolean {
   const connection = (
@@ -56,265 +51,338 @@ function isSaveData(): boolean {
   return connection?.saveData === true;
 }
 
-/** Hydration flag without a setState-in-effect cascading render. */
-const subscribeHydrated = () => () => {};
-const getHydrated = () => true;
-const getServerHydrated = () => false;
-
-function useHydrated(): boolean {
-  return useSyncExternalStore(subscribeHydrated, getHydrated, getServerHydrated);
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value));
 }
 
 export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const actionRef = useRef<() => void>(() => {});
+  const uiRef = useRef<HTMLDivElement>(null);
 
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [started, setStarted] = useState(false);
-  const [hasPlayed, setHasPlayed] = useState(false);
-  const hydrated = useHydrated();
+  const [mode, setMode] = useState<Mode>("pending");
+  const [presented, setPresented] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [posterSrc, setPosterSrc] = useState<string | undefined>(assets.poster);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    let mounted = true;
-    let observer: IntersectionObserver | null = null;
-    let startedLocal = false;
-    let desired = false;
-    let ended = false;
-    let visible = false;
-    let phaseLocal: Phase = "idle";
+    const section = video.closest<HTMLElement>("[data-about-hero]");
+    const runway = video.closest<HTMLElement>("[data-about-hero-runway]");
+    if (!section || !runway) return;
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const desktopQuery = window.matchMedia(DESKTOP_QUERY);
 
-    const update = (next: Phase) => {
-      phaseLocal = next;
-      if (mounted) setPhase(next);
+    let disposed = false;
+    let started = false;
+    let stopCurrent: (() => void) | null = null;
+    let resizeTimer = 0;
+
+    const environmentEligible = () =>
+      !motionQuery.matches &&
+      !isSaveData() &&
+      desktopQuery.matches &&
+      section.scrollHeight <= window.innerHeight + 1;
+
+    const showStatic = () => {
+      setMode("static");
+      setPresented(false);
+      setFailed(false);
+      setPosterSrc(assets.posterConnected ?? assets.poster);
     };
 
-    const canAutoplay = () => !isReducedMotion() && !isSaveData();
+    const startScroll = (): (() => void) => {
+      started = true;
+      runway.setAttribute("data-about-hero-scroll", "");
+      setMode("scroll");
+      setPresented(false);
+      setFailed(false);
+      setPosterSrc(assets.poster);
 
-    const chooseSource = () => {
-      if (assets.mobile && window.matchMedia("(max-width: 767px)").matches) {
-        return assets.mobile;
-      }
-      return assets.desktop;
-    };
-
-    const attemptPlay = () => {
-      if (!mounted) return;
-      const promise = video.play();
-      if (!promise) return;
-
-      promise.catch((error: unknown) => {
-        if (!mounted) return;
-        if (error instanceof DOMException) {
-          // A newer play/pause call or a route change interrupted this one.
-          if (error.name === "AbortError") return;
-          // Autoplay policy refused; keep the poster and let the visitor opt in.
-          if (error.name === "NotAllowedError") {
-            desired = false;
-            update("paused");
-            return;
+      let posterHidden = false;
+      const scrubber = createAboutHeroScrubber({
+        video,
+        fps: assets.fps ?? ABOUT_HERO_FILM_META.fps,
+        expectedFrames: assets.frames ?? ABOUT_HERO_FILM_META.frames,
+        onPresent: (frame) => {
+          if (disposed) return;
+          const stats = scrubber.stats();
+          video.dataset.presentedFrame = String(frame);
+          video.dataset.seeks = String(stats.seeks);
+          video.dataset.lastSeekMs =
+            stats.lastSeekMs === null ? "" : String(stats.lastSeekMs);
+          // Hide the poster only once an actual seek has delivered a frame.
+          // Until then the poster is frame zero and is already truthful.
+          if (!posterHidden && stats.seeks > 0) {
+            posterHidden = true;
+            setPresented(true);
           }
-        }
-        desired = false;
-        video.dataset.failed = "true";
-        update("failed");
+        },
       });
-    };
+      scrubber.attach();
 
-    const startPlayback = (force: boolean) => {
-      if (!startedLocal) {
-        if (!force && !canAutoplay()) return;
-        startedLocal = true;
-        if (mounted) setStarted(true);
-        update("loading");
-        video.src = chooseSource();
+      let sourceAssigned = false;
+      let usingMaster = false;
+      let sourceFailed = false;
+
+      const assignSource = (source: string, master: boolean) => {
+        if (disposed) return;
+        sourceAssigned = true;
+        usingMaster = master;
+        video.preload = "auto";
+        video.src = source;
         video.load();
-      }
+      };
 
-      ended = false;
-      desired = true;
-      attemptPlay();
-    };
+      const ensureSource = () => {
+        if (disposed || sourceAssigned || sourceFailed) return;
+        assignSource(assets.desktop, false);
+      };
 
-    const pauseForSuspension = () => {
-      // Keep `desired` true: this pause is ours, not the visitor's.
-      if (!video.paused) video.pause();
-    };
-
-    const resumeIfEligible = () => {
-      if (!startedLocal || !desired || ended) return;
-      if (document.hidden || !visible) return;
-      if (!video.paused) return;
-      attemptPlay();
-    };
-
-    const onPlaying = () => {
-      if (!mounted) return;
-      update("playing");
-      setHasPlayed(true);
-    };
-
-    const onPause = () => {
-      if (!mounted) return;
-      if (video.ended) return;
-      if (!desired) update("paused");
-    };
-
-    const onEnded = () => {
-      if (!mounted) return;
-      ended = true;
-      desired = false;
-      update("ended");
-    };
-
-    const onError = () => {
-      if (!mounted) return;
-      desired = false;
-      video.dataset.failed = "true";
-      update("failed");
-    };
-
-    const onVisibilityChange = () => {
-      if (document.hidden) {
-        pauseForSuspension();
-        return;
-      }
-      resumeIfEligible();
-    };
-
-    const onMotionPreferenceChange = () => {
-      if (!motionQuery.matches) return;
-      if (video.paused) return;
-      desired = false;
-      video.pause();
-      update("paused");
-    };
-
-    // The control delegates here so the effect closes over one set of refs.
-    actionRef.current = () => {
-      if (!mounted) return;
-
-      if (phaseLocal === "failed") {
-        delete video.dataset.failed;
-        startedLocal = false;
-        if (mounted) setStarted(false);
-        startPlayback(true);
-        return;
-      }
-
-      if (ended) {
-        ended = false;
-        video.currentTime = 0;
-        startPlayback(true);
-        return;
-      }
-
-      if (desired) {
-        // Covers both a running film and a visibility-suspended one.
-        desired = false;
+      const onSourceError = () => {
+        if (disposed) return;
+        // One recovery: the preserved master is a full re-encode of the same
+        // footage and can still be scrubbed, just less responsively.
+        if (!usingMaster && assets.master && assets.master !== assets.desktop) {
+          sourceAssigned = false;
+          assignSource(assets.master, true);
+          return;
+        }
+        sourceFailed = true;
+        video.dataset.failed = "true";
         video.pause();
-        update("paused");
-        return;
+        scrubber.setActive(false);
+        setFailed(true);
+      };
+      video.addEventListener("error", onSourceError);
+
+      const stage = section.querySelector<HTMLElement>(
+        "[data-about-hero-stage]",
+      );
+      const foot = section.querySelector<HTMLElement>("[data-about-hero-foot]");
+
+      const applyProgress = (value: number) => {
+        const progress = clamp01(value);
+        const frameCount = scrubber.stats().frameCount;
+        const desired = Math.round(progress * Math.max(0, frameCount - 1));
+
+        video.dataset.desiredFrame = String(desired);
+        scrubber.setDesiredFrame(desired);
+
+        // A scroll update is also the reliable reactivation signal: coming back
+        // from deep in the story can re-enter the corridor without crossing an
+        // observer threshold, so coverage is evaluated on every update.
+        const box = runway.getBoundingClientRect();
+        const visible =
+          Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+        const near = visible >= window.innerHeight * CORRIDOR_VISIBILITY;
+        if (near) ensureSource();
+        scrubber.setActive(near);
+
+        if (uiRef.current) {
+          uiRef.current.style.setProperty(
+            "--about-film-progress",
+            progress.toFixed(4),
+          );
+          uiRef.current.dataset.progress = progress.toFixed(3);
+        }
+
+        // One restrained exit, owned by the same trigger as the frame scrub.
+        const exit = clamp01((progress - EXIT_START) / (1 - EXIT_START));
+        if (stage) {
+          stage.style.transform = `scale(${(1 - exit * 0.03).toFixed(4)})`;
+        }
+        if (foot) {
+          foot.style.transform = `translateY(${(-exit * 16).toFixed(2)}px)`;
+        }
+      };
+
+      // The runway was just inserted, so a direct hash target that the browser
+      // resolved against the shorter document must be re-resolved before the
+      // section trigger is created; otherwise the trigger's first refresh would
+      // evaluate the pre-anchor position and could fetch the media.
+      if (window.location.hash.length > 1) {
+        const target = document.querySelector<HTMLElement>(window.location.hash);
+        if (target) {
+          const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+          const top =
+            target.getBoundingClientRect().top + window.scrollY - margin;
+          const lenis = getLenis();
+          if (lenis) lenis.scrollTo(top, { immediate: true });
+          else window.scrollTo(0, top);
+        }
       }
 
-      startPlayback(true);
+      const ScrollTrigger = getScrollTrigger();
+      const trigger = ScrollTrigger.create({
+        trigger: runway,
+        start: "top top",
+        end: "bottom bottom",
+        invalidateOnRefresh: true,
+        onUpdate: (self) => applyProgress(self.progress),
+        onRefresh: (self) => applyProgress(self.progress),
+      });
+
+      const onLoadedMetadata = () => applyProgress(trigger.progress);
+      video.addEventListener("loadedmetadata", onLoadedMetadata);
+
+      ScrollTrigger.refresh();
+      applyProgress(trigger.progress);
+
+      const corridorVisible = () => {
+        const box = runway.getBoundingClientRect();
+        const visible =
+          Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
+        return visible >= window.innerHeight * CORRIDOR_VISIBILITY;
+      };
+
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          const rect = entry.boundingClientRect;
+          const visible =
+            Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
+          if (visible >= window.innerHeight * CORRIDOR_VISIBILITY) {
+            ensureSource();
+            scrubber.setActive(true);
+            applyProgress(trigger.progress);
+          } else {
+            scrubber.setActive(false);
+          }
+        },
+        { threshold: 0 },
+      );
+      observer.observe(runway);
+
+      // The observer's first callback is asynchronous; the initial state must
+      // be correct immediately so a top-of-page visit starts loading at once.
+      if (corridorVisible()) {
+        ensureSource();
+        scrubber.setActive(true);
+      } else {
+        scrubber.setActive(false);
+      }
+
+      const onVisibilityChange = () => {
+        if (document.hidden) return;
+        if (!corridorVisible()) return;
+        ensureSource();
+        scrubber.setActive(true);
+        applyProgress(trigger.progress);
+      };
+      document.addEventListener("visibilitychange", onVisibilityChange);
+
+      return () => {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        video.removeEventListener("loadedmetadata", onLoadedMetadata);
+        video.removeEventListener("error", onSourceError);
+        observer.disconnect();
+        trigger.kill();
+        scrubber.dispose();
+        video.pause();
+        video.removeAttribute("src");
+        video.removeAttribute("data-presented-frame");
+        video.removeAttribute("data-desired-frame");
+        video.removeAttribute("data-seeks");
+        video.removeAttribute("data-last-seek-ms");
+        video.removeAttribute("data-failed");
+        video.load();
+        runway.removeAttribute("data-about-hero-scroll");
+        if (stage) stage.style.transform = "";
+        if (foot) foot.style.transform = "";
+        if (uiRef.current) {
+          uiRef.current.style.removeProperty("--about-film-progress");
+          delete uiRef.current.dataset.progress;
+        }
+      };
     };
 
-    video.addEventListener("playing", onPlaying);
-    video.addEventListener("pause", onPause);
-    video.addEventListener("ended", onEnded);
-    video.addEventListener("error", onError);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    motionQuery.addEventListener("change", onMotionPreferenceChange);
+    const evaluate = () => {
+      if (disposed) return;
+      if (environmentEligible()) {
+        if (!started) stopCurrent = startScroll();
+        return;
+      }
+      if (started) {
+        started = false;
+        stopCurrent?.();
+        stopCurrent = null;
+      }
+      showStatic();
+    };
 
-    const trigger =
-      video.closest<HTMLElement>("[data-about-hero]") ?? (video as HTMLElement);
+    const onResize = () => {
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(evaluate, 220);
+    };
 
-    observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[entries.length - 1];
-        if (!entry) return;
+    evaluate();
 
-        const rect = entry.boundingClientRect;
-        const viewport = window.innerHeight || 1;
-        const visiblePixels = Math.max(
-          0,
-          Math.min(rect.bottom, viewport) - Math.max(rect.top, 0),
-        );
-        const coverage = visiblePixels / viewport;
-        visible = coverage >= VISIBILITY_THRESHOLD;
+    window.addEventListener("resize", onResize);
+    motionQuery.addEventListener("change", evaluate);
+    desktopQuery.addEventListener("change", evaluate);
 
-        if (!visible) {
-          pauseForSuspension();
-          return;
-        }
-
-        if (!startedLocal) {
-          startPlayback(false);
-          return;
-        }
-
-        resumeIfEligible();
-      },
-      { threshold: OBSERVER_THRESHOLDS },
-    );
-
-    observer.observe(trigger);
+    // Enlarged reader type grows the hero without firing a window resize.
+    // Observing the inner grid catches that and returns the hero to natural
+    // flow instead of forcing a sticky stage whose content no longer fits.
+    let contentObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      contentObserver = new ResizeObserver(onResize);
+      const inner = section.querySelector<HTMLElement>("[data-about-hero-inner]");
+      const foot = section.querySelector<HTMLElement>("[data-about-hero-foot]");
+      contentObserver.observe(inner ?? section);
+      if (foot) contentObserver.observe(foot);
+    }
 
     return () => {
-      mounted = false;
-      actionRef.current = () => {};
-      observer?.disconnect();
-      video.removeEventListener("playing", onPlaying);
-      video.removeEventListener("pause", onPause);
-      video.removeEventListener("ended", onEnded);
-      video.removeEventListener("error", onError);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-      motionQuery.removeEventListener("change", onMotionPreferenceChange);
-
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
+      disposed = true;
+      window.clearTimeout(resizeTimer);
+      contentObserver?.disconnect();
+      window.removeEventListener("resize", onResize);
+      motionQuery.removeEventListener("change", evaluate);
+      desktopQuery.removeEventListener("change", evaluate);
+      stopCurrent?.();
+      stopCurrent = null;
     };
   }, [assets]);
 
-  const label = labelFor(phase, started);
-  const poster = assets.poster;
+  const posterAvailable = Boolean(posterSrc);
+  const posterHidden = presented && !failed;
 
   return (
     <>
-      <div data-about-hero-stage aria-hidden="true">
+      <div data-about-hero-stage data-film-mode={mode} aria-hidden="true">
         <div data-about-hero-media-frame>
           <video
             ref={videoRef}
             data-about-hero-video
-            data-film-started={started ? "" : undefined}
             className="about-hero-video"
             muted
             playsInline
             preload="none"
             disablePictureInPicture
             tabIndex={-1}
+            aria-hidden="true"
+            data-frame-count={assets.frames}
           />
 
-          {poster ? (
+          {posterAvailable ? (
             <picture
               data-about-hero-poster
-              data-hidden={hasPlayed && phase !== "failed" ? "" : undefined}
+              data-hidden={posterHidden ? "" : undefined}
               className="about-hero-poster"
             >
-              {assets.posterMobile ? (
+              {assets.posterMobile && posterSrc === assets.poster ? (
                 <source
                   media="(max-width: 767px)"
                   srcSet={assets.posterMobile}
                 />
               ) : null}
               <img
-                src={poster}
+                src={posterSrc}
                 alt=""
                 loading="eager"
                 decoding="async"
@@ -325,29 +393,17 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
         </div>
       </div>
 
-      <div data-about-hero-film-ui>
+      <div ref={uiRef} data-about-hero-film-ui data-mode={mode}>
         <p data-about-film-caption>{ABOUT_HERO_CAPTION}</p>
-        {hydrated ? (
-          <button
-            type="button"
-            data-about-film-control
-            data-state={phase}
-            onClick={() => actionRef.current()}
-          >
-            <span data-about-film-icon aria-hidden="true">
-              {phase === "playing" && started ? (
-                <svg viewBox="0 0 12 12" focusable="false">
-                  <rect x="2" y="1.5" width="2.5" height="9" />
-                  <rect x="7.5" y="1.5" width="2.5" height="9" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 12 12" focusable="false">
-                  <path d="M3 1.5 10.5 6 3 10.5Z" />
-                </svg>
-              )}
+        {mode === "scroll" ? (
+          <div data-about-film-scroll>
+            <span data-about-film-instruction>
+              {ABOUT_HERO_FILM_INSTRUCTION}
             </span>
-            <span data-about-film-label>{label}</span>
-          </button>
+            <span data-about-film-progress aria-hidden="true">
+              <span data-about-film-progress-fill />
+            </span>
+          </div>
         ) : null}
       </div>
     </>
