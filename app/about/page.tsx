@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { AboutGallery } from "@/components/about/about-gallery";
 import { AboutHero } from "@/components/about/about-hero";
+import { AboutPhilosophy } from "@/components/about/about-philosophy";
 import { AboutPrinciples } from "@/components/about/about-principles";
 import { AboutStory } from "@/components/about/about-story";
+import { Testimonials } from "@/components/sections/testimonials/testimonials";
 import "@/components/about/about.css";
 
 export const metadata: Metadata = {
@@ -11,18 +14,22 @@ export const metadata: Metadata = {
 };
 
 /**
- * DEL-ABOUT-A — The Quiet Connection, part one.
+ * DEL-ABOUT-B — The Quiet Connection, complete.
  *
- * Scope is the Human × Cat hero, the Inside Our Imagination story with its five
- * practice attributes, and the three creative principles. The gallery,
- * philosophy and testimonial integration belong to DEL-ABOUT-B; no empty space
- * is reserved for them.
+ * The route is one editorial experience: the Human × Cat hero, Inside Our
+ * Imagination with the five practice attributes, the three creative principles,
+ * Beyond the Ordinary, Our Creative Philosophy, the shared approval-gated
+ * testimonials, and the shared Doodle Crew footer.
  *
- * The route keeps `data-about-page` and the theme-following header surface, so
- * the navbar and the shared footer behave exactly as they do on the homepage and
- * Services. The hero reads the owner's film from `public/about/hero/` at build
- * time; when it is absent the code-native optical plate renders and no video
- * element, media request or playback control exists.
+ * The testimonials component is mounted, not copied. It renders nothing at all
+ * in a production build without a publication-approved collection, so the page
+ * moves from philosophy straight to the footer instead of reserving an empty
+ * section. Development builds keep their clearly labelled fixtures.
+ *
+ * The route keeps `data-about-page` and the theme-following header surface. The
+ * hero reads the owner's film from `public/about/hero/` at build time; when it
+ * is absent the code-native optical plate renders and no video element, media
+ * request or playback control exists.
  */
 export default function AboutPage() {
   return (
@@ -34,6 +41,9 @@ export default function AboutPage() {
       <AboutHero />
       <AboutStory />
       <AboutPrinciples />
+      <AboutGallery />
+      <AboutPhilosophy />
+      <Testimonials />
     </main>
   );
 }

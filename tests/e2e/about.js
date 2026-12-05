@@ -1,11 +1,13 @@
 "use strict";
 
 /*
- * DEL-ABOUT-A — The Quiet Connection route verification.
+ * DEL-ABOUT-A / DEL-ABOUT-B — The Quiet Connection route verification.
  *
- * Read-only checks against a running site. The suite covers the A scope only:
- * the Human × Cat hero (film or optical plate), Inside Our Imagination with the
- * five practice attributes, and the three creative principles.
+ * Read-only checks against a running site. The suite covers the complete About
+ * route: the Human × Cat hero (film or optical plate), Inside Our Imagination
+ * with the five practice attributes, the three creative principles, Beyond the
+ * Ordinary with five canonical projects, Our Creative Philosophy and the shared
+ * approval-gated testimonials.
  *
  *   HERO_BASE_URL=http://localhost:3100/ node tests/e2e/about.js
  *
@@ -14,8 +16,15 @@
  *
  *   ABOUT_EXPECT_FILM=1 HERO_BASE_URL=http://localhost:3100/ node tests/e2e/about.js
  *
- * Evidence is written to tests/.local/out/about. Fixture media is never part of
- * the production build and this script never writes to public/.
+ * The default run expects a production build: no film, no approved
+ * testimonials and no reserved testimonial gap. Point the fixture mode at a
+ * development server to verify the shared component's labelled fixtures:
+ *
+ *   ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1 HERO_BASE_URL=http://localhost:3000/ \
+ *     node tests/e2e/about.js
+ *
+ * Evidence is written to tests/.local/out/about-final. Fixture media is never
+ * part of the production build and this script never writes to public/.
  */
 
 const fs = require("node:fs");
@@ -26,8 +35,11 @@ const { out } = require("../lib/paths");
 
 const BASE = process.env.HERO_BASE_URL || "http://localhost:3100/";
 const ABOUT = new URL("about", BASE).href;
-const OUT = out(process.env.ABOUT_OUT || "about");
+const OUT = out(process.env.ABOUT_OUT || "about-final");
 const EXPECT_FILM = process.env.ABOUT_EXPECT_FILM === "1";
+const EXPECT_TESTIMONIAL_FIXTURE =
+  process.env.ABOUT_EXPECT_TESTIMONIAL_FIXTURE === "1";
+const BASELINE_HEIGHT = Number(process.env.ABOUT_BASELINE_HEIGHT || 3888);
 
 const PRACTICES = [
   "Strategy",
@@ -38,6 +50,58 @@ const PRACTICES = [
 ];
 
 const PRINCIPLES = ["Curiosity", "Character", "Craft"];
+
+/**
+ * The gallery in DOM/composition order. Artwork sizes are the canonical
+ * intrinsic dimensions in `lib/work.ts`; the suite asserts them rather than
+ * trusting the presentation data.
+ */
+const GALLERY = [
+  {
+    slug: "right-sight",
+    name: "Right Sight",
+    category: "Branding",
+    href: "/work/right-sight",
+    width: 1254,
+    height: 1254,
+  },
+  {
+    slug: "zero",
+    name: "Zero",
+    category: "Branding",
+    href: "/work/zero",
+    width: 1672,
+    height: 941,
+  },
+  {
+    slug: "exciting-sundarban",
+    name: "Exciting Sundarban",
+    category: "Branding",
+    href: "/work/exciting-sundarban",
+    width: 1254,
+    height: 1254,
+  },
+  {
+    slug: "project-we",
+    name: "Project WE",
+    category: "Social Media",
+    href: "/work/project-we",
+    width: 1254,
+    height: 1254,
+  },
+  {
+    slug: "yogic-rhythm",
+    name: "Yogic Rhythm",
+    category: "Social Media",
+    href: "/work/yogic-rhythm",
+    width: 1672,
+    height: 941,
+  },
+];
+
+const GALLERY_HEADING = "Beyond the ordinary.";
+const PHILOSOPHY_HEADING = "Curiosity is where everything begins.";
+const PHILOSOPHY_SUPPORT = "Everything else is craft.";
 
 const failures = [];
 const results = {};
@@ -142,6 +206,22 @@ async function geometry(page) {
       plate: rect("[data-about-hero-plate]"),
       story: rect("#inside-our-imagination"),
       principles: rect("[data-about-principles]"),
+      gallery: rect("[data-about-gallery]"),
+      galleryField: rect("[data-about-gallery-field]"),
+      philosophy: rect("[data-about-philosophy]"),
+      footer: rect("[data-footer]"),
+      galleryItems: [...document.querySelectorAll("[data-about-gallery-item]")].map(
+        (item) => {
+          const frame = item.querySelector("[data-about-gallery-frame]");
+          return frame
+            ? {
+                slot: item.getAttribute("data-slot"),
+                width: Math.round(frame.offsetWidth),
+                height: Math.round(frame.offsetHeight),
+              }
+            : null;
+        },
+      ),
       lines,
       height: document.documentElement.scrollHeight,
     };
@@ -196,6 +276,10 @@ async function checkStructure(browser) {
           hero: position("[data-about-hero]"),
           story: position("#inside-our-imagination"),
           principles: position("[data-about-principles]"),
+          gallery: position("[data-about-gallery]"),
+          philosophy: position("[data-about-philosophy]"),
+          testimonials: position("[data-testimonials]"),
+          footer: position("[data-footer]"),
         },
         placeholder: /Placeholder route|Studio story arrives/i.test(text),
         eyebrow: document
@@ -235,6 +319,50 @@ async function checkStructure(browser) {
         quote: document
           .querySelector("[data-about-story-quote]")
           ?.textContent.trim(),
+        galleryHeading: document
+          .querySelector("[data-about-gallery-title]")
+          ?.textContent.trim(),
+        gallerySupport: document
+          .querySelector("[data-about-gallery-support]")
+          ?.textContent.trim(),
+        galleryAll: document
+          .querySelector("[data-about-gallery-all]")
+          ?.getAttribute("href"),
+        galleryItems: [...document.querySelectorAll("[data-about-gallery-item]")].map(
+          (item) => ({
+            slot: item.getAttribute("data-slot"),
+            name: item
+              .querySelector("[data-about-gallery-name]")
+              ?.textContent.trim(),
+            category: item
+              .querySelector("[data-about-gallery-category]")
+              ?.textContent.trim(),
+            href: item
+              .querySelector("[data-about-gallery-link]")
+              ?.getAttribute("href"),
+            linkCount: item.querySelectorAll("a[href]").length,
+            opacity: getComputedStyle(item).opacity,
+          }),
+        ),
+        philosophyHeading: document
+          .querySelector("[data-about-philosophy-title]")
+          ?.textContent.trim()
+          .replace(/\s+/g, " "),
+        philosophyWords: document.querySelectorAll(
+          "[data-about-philosophy-word]",
+        ).length,
+        philosophySupport: document
+          .querySelector("[data-about-philosophy-support]")
+          ?.textContent.trim()
+          .replace(/\s+/g, " "),
+        philosophyH2: document.querySelectorAll(
+          "[data-about-philosophy] h2",
+        ).length,
+        testimonials: document.querySelectorAll("[data-testimonials]").length,
+        testimonialFixture: document
+          .querySelector("[data-testimonials]")
+          ?.getAttribute("data-tt-fixture"),
+        testimonialCards: document.querySelectorAll("[data-tt-card]").length,
         videos: document.querySelectorAll("video").length,
         filmControls: document.querySelectorAll("[data-about-film-control]")
           .length,
@@ -258,8 +386,11 @@ async function checkStructure(browser) {
     check(
       info.positions.hero >= 0 &&
         info.positions.hero < info.positions.story &&
-        info.positions.story < info.positions.principles,
-      `A-scope section order (${JSON.stringify(info.positions)})`,
+        info.positions.story < info.positions.principles &&
+        info.positions.principles < info.positions.gallery &&
+        info.positions.gallery < info.positions.philosophy &&
+        info.positions.philosophy < info.positions.footer,
+      `complete section order (${JSON.stringify(info.positions)})`,
     );
     check(!info.placeholder, "placeholder copy is gone");
     check(info.eyebrow === "01 / Human × Cat", "hero eyebrow");
@@ -308,6 +439,72 @@ async function checkStructure(browser) {
       "principle bodies rendered",
     );
     check(
+      info.galleryHeading === GALLERY_HEADING,
+      `gallery heading (${info.galleryHeading})`,
+    );
+    check(
+      info.gallerySupport === "Different ideas. Distinctive expressions.",
+      "gallery supporting line",
+    );
+    check(info.galleryAll === "/work", "gallery Work destination");
+    check(info.galleryItems.length === 5, "five gallery projects");
+    check(
+      info.galleryItems.map((item) => item.name).join("|") ===
+        GALLERY.map((project) => project.name).join("|"),
+      "gallery project names and order",
+    );
+    check(
+      info.galleryItems.map((item) => item.href).join("|") ===
+        GALLERY.map((project) => project.href).join("|"),
+      "gallery destinations are canonical",
+    );
+    check(
+      info.galleryItems.every((item) => item.linkCount === 1),
+      "one semantic link per gallery project",
+    );
+    check(
+      info.galleryItems.every((item) => item.opacity === "1"),
+      "gallery items are visible before any interaction",
+    );
+    check(
+      info.galleryItems.every(
+        (item, index) => item.category === GALLERY[index].category,
+      ),
+      "gallery categories match the canonical collection",
+    );
+    check(
+      info.philosophyHeading === PHILOSOPHY_HEADING,
+      `philosophy heading (${info.philosophyHeading})`,
+    );
+    check(info.philosophyWords === 5, "philosophy words rendered once each");
+    check(info.philosophyH2 === 1, "philosophy keeps one semantic h2");
+    check(
+      info.philosophySupport === PHILOSOPHY_SUPPORT,
+      `philosophy supporting line (${info.philosophySupport})`,
+    );
+    if (EXPECT_TESTIMONIAL_FIXTURE) {
+      check(info.testimonials === 1, "development testimonial fixture mounts");
+      check(
+        info.testimonialFixture === "true",
+        "development testimonial fixture is labelled",
+      );
+      check(info.testimonialCards === 3, "development fixture cards render");
+      check(
+        info.positions.testimonials > info.positions.philosophy &&
+          info.positions.testimonials < info.positions.footer,
+        "testimonials sit between philosophy and the footer",
+      );
+    } else {
+      check(
+        info.testimonials === 0,
+        "production renders no testimonial section without approved records",
+      );
+      check(
+        info.testimonialCards === 0,
+        "production renders no testimonial cards",
+      );
+    }
+    check(
       info.title === "About — Creative Cat",
       "route metadata title",
     );
@@ -337,6 +534,623 @@ async function checkStructure(browser) {
     );
     check(errors.length === 0, `no console or hydration errors (${errors.length})`);
     if (errors.length) record("consoleErrors", errors);
+  } finally {
+    await context.close();
+  }
+}
+
+async function waitForGalleryImages(page) {
+  await page
+    .waitForFunction(
+      () => {
+        const images = [
+          ...document.querySelectorAll("[data-about-gallery-frame] img"),
+        ];
+        return (
+          images.length > 0 &&
+          images.every((image) => image.complete && image.naturalWidth > 0)
+        );
+      },
+      undefined,
+      { timeout: 30000 },
+    )
+    .catch(() => {});
+}
+
+/* ----------------------------------------------------------------- gallery */
+
+async function checkGallery(browser) {
+  const { context, page, messages } = await open(browser);
+  try {
+    await scrollTo(page, "#beyond-the-ordinary");
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(700);
+
+    const state = await page.evaluate((expected) => {
+      const section = document.querySelector("[data-about-gallery]");
+      const field = document.querySelector("[data-about-gallery-field]");
+      const fieldBox = field.getBoundingClientRect();
+
+      const items = [...document.querySelectorAll("[data-about-gallery-item]")].map(
+        (item, index) => {
+          const project = expected[index];
+          const link = item.querySelector("[data-about-gallery-link]");
+          const frame = item.querySelector("[data-about-gallery-frame]");
+          const image = frame.querySelector("img");
+          const caption = item.querySelector("[data-about-gallery-caption]");
+          const linkBox = link.getBoundingClientRect();
+
+          const points = [
+            ["center", 0.5, 0.5],
+            ["top-left", 0.1, 0.1],
+            ["bottom-right", 0.9, 0.9],
+          ];
+
+          const hits = points
+            .map(([name, fx, fy]) => {
+              const x = linkBox.left + linkBox.width * fx;
+              const y = linkBox.top + linkBox.height * fy;
+              if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) {
+                return { name, inViewport: false, owner: null };
+              }
+              const element = document.elementFromPoint(x, y);
+              return {
+                name,
+                inViewport: true,
+                owner:
+                  element?.closest("[data-about-gallery-item]") === item &&
+                  element !== null,
+              };
+            })
+            .filter((hit) => hit.inViewport);
+
+          return {
+            slot: Number(item.getAttribute("data-slot")),
+            name: item
+              .querySelector("[data-about-gallery-name]")
+              ?.textContent.trim(),
+            category: item
+              .querySelector("[data-about-gallery-category]")
+              ?.textContent.trim(),
+            href: link.getAttribute("href"),
+            ariaLabel: link.getAttribute("aria-label"),
+            links: item.querySelectorAll("a[href]").length,
+            frameOverflow: getComputedStyle(frame).overflow,
+            captionOpacity: getComputedStyle(caption).opacity,
+            captionColor: getComputedStyle(caption).color,
+            src: decodeURIComponent(image.getAttribute("src") || ""),
+            attrWidth: Number(image.getAttribute("width")),
+            attrHeight: Number(image.getAttribute("height")),
+            naturalWidth: image.naturalWidth,
+            naturalHeight: image.naturalHeight,
+            renderedRatio:
+              image.clientHeight > 0 ? image.clientWidth / image.clientHeight : 0,
+            expectedRatio: project.width / project.height,
+            linkWidth: Math.round(linkBox.width),
+            linkHeight: Math.round(linkBox.height),
+            hits,
+          };
+        },
+      );
+
+      const all = document.querySelector("[data-about-gallery-all]");
+      const allBox = all.getBoundingClientRect();
+
+      return {
+        sectionHeight: Math.round(section.getBoundingClientRect().height),
+        fieldWidth: Math.round(fieldBox.width),
+        fieldHeight: Math.round(fieldBox.height),
+        surface: section.getAttribute("data-header-surface"),
+        allHref: all.getAttribute("href"),
+        allHeight: Math.round(allBox.height),
+        items,
+      };
+    }, GALLERY);
+
+    record("gallery", state);
+
+    check(state.surface === "inherit", "gallery declares the theme surface");
+    check(
+      state.sectionHeight >= 780 && state.sectionHeight <= 1200,
+      `gallery section height is close to the target (${state.sectionHeight})`,
+    );
+    check(
+      state.fieldWidth >= 1100 && state.fieldWidth <= 1280,
+      `gallery content measure (${state.fieldWidth})`,
+    );
+    check(
+      state.fieldHeight >= 480 && state.fieldHeight <= 700,
+      `gallery composition height (${state.fieldHeight})`,
+    );
+    check(state.allHref === "/work", "gallery Work destination");
+    check(state.allHeight >= 44, "Work destination keeps a 44px target");
+    check(state.items.length === 5, "five canonical gallery panels");
+
+    state.items.forEach((item, index) => {
+      const project = GALLERY[index];
+      check(
+        item.slot === index + 1,
+        `panel ${index + 1} keeps composition order (${item.slot})`,
+      );
+      check(item.name === project.name, `${project.name}: accessible name`);
+      check(
+        item.ariaLabel === `View ${project.name} project`,
+        `${project.name}: link label`,
+      );
+      check(item.href === project.href, `${project.name}: canonical destination`);
+      check(item.links === 1, `${project.name}: one semantic link`);
+      check(
+        item.src.includes(`/work/${project.slug}/cover.png`),
+        `${project.name}: canonical artwork`,
+      );
+      check(
+        item.attrWidth === project.width && item.attrHeight === project.height,
+        `${project.name}: intrinsic dimensions (${item.attrWidth}x${item.attrHeight})`,
+      );
+      check(
+        item.naturalWidth > 0 &&
+          Math.abs(
+            item.naturalWidth / item.naturalHeight - project.width / project.height,
+          ) < 0.02,
+        `${project.name}: loaded artwork keeps the native ratio`,
+      );
+      check(
+        Math.abs(item.renderedRatio - item.expectedRatio) < 0.02,
+        `${project.name}: rendered artwork is not stretched (${item.renderedRatio.toFixed(2)} vs ${item.expectedRatio.toFixed(2)})`,
+      );
+      check(
+        item.frameOverflow === "hidden",
+        `${project.name}: artwork sits inside an identifiable frame`,
+      );
+      check(
+        item.captionOpacity === "1" && item.captionColor === "rgb(255, 255, 255)",
+        `${project.name}: caption is visible without hover`,
+      );
+      check(
+        item.hits.length >= 3 && item.hits.every((hit) => hit.owner),
+        `${project.name}: every pointer point hits its own panel`,
+      );
+    });
+
+    const errors = messages.filter(
+      (message) => message.type === "error" || message.type === "pageerror",
+    );
+    check(errors.length === 0, `gallery has no console errors (${errors.length})`);
+    if (errors.length) record("galleryConsoleErrors", errors);
+
+    await page.screenshot({ path: path.join(OUT, "gallery-desktop-rest.png") });
+  } finally {
+    await context.close();
+  }
+}
+
+async function checkGalleryInteraction(browser) {
+  const { context, page, messages } = await open(browser);
+  try {
+    await scrollTo(page, "#beyond-the-ordinary");
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(500);
+
+    // Pointer tilt: fine-pointer desktop only.
+    const link = page.locator(
+      '[data-about-gallery-item][data-slot="3"] [data-about-gallery-link]',
+    );
+    const box = await link.boundingBox();
+    let tilt = { supported: false };
+    if (box) {
+      await page.mouse.move(
+        box.x + box.width * 0.2,
+        box.y + box.height * 0.25,
+      );
+      await page.waitForTimeout(500);
+      const during = await page.evaluate(() =>
+        getComputedStyle(
+          document.querySelector(
+            '[data-about-gallery-item][data-slot="3"] [data-about-gallery-tilt]',
+          ),
+        ).transform,
+      );
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(900);
+      const after = await page.evaluate(() =>
+        getComputedStyle(
+          document.querySelector(
+            '[data-about-gallery-item][data-slot="3"] [data-about-gallery-tilt]',
+          ),
+        ).transform,
+      );
+      tilt = {
+        supported: during.includes("matrix3d") && during !== after,
+        during,
+        after,
+        restored: /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(after),
+      };
+    }
+    record("galleryTilt", tilt);
+    check(tilt.supported, "gallery pointer tilt responds on a fine pointer");
+    check(tilt.restored, "gallery tilt restores when the pointer leaves");
+
+    // Scroll drift: read the same wrappers after a scroll change.
+    const galleryTop = await page.evaluate(
+      () =>
+        document.querySelector("#beyond-the-ordinary").getBoundingClientRect()
+          .top + window.scrollY,
+    );
+    const readDrift = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("[data-about-gallery-scroll]")].map(
+          (element) => getComputedStyle(element).transform,
+        ),
+      );
+
+    await page.evaluate((top) => window.scrollTo(0, top - 500), galleryTop);
+    await page.waitForTimeout(500);
+    const before = await readDrift();
+    await page.evaluate((top) => window.scrollTo(0, top - 120), galleryTop);
+    await page.waitForTimeout(500);
+    const after = await readDrift();
+
+    const translateOnly = (transform) =>
+      /^matrix\(1, 0, 0, 1, 0, -?[\d.]+\)$/.test(transform);
+    const changed = before.some((value, index) => value !== after[index]);
+    const differential = new Set(after).size > 1;
+
+    record("galleryDrift", { before, after });
+    check(changed, "gallery scroll drift responds to scrolling");
+    check(differential, "gallery panels move at different rates");
+    check(
+      before.every(translateOnly) && after.every(translateOnly),
+      "scroll wrapper owns translation only",
+    );
+
+    // Keyboard: tab until every gallery link is reached.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.click("h1");
+    const focus = { links: [], workLink: null, tabs: 0 };
+    for (let index = 0; index < 70; index += 1) {
+      await page.keyboard.press("Tab");
+      focus.tabs = index + 1;
+      const active = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (!element) return null;
+        const style = getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const center = document.elementFromPoint(
+          rect.left + rect.width / 2,
+          rect.top + rect.height / 2,
+        );
+        return {
+          label:
+            element.getAttribute("aria-label") ||
+            element.textContent.trim().replace(/\s+/g, " "),
+          isGalleryLink: element.hasAttribute("data-about-gallery-link"),
+          isWorkLink: element.hasAttribute("data-about-gallery-all"),
+          outlineWidth: style.outlineWidth,
+          outlineStyle: style.outlineStyle,
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+          topmost:
+            center === element ||
+            element.contains(center) ||
+            Boolean(center?.closest("[data-about-gallery-link]") === element),
+        };
+      });
+      if (!active) continue;
+
+      if (active.isGalleryLink && focus.links.length < 5) {
+        focus.links.push(active);
+        if (focus.links.length === 1) {
+          await page.screenshot({
+            path: path.join(OUT, "gallery-keyboard-focus.png"),
+          });
+        }
+      }
+      if (active.isWorkLink && !focus.workLink) focus.workLink = active;
+      if (focus.links.length === 5 && focus.workLink) break;
+    }
+
+    record("galleryKeyboard", focus);
+    check(
+      focus.workLink !== null,
+      "keyboard reaches the gallery Work destination",
+    );
+    if (focus.workLink) {
+      check(
+        focus.workLink.outlineWidth !== "0px" &&
+          focus.workLink.outlineStyle !== "none",
+        "Work destination shows a focus ring",
+      );
+      check(
+        focus.workLink.height >= 44,
+        "Work destination keeps a 44px keyboard target",
+      );
+    }
+    check(focus.links.length === 5, "keyboard reaches all five projects");
+    focus.links.forEach((active) => {
+      check(
+        active.outlineWidth !== "0px" && active.outlineStyle !== "none",
+        `${active.label}: visible focus ring`,
+      );
+      check(active.topmost, `${active.label}: focus is not visually obscured`);
+    });
+
+    const errors = messages.filter(
+      (message) => message.type === "error" || message.type === "pageerror",
+    );
+    check(
+      errors.length === 0,
+      `gallery interaction has no console errors (${errors.length})`,
+    );
+  } finally {
+    await context.close();
+  }
+}
+
+/* --------------------------------------------------------------- navigation */
+
+async function checkNavigation(browser) {
+  const { context, page, messages } = await open(browser);
+  try {
+    await scrollTo(page, "#beyond-the-ordinary");
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(700);
+
+    const before = await page.evaluate(() => ({
+      path: window.location.pathname,
+      scrollY: Math.round(window.scrollY),
+    }));
+
+    await page.click(
+      '[data-about-gallery-item][data-slot="1"] [data-about-gallery-link]',
+    );
+    await page.waitForURL("**/work/right-sight", { timeout: 30000 });
+    await page.waitForTimeout(1200);
+
+    const destination = await page.evaluate(() => ({
+      path: window.location.pathname,
+      heading: document.querySelector("h1")?.textContent.trim(),
+    }));
+
+    await page.goBack({ waitUntil: "networkidle" });
+    await page.waitForTimeout(1600);
+
+    const after = await page.evaluate(() => ({
+      path: window.location.pathname,
+      scrollY: Math.round(window.scrollY),
+      items: document.querySelectorAll("[data-about-gallery-item]").length,
+      links: document.querySelectorAll("[data-about-gallery-link]").length,
+      galleryTop: Math.round(
+        document.querySelector("#beyond-the-ordinary")?.getBoundingClientRect()
+          .top ?? -1,
+      ),
+    }));
+
+    record("navigation", { before, destination, after });
+
+    check(
+      destination.path === "/work/right-sight",
+      `gallery link opens the canonical case study (${destination.path})`,
+    );
+    check(
+      Boolean(destination.heading && destination.heading.includes("Right Sight")),
+      "case study destination renders its project",
+    );
+    check(after.path === "/about", "Back restores the About route");
+    check(after.items === 5 && after.links === 5, "Back restores all gallery links");
+    check(
+      Math.abs(after.scrollY - before.scrollY) <= 60,
+      `Back restores the gallery scroll position (${before.scrollY} -> ${after.scrollY})`,
+    );
+
+    const errors = messages.filter(
+      (message) =>
+        message.type === "error" ||
+        message.type === "pageerror" ||
+        /Invalid property scrollTrigger|Missing plugin/i.test(message.text),
+    );
+    check(
+      errors.length === 0,
+      `route navigation leaves no console or GSAP errors (${errors.length})`,
+    );
+    if (errors.length) record("navigationErrors", errors);
+  } finally {
+    await context.close();
+  }
+}
+
+/* --------------------------------------------------------------- philosophy */
+
+async function checkPhilosophy(browser) {
+  const report = {};
+
+  for (const scheme of ["light", "dark"]) {
+    const { context, page, messages } = await open(browser, {
+      colorScheme: scheme,
+    });
+
+    try {
+      await page.evaluate(() => {
+        const section = document.querySelector("#about-philosophy");
+        window.scrollTo(
+          0,
+          section.getBoundingClientRect().top + window.scrollY,
+        );
+      });
+      await page.waitForTimeout(1400);
+
+      const state = await page.evaluate(() => {
+        const section = document.querySelector("[data-about-philosophy]");
+        const title = document.querySelector("[data-about-philosophy-title]");
+        const support = document.querySelector("[data-about-philosophy-support]");
+        const stop = document.querySelector("[data-about-philosophy-stop]");
+        const header = document.querySelector("header");
+
+        return {
+          dark: document.documentElement.classList.contains("dark"),
+          heading: title.textContent.trim().replace(/\s+/g, " "),
+          h2: section.querySelectorAll("h2").length,
+          words: [...document.querySelectorAll("[data-about-philosophy-word]")].length,
+          wordOpacity: [
+            ...document.querySelectorAll("[data-about-philosophy-word]"),
+          ].map((word) => getComputedStyle(word).opacity),
+          support: support.textContent.trim().replace(/\s+/g, " "),
+          stop: stop.textContent,
+          supportOpacity: getComputedStyle(support).opacity,
+          sectionHeight: Math.round(section.getBoundingClientRect().height),
+          background: getComputedStyle(section).backgroundImage,
+          color: getComputedStyle(title).color,
+          surface: header.getAttribute("data-surface"),
+          navBackground: getComputedStyle(
+            header.querySelector(".nav-shell"),
+          ).backgroundColor,
+          links: section.querySelectorAll("a[href], button").length,
+        };
+      });
+
+      report[scheme] = state;
+
+      check(
+        state.heading === PHILOSOPHY_HEADING,
+        `${scheme}: philosophy heading`,
+      );
+      check(state.h2 === 1, `${scheme}: one semantic philosophy h2`);
+      check(state.words === 5, `${scheme}: five words rendered once each`);
+      check(
+        state.wordOpacity.every((opacity) => opacity === "1"),
+        `${scheme}: philosophy words are revealed`,
+      );
+      check(
+        state.support === PHILOSOPHY_SUPPORT && state.stop === ".",
+        `${scheme}: supporting statement and coral punctuation`,
+      );
+      check(
+        state.supportOpacity === "1",
+        `${scheme}: supporting statement is visible`,
+      );
+      check(
+        state.sectionHeight >= 450 && state.sectionHeight <= 850,
+        `${scheme}: philosophy height is close to the target (${state.sectionHeight})`,
+      );
+      check(
+        state.background.includes("linear-gradient"),
+        `${scheme}: wine surface is rendered`,
+      );
+      check(state.color === "rgb(255, 255, 255)", `${scheme}: white philosophy type`);
+      check(
+        state.surface === "dark" && state.navBackground === "rgb(21, 14, 52)",
+        `${scheme}: navbar switches to the dark surface over the wine`,
+      );
+      check(state.links === 0, `${scheme}: philosophy adds no CTA`);
+
+      const errors = messages.filter(
+        (message) => message.type === "error" || message.type === "pageerror",
+      );
+      check(
+        errors.length === 0,
+        `${scheme}: philosophy has no console errors (${errors.length})`,
+      );
+
+      await page.screenshot({
+        path: path.join(OUT, `philosophy-desktop-${scheme}.png`),
+      });
+    } finally {
+      await context.close();
+    }
+  }
+
+  record("philosophy", report);
+
+  // Header surface transitions across the whole route. A shorter viewport
+  // lets the footer reach the header probe at maximum scroll; at 900px the
+  // footer is shorter than the viewport and philosophy correctly remains
+  // behind the navbar at the bottom of the page.
+  const { context, page } = await open(browser, {
+    viewport: { width: 1440, height: 760 },
+  });
+  try {
+    const readSurface = async (selector) => {
+      await page.evaluate((value) => {
+        const element = document.querySelector(value);
+        window.scrollTo(
+          0,
+          element.getBoundingClientRect().top + window.scrollY,
+        );
+      }, selector);
+      await page.waitForTimeout(700);
+      return page.evaluate(() => {
+        const header = document.querySelector("header");
+        return {
+          surface: header.getAttribute("data-surface"),
+          navBackground: getComputedStyle(
+            header.querySelector(".nav-shell"),
+          ).backgroundColor,
+        };
+      });
+    };
+
+    const gallery = await readSurface("#beyond-the-ordinary");
+    const philosophy = await readSurface("#about-philosophy");
+    const footer = await readSurface("[data-footer]");
+
+    record("headerSurfaces", { gallery, philosophy, footer });
+    check(gallery.surface === "inherit", "header inherits over the gallery");
+    check(
+      philosophy.surface === "dark",
+      "header switches dark over the philosophy",
+    );
+    check(footer.surface === "inherit", "header inherits over the footer");
+  } finally {
+    await context.close();
+  }
+}
+
+/* ------------------------------------------------------------- testimonials */
+
+async function checkTestimonials(browser) {
+  const { context, page } = await open(browser);
+  try {
+    const state = await page.evaluate(() => {
+      const section = document.querySelector("[data-testimonials]");
+      const philosophy = document.querySelector("[data-about-philosophy]");
+      const footer = document.querySelector("[data-footer]");
+      const philosophyBottom =
+        philosophy.getBoundingClientRect().bottom + window.scrollY;
+      const footerTop = footer.getBoundingClientRect().top + window.scrollY;
+
+      return {
+        sections: document.querySelectorAll("[data-testimonials]").length,
+        fixture: section?.getAttribute("data-tt-fixture") ?? null,
+        cards: document.querySelectorAll("[data-tt-card]").length,
+        gap: Math.round(footerTop - philosophyBottom),
+      };
+    });
+
+    record("testimonials", state);
+
+    if (EXPECT_TESTIMONIAL_FIXTURE) {
+      check(state.sections === 1, "fixture: testimonial section mounts");
+      check(state.fixture === "true", "fixture: labelled development records");
+      check(state.cards === 3, "fixture: three carousel cards");
+      await page.evaluate(() =>
+        document
+          .querySelector("[data-testimonials]")
+          ?.scrollIntoView({ block: "center" }),
+      );
+      await page.waitForTimeout(900);
+      await page.screenshot({
+        path: path.join(OUT, "testimonials-fixture-dev.png"),
+      });
+    } else {
+      check(
+        state.sections === 0,
+        "production publishes no testimonial section",
+      );
+      check(state.cards === 0, "production publishes no testimonial cards");
+      check(
+        Math.abs(state.gap) <= 4,
+        `production leaves no reserved testimonial gap (${state.gap}px)`,
+      );
+    }
   } finally {
     await context.close();
   }
@@ -527,6 +1341,33 @@ async function checkResponsive(browser) {
           boxes.support.left >= -1,
         `${viewport.name}: support copy stays inside the viewport`,
       );
+      check(
+        boxes.gallery &&
+          boxes.gallery.height > 300 &&
+          boxes.philosophy &&
+          boxes.philosophy.height > 300,
+        `${viewport.name}: gallery and philosophy render`,
+      );
+      check(
+        boxes.galleryItems.length === 5 &&
+          boxes.galleryItems.every((item) => item.width > 0 && item.height > 0),
+        `${viewport.name}: five gallery panels have boxes`,
+      );
+      check(
+        boxes.galleryItems.every((item) => {
+          const project = GALLERY[Number(item.slot) - 1];
+          return (
+            project &&
+            Math.abs(item.width / item.height - project.width / project.height) <
+              0.03
+          );
+        }),
+        `${viewport.name}: gallery keeps every native artwork ratio`,
+      );
+      check(
+        boxes.gallery && boxes.gallery.right <= viewport.width + 1,
+        `${viewport.name}: gallery stays inside the viewport`,
+      );
 
       if (viewport.name === "mobile-390") {
         await page.screenshot({
@@ -585,6 +1426,18 @@ async function checkEnlargedText(browser) {
       ),
       "enlarged text: headline stays inside the viewport",
     );
+    check(
+      boxes.galleryItems.length === 5 &&
+        boxes.galleryItems.every((item) => {
+          const project = GALLERY[Number(item.slot) - 1];
+          return (
+            project &&
+            Math.abs(item.width / item.height - project.width / project.height) <
+              0.03
+          );
+        }),
+      "enlarged text: gallery keeps every native artwork ratio",
+    );
 
     await page.screenshot({
       path: path.join(OUT, "hero-enlarged-text.png"),
@@ -625,6 +1478,95 @@ async function checkReducedMotion(browser) {
     check(state.titleLine === "1", "reduced motion: hero title is visible");
     check(videoRequests.length === 0, "reduced motion: no media request");
 
+    await page.evaluate(() => {
+      document.querySelector("#beyond-the-ordinary")?.scrollIntoView();
+    });
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(900);
+
+    const galleryState = await page.evaluate(() => ({
+      items: document.querySelectorAll("[data-about-gallery-item]").length,
+      links: document.querySelectorAll("[data-about-gallery-link]").length,
+      drift: [...document.querySelectorAll("[data-about-gallery-scroll]")].map(
+        (element) => getComputedStyle(element).transform,
+      ),
+      tilt: [...document.querySelectorAll("[data-about-gallery-tilt]")].map(
+        (element) => getComputedStyle(element).transform,
+      ),
+      opacity: [
+        ...document.querySelectorAll("[data-about-gallery-item]"),
+      ].map((element) => getComputedStyle(element).opacity),
+    }));
+
+    record("reducedMotionGallery", galleryState);
+    check(galleryState.items === 5, "reduced motion: five static panels");
+    check(galleryState.links === 5, "reduced motion: all five links");
+    check(
+      galleryState.drift.every(
+        (transform) => transform === "matrix(1, 0, 0, 1, 0, 0)",
+      ),
+      "reduced motion: no gallery scroll drift",
+    );
+    check(
+      galleryState.tilt.every(
+        (transform) => transform === "matrix(1, 0, 0, 1, 0, 0)",
+      ),
+      "reduced motion: no pointer tilt transform",
+    );
+    check(
+      galleryState.opacity.every((opacity) => opacity === "1"),
+      "reduced motion: gallery panels are visible",
+    );
+
+    await page.evaluate(() => {
+      document.querySelector("#about-philosophy")?.scrollIntoView();
+    });
+    await page.waitForTimeout(800);
+
+    const philosophyState = await page.evaluate(() => ({
+      words: [...document.querySelectorAll("[data-about-philosophy-word]")].map(
+        (element) => getComputedStyle(element).opacity,
+      ),
+      support: getComputedStyle(
+        document.querySelector("[data-about-philosophy-support]"),
+      ).opacity,
+      heading: document
+        .querySelector("[data-about-philosophy-title]")
+        ?.textContent.trim()
+        .replace(/\s+/g, " "),
+    }));
+
+    record("reducedMotionPhilosophy", philosophyState);
+    check(
+      philosophyState.words.every((opacity) => opacity === "1"),
+      "reduced motion: philosophy words are final",
+    );
+    check(
+      philosophyState.support === "1",
+      "reduced motion: supporting statement is final",
+    );
+    check(
+      philosophyState.heading === PHILOSOPHY_HEADING,
+      "reduced motion: complete statement remains",
+    );
+
+    await page.evaluate(() => {
+      document.querySelector("#beyond-the-ordinary")?.scrollIntoView();
+    });
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(500);
+    await page.screenshot({
+      path: path.join(OUT, "gallery-reduced-motion.png"),
+    });
+
+    await page.evaluate(() => {
+      document.querySelector("#about-philosophy")?.scrollIntoView();
+    });
+    await page.waitForTimeout(400);
+    await page.screenshot({
+      path: path.join(OUT, "philosophy-reduced-motion.png"),
+    });
+
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(300);
     await page.screenshot({
@@ -642,6 +1584,25 @@ async function checkNoJs(browser) {
       heading: document.querySelectorAll("h1").length,
       practices: document.querySelectorAll("[data-about-practice]").length,
       principles: document.querySelectorAll("[data-about-principle]").length,
+      gallery: document.querySelectorAll("[data-about-gallery-item]").length,
+      galleryLinks: document.querySelectorAll("[data-about-gallery-link]").length,
+      galleryOpacity: [
+        ...document.querySelectorAll("[data-about-gallery-item]"),
+      ].map((element) => getComputedStyle(element).opacity),
+      galleryAll: document
+        .querySelector("[data-about-gallery-all]")
+        ?.getAttribute("href"),
+      philosophyHeading: document
+        .querySelector("[data-about-philosophy-title]")
+        ?.textContent.trim()
+        .replace(/\s+/g, " "),
+      philosophyWords: document.querySelectorAll(
+        "[data-about-philosophy-word]",
+      ).length,
+      philosophyOpacity: [
+        ...document.querySelectorAll("[data-about-philosophy-word]"),
+      ].map((element) => getComputedStyle(element).opacity),
+      testimonials: document.querySelectorAll("[data-testimonials]").length,
       videos: document.querySelectorAll("video").length,
       controls: document.querySelectorAll("[data-about-film-control]").length,
       cue: document
@@ -656,6 +1617,25 @@ async function checkNoJs(browser) {
     check(info.heading === 1, "no-JS: one semantic h1");
     check(info.practices === 5, "no-JS: five practice rows");
     check(info.principles === 3, "no-JS: three principles");
+    check(info.gallery === 5, "no-JS: five gallery projects");
+    check(info.galleryLinks === 5, "no-JS: every project remains a link");
+    check(
+      info.galleryOpacity.every((opacity) => opacity === "1"),
+      "no-JS: gallery is complete and visible",
+    );
+    check(info.galleryAll === "/work", "no-JS: Work destination remains");
+    check(
+      info.philosophyHeading === PHILOSOPHY_HEADING,
+      "no-JS: complete philosophy statement",
+    );
+    check(info.philosophyWords === 5, "no-JS: philosophy words rendered");
+    check(
+      info.philosophyOpacity.every((opacity) => opacity === "1"),
+      "no-JS: philosophy words are visible",
+    );
+    if (!EXPECT_TESTIMONIAL_FIXTURE) {
+      check(info.testimonials === 0, "no-JS: no unapproved testimonials");
+    }
     check(
       info.videos === (EXPECT_FILM ? 1 : 0),
       EXPECT_FILM
@@ -670,6 +1650,19 @@ async function checkNoJs(browser) {
     check(info.storyOpacity === "1", "no-JS: story is visible without motion");
 
     await page.screenshot({ path: path.join(OUT, "hero-no-js.png") });
+
+    await page.evaluate(() => {
+      document.querySelector("#beyond-the-ordinary")?.scrollIntoView();
+    });
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT, "gallery-no-js.png") });
+
+    await page.evaluate(() => {
+      document.querySelector("#about-philosophy")?.scrollIntoView();
+    });
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(OUT, "philosophy-no-js.png") });
   } finally {
     await context.close();
   }
@@ -848,7 +1841,29 @@ async function measurePerformance(browser) {
           (entry) =>
             entry.initiatorType === "video" || /\.(mp4|webm)$/.test(entry.name),
         ).length,
+        galleryRequests: resources.filter((entry) =>
+          /\/work\/[^/]+\/cover\.png|\/_next\/image\?url=%2Fwork%2F/.test(
+            entry.name,
+          ),
+        ).length,
         height: document.documentElement.scrollHeight,
+        heights: {
+          gallery: Math.round(
+            document
+              .querySelector("[data-about-gallery]")
+              .getBoundingClientRect().height,
+          ),
+          galleryField: Math.round(
+            document
+              .querySelector("[data-about-gallery-field]")
+              .getBoundingClientRect().height,
+          ),
+          philosophy: Math.round(
+            document
+              .querySelector("[data-about-philosophy]")
+              .getBoundingClientRect().height,
+          ),
+        },
       };
     });
 
@@ -859,11 +1874,82 @@ async function measurePerformance(browser) {
     });
     const cueScrollMs = Date.now() - started;
 
+    // Let the smooth cue settle before requesting the next band; a scrollIntoView
+    // fired mid-animation is consumed by the still-running Lenis tween.
+    await page.waitForTimeout(2400);
+
+    await page.evaluate(() => {
+      document.querySelector("#beyond-the-ordinary")?.scrollIntoView();
+    });
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(500);
+    const gallery = await page.evaluate(() => ({
+      images: document.querySelectorAll("[data-about-gallery-frame] img").length,
+      loaded: [
+        ...document.querySelectorAll("[data-about-gallery-frame] img"),
+      ].filter((image) => image.complete && image.naturalWidth > 0).length,
+      requests: performance
+        .getEntriesByType("resource")
+        .filter((entry) =>
+          /\/work\/[^/]+\/cover\.png|\/_next\/image\?url=%2Fwork%2F/.test(
+            entry.name,
+          ),
+        ).length,
+    }));
+
+    // A scripted 90-frame scroll through the gallery while the page's own GSAP
+    // ticker and Lenis are live. This measures presented frame intervals on
+    // this machine; it is not a GPU trace or a field metric.
+    const frameIntervals = await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const deltas = [];
+          let last = performance.now();
+          let count = 0;
+          const step = (now) => {
+            deltas.push(now - last);
+            last = now;
+            window.scrollBy(0, 8);
+            count += 1;
+            if (count < 90) {
+              requestAnimationFrame(step);
+            } else {
+              const sorted = deltas.slice(1).sort((a, b) => a - b);
+              const pick = (fraction) =>
+                sorted.length
+                  ? Number(
+                      sorted[
+                        Math.min(
+                          sorted.length - 1,
+                          Math.floor(sorted.length * fraction),
+                        )
+                      ].toFixed(1),
+                    )
+                  : 0;
+              resolve({
+                samples: sorted.length,
+                p50: pick(0.5),
+                p95: pick(0.95),
+                max: sorted.length
+                  ? Number(sorted[sorted.length - 1].toFixed(1))
+                  : 0,
+                over50ms: sorted.filter((value) => value > 50).length,
+              });
+            }
+          };
+          requestAnimationFrame(step);
+        }),
+    );
+
     record("performance", {
       ...data,
       cueScrollMs,
+      gallery,
+      frameIntervals,
+      baselineHeight: BASELINE_HEIGHT,
+      heightDelta: data.height - BASELINE_HEIGHT,
       viewport: "1440x900",
-      scrollTriggers: 3,
+      scrollTriggers: 5,
     });
   } finally {
     await context.close();
@@ -889,6 +1975,34 @@ async function captureSectionEvidence(browser) {
     await scrollTo(page, "[data-about-principles]");
     await page.screenshot({ path: path.join(OUT, "principles-1440.png") });
 
+    // Gallery resting and pointer-tilt states.
+    await scrollTo(page, "#beyond-the-ordinary");
+    await waitForGalleryImages(page);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(OUT, "gallery-1440.png") });
+
+    const galleryLink = page.locator(
+      '[data-about-gallery-item][data-slot="2"] [data-about-gallery-link]',
+    );
+    const galleryBox = await galleryLink.boundingBox();
+    if (galleryBox) {
+      await page.mouse.move(
+        galleryBox.x + galleryBox.width * 0.2,
+        galleryBox.y + galleryBox.height * 0.3,
+      );
+      await page.waitForTimeout(500);
+      await page.screenshot({
+        path: path.join(OUT, "gallery-hover-1440.png"),
+      });
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(600);
+    }
+
+    // Philosophy with the navbar on its dark surface.
+    await scrollTo(page, "#about-philosophy");
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: path.join(OUT, "philosophy-1440.png") });
+
     // Let every reveal run before the full-page overview.
     const height = await page.evaluate(
       () => document.documentElement.scrollHeight,
@@ -900,13 +2014,55 @@ async function captureSectionEvidence(browser) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(500);
     await page.screenshot({
-      path: path.join(OUT, "about-a-overview.png"),
+      path: path.join(OUT, "about-final-overview-light.png"),
       fullPage: true,
     });
 
     record("overviewHeight", height);
   } finally {
     await context.close();
+  }
+
+  // Full-page dark overview.
+  const dark = await open(browser, { colorScheme: "dark" });
+  try {
+    const height = await dark.page.evaluate(
+      () => document.documentElement.scrollHeight,
+    );
+    for (let y = 0; y < height; y += 600) {
+      await dark.page.evaluate((position) => window.scrollTo(0, position), y);
+      await dark.page.waitForTimeout(100);
+    }
+    await dark.page.evaluate(() => window.scrollTo(0, 0));
+    await dark.page.waitForTimeout(500);
+    await dark.page.screenshot({
+      path: path.join(OUT, "about-final-overview-dark.png"),
+      fullPage: true,
+    });
+  } finally {
+    await dark.context.close();
+  }
+
+  // Tablet and mobile gallery compositions.
+  for (const viewport of [
+    { width: 834, height: 1194, name: "gallery-tablet-834" },
+    { width: 390, height: 844, name: "gallery-mobile-390" },
+  ]) {
+    const view = await open(browser, { viewport });
+    try {
+      await view.page.evaluate(() => {
+        document.querySelector("#beyond-the-ordinary")?.scrollIntoView({
+          block: "start",
+        });
+      });
+      await waitForGalleryImages(view.page);
+      await view.page.waitForTimeout(900);
+      await view.page.screenshot({
+        path: path.join(OUT, `${viewport.name}.png`),
+      });
+    } finally {
+      await view.context.close();
+    }
   }
 }
 
@@ -1224,7 +2380,7 @@ async function captureRecording(browser) {
     const input = Buffer.concat(
       frames.map((name) => fs.readFileSync(path.join(frameDir, name))),
     );
-    const target = path.join(OUT, "about-a-motion.webm");
+    const target = path.join(OUT, "about-final-motion.webm");
 
     const encode = spawnSync(
       ffmpeg,
@@ -1278,6 +2434,11 @@ async function captureRecording(browser) {
 
   try {
     await checkStructure(browser);
+    await checkGallery(browser);
+    await checkGalleryInteraction(browser);
+    await checkNavigation(browser);
+    await checkPhilosophy(browser);
+    await checkTestimonials(browser);
     await checkAnchor(browser);
     await checkKeyboard(browser);
     await checkThemes(browser);
@@ -1303,7 +2464,7 @@ async function captureRecording(browser) {
   }
 
   fs.writeFileSync(
-    path.join(OUT, "about-a-results.json"),
+    path.join(OUT, "about-final-results.json"),
     `${JSON.stringify({ failures, results }, null, 2)}\n`,
   );
 
@@ -1313,7 +2474,7 @@ async function captureRecording(browser) {
     failures.forEach((failure) => console.log(`  - ${failure}`));
     process.exitCode = 1;
   } else {
-    console.log("RESULT PASS — DEL-ABOUT-A route checks");
+    console.log("RESULT PASS — DEL-ABOUT-B complete route checks");
   }
   console.log(`Evidence: ${OUT}`);
 })().catch((error) => {

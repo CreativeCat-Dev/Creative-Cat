@@ -157,25 +157,37 @@ no-JS and 1440/1024x600/834/390 evidence under
 `tests/.local/out/home-final/`. It works against dev and production; the React
 hydration diagnostic is development-only.
 
-`e2e/about.js` is the DEL-ABOUT-A Human × Cat route suite. It covers the
-`/about` 200 response, metadata, one-h1 structure, the A-scope section order
-(hero → Inside Our Imagination → principles), the complete server-rendered copy,
-the five canonical practice attributes from `studio.data.ts`, the three
-principles, the story anchor and navbar clearance, keyboard reach and focus ring
-on the scroll cue, light/dark surfaces and header inheritance, 1440/1024x600/
-834/390/320/short-landscape geometry, enlarged root text, reduced motion, no-JS
-content, zero horizontal overflow and zero media requests when the owner film is
-absent. It distinguishes the optical-plate fallback from real media: with no
+`e2e/about.js` is the DEL-ABOUT-A/B complete route suite. It covers the
+`/about` 200 response, metadata, one-h1 structure, the full section order
+(hero → Inside Our Imagination → principles → Beyond the Ordinary → philosophy →
+shared footer), the complete server-rendered copy, the five canonical practice
+attributes from `studio.data.ts`, the three principles, the five gallery projects
+from `lib/work.ts`, the philosophy statement and the shared testimonial gate.
+Gallery checks cover one semantic link per project, canonical destinations and
+cover URLs, intrinsic dimensions and native ratios, one identifiable frame,
+always-visible captions, pointer hit-testing at the centre and corners, keyboard
+reach and focus rings on all five links and the Work destination, differential
+scroll drift on separate wrappers, ±3° pointer tilt with restoration, and Back
+navigation/scroll restoration from a real case study. It also covers light/dark
+surfaces and navbar transitions (inherit → dark over the wine → inherit over the
+footer at a viewport where the footer reaches the probe), 1440/1024x600/834/390/
+320/short-landscape geometry, enlarged root text, reduced motion, no-JS content,
+zero horizontal overflow and zero media requests when the owner film is absent.
+It distinguishes the optical-plate fallback from real media: with no
 `public/about/hero/` master it asserts there is no video element and no playback
 control. `ABOUT_EXPECT_FILM=1` runs the fixture lifecycle (source only when
 eligible, one play-through, pause/resume, offscreen and hidden-tab suspension,
 ended hold, explicit replay, failure fallback, route cleanup); it requires a
 build that contains a temporary local fixture in `public/about/hero/`, which is
 removed before the final production build and never committed.
-`ABOUT_DEV_HYDRATION=1` adds the four
+`ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1` expects a development server: it asserts the
+shared component's three labelled fixtures between the philosophy and the footer.
+The default production run asserts no testimonial section, no cards and a 0px
+reserved gap. `ABOUT_BASELINE_HEIGHT` records the document-height delta from the
+A-scope baseline (default 3888). `ABOUT_DEV_HYDRATION=1` adds the four
 system/saved light/dark hydration combinations and asserts zero mismatch and zero
-GSAP plugin warnings. Evidence and a short screencast-encoded WebM are written
-under `tests/.local/out/about/`.
+GSAP plugin warnings. Evidence, the results JSON and a short
+screencast-encoded WebM are written under `tests/.local/out/about-final/`.
 
 `e2e/testimonials.js` is the DEL-04 / DEL-04.1 / DEL-04.2 Client Relationships &
 Testimonials suite. It has two modes. `TT_EXPECT=fixtures` (development) drives

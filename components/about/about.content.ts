@@ -96,3 +96,30 @@ export const ABOUT_PRINCIPLES: readonly AboutPrinciple[] = [
     body: "Care about the details that make an idea coherent, useful and memorable.",
   },
 ];
+
+/* ------------------------------------------------------------------- gallery */
+
+export const ABOUT_GALLERY_EYEBROW = "04 / Our creative world";
+
+/** PROPOSED — qualitative section statement, not a project claim. */
+export const ABOUT_GALLERY_HEADING = "Beyond the ordinary.";
+
+/** PROPOSED — owner-review supporting line. */
+export const ABOUT_GALLERY_SUPPORT = "Different ideas. Distinctive expressions.";
+
+/** Existing Work route, not a new destination. */
+export const ABOUT_GALLERY_ALL = "See all work";
+
+/* ---------------------------------------------------------------- philosophy */
+
+export const ABOUT_PHILOSOPHY_EYEBROW = "05 / Our creative philosophy";
+
+/**
+ * PROPOSED — one semantic H2. The component splits this sentence only to
+ * stagger the words visually; the source string stays the single copy record.
+ */
+export const ABOUT_PHILOSOPHY_HEADING =
+  "Curiosity is where everything begins.";
+
+/** PROPOSED — closing supporting statement; owner confirmation required. */
+export const ABOUT_PHILOSOPHY_SUPPORT = "Everything else is craft.";
