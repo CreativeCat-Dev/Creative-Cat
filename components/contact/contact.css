@@ -1,0 +1,134 @@
+/*
+ * Contact page. Scoped to [data-contact-page]; uses the global theme tokens so
+ * light and dark both work. Hero (copy + WebGL ribbons) over a three-row form.
+ */
+[data-contact-page] {
+  --c-line: color-mix(in srgb, var(--foreground) 16%, transparent);
+  --c-muted: var(--muted-foreground);
+  position: relative;
+  padding: clamp(112px, 12vw, 148px) clamp(20px, 6vw, 88px) clamp(56px, 7vw, 96px);
+  background: color-mix(in srgb, var(--primary) 4%, var(--background));
+  color: var(--foreground);
+  overflow-x: clip;
+}
+[data-contact-page] > * { max-width: 1320px; margin-inline: auto; }
+
+[data-contact-hero] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 3vw, 48px);
+  min-height: clamp(380px, 52vh, 520px);
+}
+[data-contact-eyebrow] {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase;
+}
+[data-contact-square] { width: 10px; height: 10px; background: var(--primary); }
+[data-contact-h1] {
+  margin-top: clamp(18px, 2.4vw, 30px);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: clamp(3rem, 7.4vw, 6.4rem);
+  line-height: 0.92;
+  letter-spacing: -0.015em; word-spacing: 0.08em;
+  max-width: 7.2em;
+}
+[data-contact-dot] { color: var(--primary); }
+[data-contact-lede] {
+  display: flex; align-items: center; gap: 22px; margin-top: clamp(22px, 3vw, 40px);
+  color: var(--c-muted); font-size: clamp(0.95rem, 1.3vw, 1.1rem); line-height: 1.5;
+}
+[data-contact-rule] { flex: none; width: 70px; height: 1px; background: var(--primary); }
+
+[data-contact-art] { position: relative; align-self: stretch; min-height: 280px; }
+[data-contact-canvas] { position: absolute; inset: -6% -4%; width: 108%; height: 112%; display: block; }
+
+[data-contact-row] {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: clamp(16px, 4vw, 56px);
+  padding-block: clamp(22px, 2.6vw, 34px);
+  border: 0; border-top: 1px solid var(--c-line); margin-inline: auto; min-width: 0;
+}
+[data-contact-label] { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); }
+[data-contact-num] { font-family: var(--font-heading); font-weight: 700; font-size: 1.5rem; color: var(--primary); }
+[data-contact-slash] { color: var(--primary); font-size: 1.6rem; font-weight: 300; transform: skewX(-8deg); }
+[data-contact-title] { font-family: var(--font-heading); font-weight: 700; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.15; letter-spacing: 0; word-spacing: 0.1em; }
+[data-contact-sub] { margin-top: 6px; font-size: 0.875rem; color: var(--c-muted); }
+
+[data-contact-chips] { display: flex; flex-wrap: wrap; gap: 12px; }
+[data-contact-chip] {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 24px !important; border-radius: 999px; font-size: 0.9375rem; font-weight: 500;
+  border: 1px solid var(--c-line); color: var(--foreground); background: transparent; cursor: pointer;
+  transition: background 0.25s, color 0.25s, border-color 0.25s, transform 0.25s;
+}
+[data-contact-chip]:hover { border-color: var(--foreground); }
+[data-contact-chip]:active { transform: scale(0.97); }
+[data-contact-chip][aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+[data-contact-chip]:focus-visible,
+[data-contact-submit]:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+[data-contact-fields] { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 4vw, 56px); }
+[data-contact-send] { display: flex; align-items: center; gap: clamp(16px, 3vw, 40px); }
+[data-contact-field] { position: relative; display: block; min-width: 0; }
+[data-contact-field-wide] { flex: 1; }
+[data-contact-field] input,
+[data-contact-field] textarea {
+  width: 100%; background: transparent; color: var(--foreground); border: 0; border-radius: 0;
+  border-bottom: 1.5px solid var(--foreground); padding: 12px 2px 14px !important;
+  font: inherit; font-size: 1.05rem; outline: none; resize: none;
+}
+[data-contact-field] textarea { min-height: 76px; }
+[data-contact-field] ::placeholder { color: var(--c-muted); opacity: 0.9; }
+[data-contact-field] input:focus,
+[data-contact-field] textarea:focus { border-bottom-color: var(--primary); box-shadow: 0 1.5px 0 var(--primary); }
+[data-contact-field] [aria-invalid="true"] { border-bottom-color: var(--primary); }
+[data-contact-error] { position: absolute; left: 2px; top: 100%; margin-top: 6px; font-size: 0.75rem; color: var(--primary); }
+
+[data-contact-submit] {
+  flex: none; display: inline-flex; align-items: center; gap: 18px; background: transparent; border: 0;
+  cursor: pointer; color: var(--foreground); font-size: 0.75rem; font-weight: 700;
+  letter-spacing: 0.2em; text-transform: uppercase; text-align: right; line-height: 1.5; padding: 0 !important;
+}
+[data-contact-submit-dot] {
+  display: grid; place-items: center; width: 94px; height: 94px; border-radius: 50%;
+  background: var(--primary); color: #fff; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-contact-submit]:hover [data-contact-submit-dot] { transform: scale(1.06) rotate(-8deg); }
+[data-contact-submit]:active [data-contact-submit-dot] { transform: scale(0.95); }
+
+[data-contact-status] { min-height: 1.5em; margin-top: 16px; font-size: 0.875rem; color: var(--c-muted); }
+
+@media (max-width: 900px) {
+  [data-contact-hero] { grid-template-columns: 1fr; }
+  [data-contact-art] { min-height: 300px; order: -1; }
+  [data-contact-h1] { max-width: none; }
+  [data-contact-row] { grid-template-columns: 1fr; align-items: start; }
+}
+@media (max-width: 600px) {
+  [data-contact-fields] { grid-template-columns: 1fr; }
+  [data-contact-send] { flex-direction: column; align-items: stretch; }
+  [data-contact-submit] { align-self: flex-end; }
+  [data-contact-submit-dot] { width: 76px; height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-contact-chip], [data-contact-submit-dot] { transition: none; }
+}
+
+/* Honeypot: off-screen, never focusable. */
+[data-contact-hp] { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+[data-contact-submit]:disabled { opacity: 0.6; cursor: progress; }
+
+/* Thin red orbit arcs behind the sculpture, as in the approved reference. */
+[data-contact-art]::before,
+[data-contact-hero]::after {
+  content: ""; position: absolute; border: 1px solid color-mix(in srgb, var(--primary) 55%, transparent);
+  border-radius: 50%; pointer-events: none;
+}
+[data-contact-art]::before { width: 112%; aspect-ratio: 1; right: -10%; top: -10%; }
+[data-contact-hero] { position: relative; clip-path: inset(-2% -50vw 0 -50vw); }
+[data-contact-hero]::after { width: 300px; aspect-ratio: 1; left: -230px; bottom: -250px; }
+@media (max-width: 900px) { [data-contact-art]::before, [data-contact-hero]::after { display: none; } }

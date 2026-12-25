@@ -1,16 +1,12 @@
 import type { Metadata } from "next";
+import { ContactPage } from "@/components/contact/contact-page";
 
 export const metadata: Metadata = {
   title: "Contact — Creative Cat",
+  description:
+    "Have an idea, a challenge or a bold vision? Tell Creative Cat what you are making and let's turn it into a meaningful experience together.",
 };
 
-export default function ContactPage() {
-  return (
-    <main className="flex min-h-svh flex-col justify-end px-6 pb-24 pt-40 md:px-10 lg:px-14">
-      <h1 className="font-heading text-6xl">Contact</h1>
-      <p className="mt-3 max-w-sm text-sm text-muted-foreground">
-        Placeholder route. The contact form arrives in a later phase.
-      </p>
-    </main>
-  );
+export default function Page() {
+  return <ContactPage />;
 }
