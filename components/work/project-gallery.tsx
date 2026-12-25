@@ -1,88 +1,99 @@
+import Link from "next/link";
 import { microLabel } from "@/lib/ui";
-import { getWorkProject, getWorkProjectIndex } from "@/lib/work";
-import { WorkArchiveMotion } from "./work-archive-motion";
-import { getWorkArchiveRows } from "./work-archive.data";
-import { WorkProjectCard } from "./work-project-card";
+import { WORK_PROJECTS } from "@/lib/work";
+import { SpatialGallery, type SpatialItem } from "./spatial-gallery";
+import { WORK_ARCHIVE } from "./work-archive.data";
 import "./work-archive.css";
 
 /**
- * DEL-01D / DEL-01D.1 / DEL-01D.2 — the Work archive.
- *
- * A theme-aware editorial portfolio that belongs to this route only. It does not
- * reuse the homepage gallery's circular opening or perspective hover: the Work
- * page is calmer and gives every project a stable one-link card.
- *
- * DEL-01D.2 sequences the archive as full-width feature → staggered pair →
- * feature … so each standalone project owns the complete 1200px measure in a
- * controlled cinematic frame while the pairs stay narrow. The sequence is
- * presentation metadata in `work-archive.data.ts`; `WORK_PROJECTS` keeps its
- * canonical order, so visual, DOM and keyboard order agree without re-sorting
- * the collection. No project total is shown and no contact button is repeated
- * here: the shared footer owns the primary contact action, and this route closes
- * with a short editorial statement.
+ * The Work archive: an oversized editorial title with a staggered CSS entrance,
+ * the spatial gallery (filter, composed project rows, red thread) and an
+ * immersive closing statement. Names, links, artwork and categories come from
+ * `lib/work.ts`; tags, descriptions and the composition variant come from the
+ * archive data. Routes and project data are unchanged.
  */
+
+const TITLE = "Our work";
+
 export function ProjectGallery() {
-  const rows = getWorkArchiveRows();
+  const items: SpatialItem[] = WORK_PROJECTS.flatMap((project) => {
+    const meta = WORK_ARCHIVE.find((entry) => entry.slug === project.slug);
+    if (!meta) return [];
+    return [
+      {
+        slug: project.slug,
+        name: project.name,
+        href: project.href ?? "/work",
+        src: project.src,
+        category: project.category,
+        objectPosition: project.objectPosition,
+        width: project.width,
+        height: project.height,
+        tags: meta.tags,
+        description: meta.description,
+        variant: meta.variant,
+      },
+    ];
+  });
 
   return (
-    <div data-work-archive aria-labelledby="work-index-title">
+    <div data-work-archive>
       <header data-work-intro>
-        <p className={`flex items-center gap-3 text-muted-foreground ${microLabel}`}>
+        <p
+          data-work-eyebrow
+          className={`flex items-center gap-3 text-muted-foreground ${microLabel}`}
+        >
           <span aria-hidden className="size-[7px] rounded-full bg-primary" />
           Selected Work
         </p>
 
-        <h1
-          id="work-index-title"
-          className="mt-5 max-w-[10ch] font-heading text-[clamp(42px,6vw,88px)] leading-[0.95] font-medium tracking-[-0.025em] text-foreground"
-        >
-          Our work<span className="text-primary">.</span>
-        </h1>
-
-        <p className="mt-5 max-w-[42ch] text-sm leading-relaxed text-muted-foreground md:text-base">
-          Distinctive ideas. Thoughtful design. Meaningful experiences.
-        </p>
+        <div data-work-title-row>
+          <h1 id="work-index-title" data-work-title aria-label={`${TITLE}.`}>
+            {[...TITLE].map((char, i) => (
+              <span key={i} aria-hidden data-wk-char-mask>
+                <span data-wk-char style={{ ["--i" as string]: i }}>
+                  {char === " " ? "\u00a0" : char}
+                </span>
+              </span>
+            ))}
+            <span aria-hidden data-wk-char-mask>
+              <span
+                data-wk-char
+                className="text-primary"
+                style={{ ["--i" as string]: TITLE.length }}
+              >
+                .
+              </span>
+            </span>
+          </h1>
+          <p data-work-lede>
+            Distinctive ideas. Thoughtful design. Meaningful experiences.
+          </p>
+        </div>
       </header>
 
-      <WorkArchiveMotion>
-        <div data-work-gallery>
-          {rows.map((group) => (
-            <div
-              key={group.row}
-              data-work-row
-              data-work-row-layout={group.layout}
-            >
-              {group.entries.map((entry) => {
-                const project = getWorkProject(entry.slug);
-                if (!project) return null;
-                // The first feature is above the fold on most desktops.
-                const priority = project.slug === "right-sight";
-                return (
-                  <WorkProjectCard
-                    key={project.slug}
-                    project={project}
-                    entry={entry}
-                    index={getWorkProjectIndex(project.slug)}
-                    priority={priority}
-                  />
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </WorkArchiveMotion>
+      <SpatialGallery items={items} />
 
       <section data-work-closing aria-labelledby="work-closing-title">
         <p className={`text-muted-foreground ${microLabel}`}>The next chapter</p>
-        <h2
-          id="work-closing-title"
-          className="mt-5 max-w-[12ch] font-heading text-[clamp(30px,4.2vw,56px)] leading-[0.98] font-medium tracking-[-0.025em] text-foreground"
-        >
+        <h2 id="work-closing-title" data-work-closing-title>
           Your idea could be next<span className="text-primary">.</span>
         </h2>
-        <p className="mt-5 max-w-[34ch] text-sm leading-relaxed text-muted-foreground md:text-base">
-          Every great project begins somewhere.
-        </p>
+        <p data-work-closing-copy>Every great project begins somewhere.</p>
+        <Link href="/contact" data-work-closing-cta>
+          <span>Start a project</span>
+          <span aria-hidden data-work-closing-arrow>
+            <svg viewBox="0 0 10 10">
+              <path
+                d="M1.4 8.6 8.6 1.4M3.2 1.4h5.4v5.4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.25"
+                strokeLinecap="square"
+              />
+            </svg>
+          </span>
+        </Link>
       </section>
     </div>
   );

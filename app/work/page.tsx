@@ -23,7 +23,7 @@ export default function WorkPage() {
       data-header-surface="inherit"
       className="w-full flex-1 bg-background px-5 pb-24 pt-32 text-foreground md:px-9 md:pt-40 lg:px-12 xl:px-16"
     >
-      <div className="mx-auto w-full max-w-[1200px]">
+      <div className="mx-auto w-full max-w-[1360px]">
         <ProjectGallery />
       </div>
     </main>
