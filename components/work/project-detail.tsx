@@ -6,6 +6,7 @@ import type { CaseStudy, CaseStudyTypography } from "@/lib/case-study";
 import { focusRing, microLabel } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import type { WorkProject } from "@/lib/work";
+import { CaseContents } from "./case-study/case-contents";
 import { CaseStudyGallery } from "./case-study/case-study-gallery";
 import { CaseStudyMotion } from "./case-study/case-study-motion";
 import { ColorPalette } from "./case-study/color-palette";
@@ -107,7 +108,7 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
 
   const sections = [
     { id: "overview", label: "Overview" },
-    ...(study.workScope && study.services.length > 0
+    ...((study.workScope || study.scope) && study.services.length > 0
       ? [{ id: "work-scope", label: "Work Scope" }]
       : []),
     ...(study.challenge ? [{ id: "challenges", label: "Challenges" }] : []),
@@ -116,6 +117,7 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
     ...(study.gallery.length > 0
       ? [{ id: "gallery", label: "Project Gallery" }]
       : []),
+    ...(study.video ? [{ id: "video", label: "Project Video" }] : []),
     ...(study.outcome ? [{ id: "outcomes", label: "Outcome" }] : []),
   ];
 
@@ -226,24 +228,7 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
                 <p className={`text-muted-foreground ${microLabel}`}>
                   Contents
                 </p>
-                <ul className="mt-3 space-y-2">
-                  {sections.map((section, index) => (
-                    <li key={section.id}>
-                      <a
-                        href={`#${section.id}`}
-                        className={cn(
-                          "group flex items-baseline gap-3 text-xs text-muted-foreground transition-colors hover:text-primary",
-                          focusRing,
-                        )}
-                      >
-                        <span className="text-[10px] tabular-nums opacity-60">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                        {section.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <CaseContents sections={sections} />
               </nav>
 
               <CopyProjectLink />
@@ -255,7 +240,7 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
               <div
                 data-case-hero-frame
                 style={{
-                  aspectRatio: `${project.width} / ${project.height}`,
+                  aspectRatio: "16 / 9",
                 }}
               >
                 <Image
@@ -277,6 +262,44 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
               </figcaption>
             </figure>
 
+            {study.liveUrl ? (
+              <div
+                data-case-live
+                data-case-reveal
+                className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-y border-border py-5"
+              >
+                <div className="min-w-0">
+                  <p className={`text-muted-foreground ${microLabel}`}>
+                    Live website
+                  </p>
+                  <p className="mt-1.5 truncate text-sm text-foreground/80">
+                    {study.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+                  </p>
+                </div>
+                <a
+                  href={study.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-project-live
+                  style={{ padding: "8px 8px 8px 24px" }}
+                  aria-label={`Visit the ${project.name} live website (opens in a new tab)`}
+                  className={cn(
+                    "group inline-flex items-center gap-3 rounded-full bg-foreground text-background transition-colors hover:bg-primary hover:text-primary-foreground",
+                    microLabel,
+                    focusRing,
+                  )}
+                >
+                  Visit live website
+                  <span
+                    aria-hidden
+                    className="grid size-9 place-items-center rounded-full bg-background text-foreground transition-transform duration-300 group-hover:rotate-45 motion-reduce:transition-none"
+                  >
+                    <ArrowUpRight size={16} weight="bold" />
+                  </span>
+                </a>
+              </div>
+            ) : null}
+
             <section id="overview" data-case-section data-case-reveal>
               <SectionTitle>About the Project</SectionTitle>
               <Prose>
@@ -286,13 +309,26 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
               </Prose>
             </section>
 
-            {study.workScope && study.services.length > 0 ? (
+            {(study.workScope || study.scope) && study.services.length > 0 ? (
               <section id="work-scope" data-case-section data-case-reveal>
                 <SectionTitle>Work Scope</SectionTitle>
                 <div className="mt-6 grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,240px)] md:gap-12">
-                  <p className="max-w-[58ch] text-[15px] leading-[1.75] text-foreground/80 md:text-base">
-                    {study.workScope}
-                  </p>
+                  {study.workScope ? (
+                    <p className="max-w-[58ch] text-[15px] leading-[1.75] text-foreground/80 md:text-base">
+                      {study.workScope}
+                    </p>
+                  ) : (
+                    <dl className="space-y-5">
+                      {study.scope?.map((item) => (
+                        <div key={item.title}>
+                          <dt className="font-heading text-lg font-medium">{item.title}</dt>
+                          <dd className="mt-1 max-w-[58ch] text-[15px] leading-[1.7] text-foreground/80">
+                            {item.description}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                   <ul className="border-t border-border">
                     {study.services.map((service) => (
                       <li
@@ -380,8 +416,29 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
               <section id="gallery" data-case-section data-case-reveal>
                 <SectionTitle>Project Gallery</SectionTitle>
                 <div className="mt-6">
-                  <CaseStudyGallery blocks={study.gallery} />
+                  <CaseStudyGallery blocks={study.gallery} tint={study.palette[0]?.hex} />
                 </div>
+              </section>
+            ) : null}
+
+            {study.video ? (
+              <section id="video" data-case-section data-case-reveal>
+                <SectionTitle>Project Video</SectionTitle>
+                <figure data-case-video className="mt-6">
+                  <video
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={study.video.poster}
+                    aria-label={study.video.description}
+                  >
+                    <source src={study.video.src} type="video/mp4" />
+                  </video>
+                  <figcaption className="mt-3 text-xs leading-snug text-muted-foreground">
+                    {study.video.description}
+                    {study.video.duration ? ` (${study.video.duration})` : ""}
+                  </figcaption>
+                </figure>
               </section>
             ) : null}
 

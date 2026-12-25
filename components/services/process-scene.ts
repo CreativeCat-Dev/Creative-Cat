@@ -38,7 +38,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 export const STAGE_COUNT = 5;
 const SPACING = 4.4;
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 
 export type ProcessScene = {
   setProgress: (value: number) => void;
@@ -56,7 +56,7 @@ type SceneOptions = {
 
 /* ----------------------------------------------------------------- materials */
 
-function materials() {
+export function materials() {
   // Red: automotive lacquer (metallic base under a glossy clearcoat).
   const lacquer = {
     color: 0xc9082a,
@@ -109,7 +109,7 @@ const PROFILE_POWER = 4; // superellipse exponent: 2 = ellipse, large = box
  * a Möbius strip). Normals are analytic (superellipse gradient), so shading is
  * seamless.
  */
-function ribbon(
+export function ribbon(
   curve: (t: number) => Vector3,
   twist: (t: number) => number,
   width: (t: number) => number,

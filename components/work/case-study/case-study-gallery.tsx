@@ -53,11 +53,16 @@ function MediaFigure({
 
 export function CaseStudyGallery({
   blocks,
+  tint,
 }: {
   blocks: readonly CaseStudyMediaBlock[];
+  tint?: string;
 }) {
   return (
-    <div data-case-gallery>
+    <div
+      data-case-gallery
+      style={tint ? ({ ["--case-tint"]: tint } as React.CSSProperties) : undefined}
+    >
       {blocks.map((block, index) => {
         if (block.layout === "pair" || block.layout === "portrait-pair") {
           return (

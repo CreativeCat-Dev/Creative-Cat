@@ -55,6 +55,15 @@ export type CaseStudyMediaBlock =
       right: CaseStudyMedia;
     };
 
+export type CaseStudyVideo = {
+  src: string;
+  poster?: string;
+  /** Display duration, e.g. "00:15". */
+  duration?: string;
+  /** Describes the film for assistive technology and as a visible caption. */
+  description: string;
+};
+
 export type CaseStudyTypography = {
   families: readonly { name: string; role: string; note: string }[];
   note: string;
@@ -63,6 +72,8 @@ export type CaseStudyTypography = {
 export type CaseStudy = {
   slug: string;
   introduction: string;
+  /** Live website, only where the owner supplied one. Never guessed. */
+  liveUrl?: string;
   client?: string;
   /** Editorial classification derived from the published description. */
   industry?: string;
@@ -71,6 +82,10 @@ export type CaseStudy = {
   deliverables: readonly string[];
   overview: readonly string[];
   workScope?: string;
+  /** Scope entries with a short explanation each (shown as an accordion). */
+  scope?: readonly { title: string; description: string }[];
+  /** Project film, only where the owner supplied one. */
+  video?: CaseStudyVideo;
   challenge?: { challenge: string; approach: string };
   creativeDirection: readonly string[];
   identityNotes: readonly { label: string; value: string }[];
@@ -95,7 +110,7 @@ const media = (
   alt: string,
   caption?: string,
 ): CaseStudyMedia => ({
-  src: `/work/${assetFolder(slug)}/${slug === "gdri" || slug === "project-we" ? "case-study" : "image"}/${file}`,
+  src: `/work/${assetFolder(slug)}/${slug === "gdri" || slug === "project-we" ? "case-study" : "image"}/${encodeURIComponent(file)}`,
   width,
   height,
   alt,
@@ -114,8 +129,9 @@ const coverSource = {
 export const CASE_STUDIES: readonly CaseStudy[] = [
   {
     slug: "right-sight",
+    liveUrl: "https://rightsightedu.com/",
     introduction:
-      "A complete identity for Rightsight Education, built to make learning feel clear, credible and ambitious.",
+      "A new identity for Rightsight Education, from the first campaign to the first day of class.",
     client: "Rightsight Education",
     industry: "Education",
     category: "Branding",
@@ -132,14 +148,32 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
       "Social media campaign templates",
     ],
     overview: [
-      "Rightsight Education is an education platform with a mission to make quality learning more accessible. The rebrand needed to communicate trust, growth and academic clarity to students, parents and educators at once.",
-      "The identity pairs a midnight field with a crimson accent and a geometric star mark. That system is carried through print, credentials, merchandise and campaign layouts rather than stopping at a logo.",
+      "Students might first meet Right Sight in an IELTS ad. A parent might see it on a teacher’s ID. We wanted both to recognise the same school, even before they read its name.",
     ],
-    workScope:
-      "The published scope covers brand identity, logo redesign, a visual system and brand guidelines. The supplied artwork also documents stationery, ID and lanyard applications, drinkware and social campaign templates built on that system.",
+    scope: [
+      {
+        title: "Brand identity",
+        description:
+          "A shared identity for the school, its IELTS courses and its English programme for younger learners.",
+      },
+      {
+        title: "Logo redesign",
+        description:
+          "A stacked wordmark, a crimson star and a family of course logos that work together.",
+      },
+      {
+        title: "Visual system",
+        description:
+          "A colour palette and line patterns for stationery, staff credentials, student merchandise and social campaigns.",
+      },
+      {
+        title: "Brand guidelines",
+        description:
+          "Examples of how to pair the logo, colours and patterns across print and digital formats.",
+      },
+    ],
     creativeDirection: [
-      "The wordmark is set in a condensed uppercase sans, with a five-point star mark doing the recognisable work at small sizes. The mark is built from radial lines, which becomes a broader pattern language across backgrounds and dividers.",
-      "Midnight and crimson carry the identity, with teal, amber and mint as supporting accents. The result is formal enough for an education institution but energetic enough for student-facing campaigns.",
+      "We tucked a crimson star into the corner of the R. On a staff badge it’s a small point of recognition. On a backpack, its lines stretch into a pattern you can spot across campus.",
     ],
     identityNotes: [
       { label: "Mark", value: "Radial star derived from five stepped strokes" },
@@ -189,7 +223,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
       },
     ],
     paletteNote:
-      "These HEX values are read directly from the colour palette artwork in the supplied project set.",
+      "Midnight and crimson anchor the identity. Teal, amber and mint give the courses their own colours. The two lines of the name share an edge, keeping the wordmark compact enough for a pen or a badge.",
     gallery: [
       {
         layout: "full",
@@ -260,6 +294,13 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
       },
     ],
+    video: {
+      src: "/work/right-sight/video/reel.mp4",
+      poster: "/work/right-sight/cover.webp",
+      duration: "00:15",
+      description:
+        "A silent montage of the brand manual, ID cards, drinkware and backpack, closing on the stacked Right Sight logo.",
+    },
     sources: [
       portfolio("Rightsight Education", "rightsight-education"),
       coverSource,
@@ -386,6 +427,17 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
           "Vehicle branding",
         ),
       },
+      {
+        layout: "full",
+        media: media(
+          "zero",
+          "Asset 1100.webp",
+          869,
+          692,
+          "Zero press ID card and orange lanyard laid out with the Zero wordmark pattern",
+          "Press ID and lanyard",
+        ),
+      },
     ],
     sources: [portfolio("ZERO", "zero"), coverSource],
     verification: "Published project record plus artwork review",
@@ -478,6 +530,36 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
           "Light logo",
         ),
       },
+      {
+        layout: "pair",
+        left: media(
+          "exciting-sundarban",
+          "exciting sundarban.webp",
+          2048,
+          2048,
+          "Exciting Sundarban social post showing a lit cruise boat at night with the headline Enjoy The Wild with Elegance",
+          "Social post — cruise",
+        ),
+        right: media(
+          "exciting-sundarban",
+          "maroba and flamingo_ac food.webp",
+          8334,
+          8334,
+          "Exciting Sundarban social post for the M L Maroba boat with trip dates and a Book Now button",
+          "Social post — M L Maroba",
+        ),
+      },
+      {
+        layout: "portrait",
+        media: media(
+          "exciting-sundarban",
+          "sundarban post-01.webp",
+          8333,
+          8333,
+          "Exciting Sundarban social post with spotted deer in the forest and the headline Vacation Mode On",
+          "Social post — Vacation Mode On",
+        ),
+      },
     ],
     sources: [
       portfolio("Exciting Sundarban", "exciting-sundarban"),
@@ -553,6 +635,77 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     paletteNote:
       "Sampled from the supplied artwork. The artwork's green identity is used rather than the blue values in the published metadata, which do not match the visible brand.",
     gallery: [
+      {
+        layout: "full",
+        media: media(
+          "splash-shine",
+          "Splash-n-Shine-2-1024x576.webp",
+          1024,
+          576,
+          "Splash n Shine banner with a red car and the line Splash in, Shine out",
+          "Campaign banner",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "splash-shine",
+          "SnS-Social-Media-Post-1.webp",
+          615,
+          615,
+          "Splash n Shine social post comparing a dirty car with a clean one",
+          "Social media post",
+        ),
+        right: media(
+          "splash-shine",
+          "Splash-n-Shine-Business-Card-mockup-1-1024x1024.webp",
+          1024,
+          1024,
+          "Two dark green Splash n Shine business cards on a pale green surface",
+          "Business cards",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "splash-shine",
+          "Splash-n-Shine-Business-Card-mockup-2-1024x768.webp",
+          1024,
+          768,
+          "Stack of Splash n Shine business cards on a grey surface",
+          "Business card stack",
+        ),
+        right: media(
+          "splash-shine",
+          "Splash-n-Shine-OUTDOOR-BANNER-1024x683.gif",
+          1024,
+          683,
+          "Splash n Shine outdoor advertising panel on a city street",
+          "Outdoor banner",
+        ),
+      },
+      {
+        layout: "full",
+        media: media(
+          "splash-shine",
+          "Splash-n-Shine-3.webp",
+          980,
+          634,
+          "Splash n Shine branded fuel and car wash station with green signage",
+          "Station signage",
+        ),
+      },
+      {
+        layout: "portrait",
+        media: media(
+          "splash-shine",
+          "Splash-n-Shine-mockup-512x1024.webp",
+          512,
+          1024,
+          "Splash n Shine brand overview sheet with social posts, cards and outdoor design",
+          "Brand overview sheet",
+        ),
+      },
     ],
     sources: [portfolio("Splash n Shine", "splash-n-shine"), coverSource],
     verification: "Published project record plus artwork review",
@@ -660,6 +813,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
   },
   {
     slug: "project-we",
+    liveUrl: "https://projectwe.info/",
     introduction:
       "A red-led campaign system for social impact storytelling across education, child protection and women's leadership.",
     client: "Project WE",
@@ -797,6 +951,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
   },
   {
     slug: "dipakkhik",
+    liveUrl: "https://dipakkhik.com/",
     introduction:
       "A complete visual identity for a photography studio, from a Bengali logotype to stationery, merchandise and social layouts.",
     client: "Dipakkhik",
@@ -952,6 +1107,55 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
           "Stationery",
         ),
       },
+      {
+        layout: "pair",
+        left: media(
+          "dipakkhik",
+          "dipakkhik-02.webp",
+          1024,
+          576,
+          "Dipakkhik About slide describing the studio's passion for visual storytelling",
+          "About Dipakkhik",
+        ),
+        right: media(
+          "dipakkhik",
+          "dipakkhik-05.webp",
+          1024,
+          576,
+          "Dipakkhik logo placement slide on light and dark backgrounds",
+          "Logo placement",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "dipakkhik",
+          "dipakkhik-07.webp",
+          1024,
+          576,
+          "Dipakkhik logo exclusion zone diagram",
+          "Logo exclusion zone",
+        ),
+        right: media(
+          "dipakkhik",
+          "dipakkhik-11.webp",
+          1024,
+          576,
+          "Dipakkhik paragraph typography slide showing the Metropolis family",
+          "Paragraph typography",
+        ),
+      },
+      {
+        layout: "full",
+        media: media(
+          "dipakkhik",
+          "dipakkhik-01.webp",
+          1024,
+          576,
+          "Dipakkhik extras slide with photographer vest, envelope and folder applications",
+          "Extras",
+        ),
+      },
     ],
     sources: [portfolio("Dipakkhik", "dipakkhik"), coverSource],
     verification: "Published project record plus artwork review",
@@ -1027,6 +1231,74 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     paletteNote:
       "Sampled from the supplied signage, card and product artwork; these are presentation values, not certified brand codes.",
     gallery: [
+      {
+        layout: "full",
+        media: media(
+          "urbancut",
+          "Urban-Cut-logo-mockup-2-1024x650.webp",
+          1024,
+          650,
+          "Urbancut hanging shield-shaped shop sign",
+          "Hanging sign",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "urbancut",
+          "Urban-Cut-outddoor-mockup-1024x683.webp",
+          1024,
+          683,
+          "Urbancut price board on an easel beside a wooden shop door",
+          "Price board",
+        ),
+        right: media(
+          "urbancut",
+          "Urban-Cut-spray-mockup-1024x768.webp",
+          1024,
+          768,
+          "Urbancut amber spray bottle, pump bottle and jar",
+          "Product branding",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "urbancut",
+          "Urban-Cut-Visiting-Card-1024x640 (1).webp",
+          1024,
+          640,
+          "Urbancut maroon and cream visiting cards on a stone surface",
+          "Visiting cards",
+        ),
+        right: media(
+          "urbancut",
+          "Urban-Cut-Visiting-Card-1024x640.webp",
+          1024,
+          683,
+          "Urbancut illuminated oval sign above a shop entrance",
+          "Illuminated oval sign",
+        ),
+      },
+      {
+        layout: "portrait-pair",
+        left: media(
+          "urbancut",
+          "Urban-Cut-outdoor-doorr-mockup-779x1024.webp",
+          779,
+          1024,
+          "Urbancut logo on a shopfront door panel",
+          "Door display",
+        ),
+        right: media(
+          "urbancut",
+          "mockup-327x1024.webp",
+          327,
+          1024,
+          "Urbancut brand sheet with logo variants, colour swatches and applications",
+          "Brand sheet",
+        ),
+      },
     ],
     sources: [portfolio("URBANCUT", "urbancut"), coverSource],
     verification: "Published project record plus artwork review",
@@ -1149,6 +1421,44 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
           1024,
           "Yogic Rhythm yoga facts social post about the number of styles",
           "Yoga facts",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "yogic-rhythm",
+          "10-dis-Yogic-1024x1024.webp",
+          1024,
+          1024,
+          "Yogic Rhythm social post announcing a new yoga trainer in Khulna City with an early bird discount",
+          "Trainer announcement",
+        ),
+        right: media(
+          "yogic-rhythm",
+          "Yogic-p.boishakh-02-1024x1024.webp",
+          1024,
+          1024,
+          "Yogic Rhythm Bengali New Year greeting with traditional masks",
+          "Pohela Boishakh greeting",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "yogic-rhythm",
+          "Yogic-post-04-1024x1024.webp",
+          1024,
+          1024,
+          "Yogic Rhythm Alignment is Important post, alternate crop",
+          "Alignment post — alternate layout",
+        ),
+        right: media(
+          "yogic-rhythm",
+          "yogic-work-facts-2-03-1024x1024.webp",
+          1024,
+          1024,
+          "Yogic Rhythm Yoga Facts post, alternate layout",
+          "Yoga Facts — alternate layout",
         ),
       },
     ],
