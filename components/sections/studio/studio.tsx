@@ -201,6 +201,9 @@ export function Studio() {
         <div data-studio-cards>
           {STUDIO_CARDS.map((card) => (
             <article key={card.index} data-studio-card>
+              <span data-studio-card-ghost aria-hidden>
+                {card.index.slice(-1)}
+              </span>
               <span data-studio-card-index>{card.index}</span>
               <div data-studio-card-body>
                 <h3 data-studio-card-title>{card.title}</h3>

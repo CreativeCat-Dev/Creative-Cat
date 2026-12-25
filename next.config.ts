@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   /*
-   * DEL-01C: one canonical `/work/<slug>/cover.png` per project, requested with
+   * DEL-01C: one canonical `/work/<slug>/cover.webp` per project, requested with
    * a stable artwork revision (`lib/artwork.ts`). Next 16 rejects local image
    * sources with a query string unless the exact search value is allowed here.
    * The two entries keep the unversioned hero Cat posters working while the
@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   images: {
     localPatterns: [
       { pathname: "/work/**", search: "" },
-      { pathname: "/work/**", search: "?v=20261128" },
+      { pathname: "/work/**", search: "?v=20261224" },
       { pathname: "/service/**", search: "" },
     ],
   },

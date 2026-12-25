@@ -43,14 +43,14 @@ function ArrowIcon() {
   );
 }
 
-function PlusIcon() {
+function LongArrowIcon() {
   return (
-    <svg viewBox="0 0 12 12" aria-hidden>
+    <svg viewBox="0 0 28 10" aria-hidden>
       <path
-        d="M6 1.25v9.5M1.25 6h9.5"
+        d="M0 5h26M22 1l4 4-4 4"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.25"
+        strokeWidth="1.3"
         strokeLinecap="square"
       />
     </svg>
@@ -94,20 +94,36 @@ export function SelectedProjectCard({
         />
       </div>
 
-      <span
-        data-sw-action
-        data-sw-action-icon={isPerspective ? "plus" : "arrow"}
-        aria-hidden
-      >
-        {isPerspective ? <PlusIcon /> : <ArrowIcon />}
-      </span>
+      {isPerspective ? null : (
+        <span data-sw-action data-sw-action-icon="arrow" aria-hidden>
+          <ArrowIcon />
+        </span>
+      )}
     </div>
+  );
+
+  const isFeature = entry.layout === "feature";
+
+  const tags = (
+    <p data-sw-tags>
+      {entry.tags.map((tag, index) => (
+        <span key={tag} data-sw-tag>
+          {index > 0 ? (
+            <span aria-hidden data-sw-tag-sep>
+              /
+            </span>
+          ) : null}
+          {tag}
+        </span>
+      ))}
+    </p>
   );
 
   return (
     <article
       data-sw-card
       data-sw-variant={variant}
+      data-sw-format={isPerspective ? (isFeature ? "feature" : "pair") : undefined}
       data-sw-slug={project.slug}
     >
       <Link
@@ -117,31 +133,44 @@ export function SelectedProjectCard({
       >
         <div data-sw-shell>
           {isPerspective ? (
-            <div data-sw-perspective>
-              <div data-sw-panel>{media}</div>
-            </div>
+            <>
+              {/* Text first in the DOM: the name reads before the artwork. */}
+              <div data-sw-info>
+                <div data-sw-head>
+                  <h3 data-sw-name>{project.name}</h3>
+                  {isFeature ? null : (
+                    <span data-sw-arrow aria-hidden>
+                      <ArrowIcon />
+                    </span>
+                  )}
+                </div>
+                {tags}
+                {isFeature ? (
+                  <>
+                    <p data-sw-desc>{entry.description}</p>
+                    <span data-sw-cta aria-hidden>
+                      <LongArrowIcon />
+                      View case study
+                    </span>
+                  </>
+                ) : null}
+              </div>
+              <div data-sw-perspective>
+                <div data-sw-panel>{media}</div>
+              </div>
+            </>
           ) : (
-            media
+            <>
+              {media}
+              <div data-sw-info>
+                <div data-sw-head>
+                  <h3 data-sw-name>{project.name}</h3>
+                  {tags}
+                </div>
+                <p data-sw-desc>{entry.description}</p>
+              </div>
+            </>
           )}
-
-          <div data-sw-info>
-            <div data-sw-head>
-              <h3 data-sw-name>{project.name}</h3>
-              <p data-sw-tags>
-                {entry.tags.map((tag, index) => (
-                  <span key={tag} data-sw-tag>
-                    {index > 0 ? (
-                      <span aria-hidden data-sw-tag-sep>
-                        /
-                      </span>
-                    ) : null}
-                    {tag}
-                  </span>
-                ))}
-              </p>
-            </div>
-            <p data-sw-desc>{entry.description}</p>
-          </div>
         </div>
       </Link>
     </article>

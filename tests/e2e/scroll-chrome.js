@@ -35,7 +35,12 @@ const READ = () => {
     inline: html.style.getPropertyValue("--cc-scrollbar-thumb").trim(),
     barColor: bar ? getComputedStyle(bar).backgroundColor : null,
     barHeight: bar ? R(bar.getBoundingClientRect().height) : null,
+    barTop: bar ? R(bar.getBoundingClientRect().top) : null,
     barBottom: bar ? R(bar.getBoundingClientRect().bottom) : null,
+    barInsideHeader: bar ? Boolean(bar.closest("header")) : null,
+    barParentPosition: bar?.parentElement
+      ? getComputedStyle(bar.parentElement).position
+      : null,
     navBottom: document.querySelector("header")?.getBoundingClientRect().bottom ?? null,
     overflow: getComputedStyle(html).overflow,
     overflowX: html.scrollWidth > innerWidth + 1,
@@ -142,7 +147,15 @@ async function open(browser, width, height, options = {}) {
     await page.evaluate(() => window.scrollTo({ top: 1200, behavior: "instant" }));
     await page.waitForTimeout(700);
     const before = await page.evaluate(READ);
-    await page.locator("[data-menu-trigger]").click();
+    // The navbar is hidden at this scroll position; focus it first (which
+    // reveals the bar) and then activate it without a pointer hit test.
+    await page.evaluate(() =>
+      document.querySelector("[data-menu-trigger]")?.focus(),
+    );
+    await page.waitForTimeout(400);
+    await page.evaluate(() =>
+      document.querySelector("[data-menu-trigger]")?.click(),
+    );
     await page.waitForTimeout(700);
     const openState = await page.evaluate(READ);
     await page.keyboard.press("Escape");
@@ -156,7 +169,9 @@ async function open(browser, width, height, options = {}) {
     await page.evaluate(() => window.scrollTo({ top: 1500, behavior: "instant" }));
     await page.waitForTimeout(700);
     const before = await page.evaluate(READ);
-    await page.locator('header a[href="/contact"]').click();
+    await page.evaluate(() =>
+      document.querySelector('header a[href="/contact"]')?.click(),
+    );
     await page.waitForURL("**/contact");
     await page.waitForTimeout(700);
     const contact = await page.evaluate(READ);

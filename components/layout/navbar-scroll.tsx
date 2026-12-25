@@ -293,7 +293,7 @@ export function NavbarScroll({ headerRef, menuOpen }: NavbarScrollProps) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute inset-x-0 bottom-0 h-0.5 overflow-hidden"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[var(--z-nav)] h-0.5 overflow-hidden"
     >
       <span
         ref={barRef}

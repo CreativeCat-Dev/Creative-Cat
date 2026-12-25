@@ -3,38 +3,35 @@
 import { useEffect, useRef, useState } from "react";
 import { getLenis } from "@/lib/lenis";
 import { getScrollTrigger } from "@/lib/scroll-trigger";
-import {
-  ABOUT_HERO_CAPTION,
-  ABOUT_HERO_FILM_INSTRUCTION,
-} from "./about.content";
 import { ABOUT_HERO_FILM_META, type AboutHeroFilmAssets } from "./about-hero.data";
 import { createAboutHeroScrubber } from "./about-hero-scroll";
 
 /**
- * DEL-ABOUT-A / DEL-ABOUT-MEDIA / DEL-ABOUT-MEDIA-SCROLL — the one Human × Cat
- * media controller.
+ * DEL-ABOUT-A / DEL-ABOUT-MEDIA / DEL-ABOUT-MEDIA-SCROLL-R1 — the one Human ×
+ * Cat media controller.
  *
  * Contract:
  *
- * 1. The server renders the first-frame poster and every word of copy. The film
- *    is decorative, silent and hidden from assistive technology; the H1, support
- *    line and caption carry the meaning.
+ * 1. The server renders every word of copy and a concealed media plane. The
+ *    opening is typographic: no poster, no paw, no hand and no media rectangle
+ *    is visible before the reader scrolls. The plane is only revealed by the
+ *    client once the scroll experience is eligible and progress leaves zero.
  * 2. The film is a frame source, never a playback. Scroll position is the only
  *    clock: there is no autoplay, no loop and no independent RAF loop.
  * 3. The scroll experience is an enhancement. It runs only when the reader has
  *    not asked for reduced motion, has not enabled Save-Data, has a desktop
  *    viewport and the hero's content actually fits its sticky stage. Otherwise
- *    the complete landscape still is shown and no media byte is fetched.
- * 4. The outer runway and the sticky stage are added by JavaScript, so a no-JS
- *    or reduced-motion visitor never receives a 200svh blank corridor.
+ *    the complete connected still is shown and no media byte is fetched.
+ * 4. The outer runway and the sticky stage are added by JavaScript, so a no-JS,
+ *    reduced-motion or Save-Data visitor never receives a blank corridor.
  * 5. The source is withheld until the hero corridor is near the viewport, and a
  *    restored scroll inside the hero resolves to its correct frame.
- * 6. One section-local ScrollTrigger owns progress. It drives the seek target,
- *    the progress indicator and the restrained end-of-hero exit. No GSAP pin is
- *    used; the sticky stage is native CSS.
- * 7. A focusable playback control is deliberately absent: the composition is
- *    read by scrolling, and the equivalent static presentation is always
- *    available. There is no dead button without JavaScript.
+ * 6. One section-local ScrollTrigger owns the whole hero choreography: the
+ *    edge reveal, the opening-type fade, the frame target and the natural
+ *    sticky release. No GSAP pin is used; the sticky stage is native CSS.
+ * 7. The visible instruction is a single "Scroll to connect" line inside the
+ *    opening type. The story bypass is a real anchor that stays in the DOM and
+ *    is visually hidden until keyboard focus, so there is no dead control.
  * 8. Every listener, observer, seek and ScrollTrigger is scoped to the mount.
  */
 
@@ -42,7 +39,23 @@ type Mode = "pending" | "scroll" | "static";
 
 const DESKTOP_QUERY = "(min-width: 1024px)";
 const CORRIDOR_VISIBILITY = 0.25;
-const EXIT_START = 0.82;
+
+/**
+ * Scroll phase map. These are normalised progress values over the 50svh travel,
+ * tuned against the delivered footage:
+ *
+ * 0.00-0.05  clean typographic opening, media fully concealed;
+ * 0.05-0.22  opening type fades and lifts away from the gesture;
+ * 0.05-0.24  the full-width media plane opens from its left and right edges;
+ * 0.24-0.85  the actual footage advances from frame 0 to the final frame;
+ * 0.85-1.00  the completed gesture holds while the sticky stage releases.
+ */
+const INTRO_START = 0.05;
+const INTRO_END = 0.22;
+const REVEAL_START = 0.05;
+const REVEAL_END = 0.24;
+const FRAME_START = 0.24;
+const FRAME_END = 0.85;
 
 function isSaveData(): boolean {
   const connection = (
@@ -55,9 +68,17 @@ function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
+function between(value: number, start: number, end: number): number {
+  return clamp01((value - start) / (end - start));
+}
+
+function smoothstep(value: number): number {
+  const t = clamp01(value);
+  return t * t * (3 - 2 * t);
+}
+
 export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const uiRef = useRef<HTMLDivElement>(null);
 
   const [mode, setMode] = useState<Mode>("pending");
   const [presented, setPresented] = useState(false);
@@ -71,6 +92,8 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
     const section = video.closest<HTMLElement>("[data-about-hero]");
     const runway = video.closest<HTMLElement>("[data-about-hero-runway]");
     if (!section || !runway) return;
+
+    const stage = section.querySelector<HTMLElement>("[data-about-hero-stage]");
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const desktopQuery = window.matchMedia(DESKTOP_QUERY);
@@ -86,7 +109,17 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
       desktopQuery.matches &&
       section.scrollHeight <= window.innerHeight + 1;
 
+    /**
+     * Static presentation: the completed gesture in natural flow. This is the
+     * reduced-motion, Save-Data, small-viewport, enlarged-type and
+     * content-does-not-fit path. No runway, no instruction, no media request.
+     */
     const showStatic = () => {
+      section.dataset.aboutHeroMode = "static";
+      section.style.setProperty("--about-intro", "1");
+      section.style.setProperty("--about-reveal", "1");
+      stage?.removeAttribute("data-about-media-open");
+      stage?.removeAttribute("data-about-media-fallback");
       setMode("static");
       setPresented(false);
       setFailed(false);
@@ -96,6 +129,11 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
     const startScroll = (): (() => void) => {
       started = true;
       runway.setAttribute("data-about-hero-scroll", "");
+      section.dataset.aboutHeroMode = "scroll";
+      section.style.setProperty("--about-intro", "1");
+      section.style.setProperty("--about-reveal", "0");
+      stage?.removeAttribute("data-about-media-open");
+      stage?.removeAttribute("data-about-media-fallback");
       setMode("scroll");
       setPresented(false);
       setFailed(false);
@@ -154,19 +192,36 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
         video.dataset.failed = "true";
         video.pause();
         scrubber.setActive(false);
+        setPresented(false);
         setFailed(true);
+        setPosterSrc(assets.posterConnected ?? assets.poster);
+        stage?.setAttribute("data-about-media-fallback", "");
       };
       video.addEventListener("error", onSourceError);
 
-      const stage = section.querySelector<HTMLElement>(
-        "[data-about-hero-stage]",
-      );
-      const foot = section.querySelector<HTMLElement>("[data-about-hero-foot]");
-
       const applyProgress = (value: number) => {
         const progress = clamp01(value);
+
+        // The edge reveal opens the full-width plane from the outside inward, so
+        // the paw arrives from the left and the hand from the right without any
+        // drawn stand-in. The opening type leaves at the same time.
+        const reveal = smoothstep(
+          between(progress, REVEAL_START, REVEAL_END),
+        );
+        const intro =
+          1 - smoothstep(between(progress, INTRO_START, INTRO_END));
+        const frameProgress = between(progress, FRAME_START, FRAME_END);
         const frameCount = scrubber.stats().frameCount;
-        const desired = Math.round(progress * Math.max(0, frameCount - 1));
+        const desired = Math.round(
+          frameProgress * Math.max(0, frameCount - 1),
+        );
+
+        section.style.setProperty("--about-reveal", reveal.toFixed(4));
+        section.style.setProperty("--about-intro", intro.toFixed(4));
+        stage?.toggleAttribute(
+          "data-about-media-open",
+          reveal >= 0.999 && !sourceFailed,
+        );
 
         video.dataset.desiredFrame = String(desired);
         scrubber.setDesiredFrame(desired);
@@ -180,23 +235,6 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
         const near = visible >= window.innerHeight * CORRIDOR_VISIBILITY;
         if (near) ensureSource();
         scrubber.setActive(near);
-
-        if (uiRef.current) {
-          uiRef.current.style.setProperty(
-            "--about-film-progress",
-            progress.toFixed(4),
-          );
-          uiRef.current.dataset.progress = progress.toFixed(3);
-        }
-
-        // One restrained exit, owned by the same trigger as the frame scrub.
-        const exit = clamp01((progress - EXIT_START) / (1 - EXIT_START));
-        if (stage) {
-          stage.style.transform = `scale(${(1 - exit * 0.03).toFixed(4)})`;
-        }
-        if (foot) {
-          foot.style.transform = `translateY(${(-exit * 16).toFixed(2)}px)`;
-        }
       };
 
       // The runway was just inserted, so a direct hash target that the browser
@@ -215,11 +253,17 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
         }
       }
 
+      // The endpoint is measured from the actual wrapper and sticky stage rather
+      // than assumed: 150svh wrapper minus a 100svh stage leaves 50svh of travel.
+      const sticky = runway.querySelector<HTMLElement>("[data-about-hero-motion]");
+      const travel = () =>
+        Math.max(0, runway.offsetHeight - (sticky?.offsetHeight ?? window.innerHeight));
+
       const ScrollTrigger = getScrollTrigger();
       const trigger = ScrollTrigger.create({
         trigger: runway,
         start: "top top",
-        end: "bottom bottom",
+        end: () => `+=${travel()}`,
         invalidateOnRefresh: true,
         onUpdate: (self) => applyProgress(self.progress),
         onRefresh: (self) => applyProgress(self.progress),
@@ -291,12 +335,11 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
         video.removeAttribute("data-failed");
         video.load();
         runway.removeAttribute("data-about-hero-scroll");
-        if (stage) stage.style.transform = "";
-        if (foot) foot.style.transform = "";
-        if (uiRef.current) {
-          uiRef.current.style.removeProperty("--about-film-progress");
-          delete uiRef.current.dataset.progress;
-        }
+        section.removeAttribute("data-about-hero-mode");
+        section.style.removeProperty("--about-intro");
+        section.style.removeProperty("--about-reveal");
+        stage?.removeAttribute("data-about-media-open");
+        stage?.removeAttribute("data-about-media-fallback");
       };
     };
 
@@ -353,59 +396,58 @@ export function AboutHeroFilm({ assets }: { assets: AboutHeroFilmAssets }) {
   const posterHidden = presented && !failed;
 
   return (
-    <>
-      <div data-about-hero-stage data-film-mode={mode} aria-hidden="true">
-        <div data-about-hero-media-frame>
-          <video
-            ref={videoRef}
-            data-about-hero-video
-            className="about-hero-video"
-            muted
-            playsInline
-            preload="none"
-            disablePictureInPicture
-            tabIndex={-1}
-            aria-hidden="true"
-            data-frame-count={assets.frames}
-          />
+    <div data-about-hero-stage data-film-mode={mode} aria-hidden="true">
+      <div data-about-hero-media-frame>
+        <video
+          ref={videoRef}
+          data-about-hero-video
+          className="about-hero-video"
+          muted
+          playsInline
+          preload="none"
+          disablePictureInPicture
+          tabIndex={-1}
+          aria-hidden="true"
+          data-frame-count={assets.frames}
+        />
 
-          {posterAvailable ? (
-            <picture
-              data-about-hero-poster
-              data-hidden={posterHidden ? "" : undefined}
-              className="about-hero-poster"
-            >
-              {assets.posterMobile && posterSrc === assets.poster ? (
-                <source
-                  media="(max-width: 767px)"
-                  srcSet={assets.posterMobile}
-                />
-              ) : null}
-              <img
-                src={posterSrc}
-                alt=""
-                loading="eager"
-                decoding="async"
-                fetchPriority="high"
+        {posterAvailable ? (
+          <picture
+            data-about-hero-poster
+            data-hidden={posterHidden ? "" : undefined}
+            className="about-hero-poster"
+          >
+            {assets.posterMobile && posterSrc === assets.poster ? (
+              <source
+                media="(max-width: 767px)"
+                srcSet={assets.posterMobile}
               />
-            </picture>
-          ) : null}
-        </div>
-      </div>
-
-      <div ref={uiRef} data-about-hero-film-ui data-mode={mode}>
-        <p data-about-film-caption>{ABOUT_HERO_CAPTION}</p>
-        {mode === "scroll" ? (
-          <div data-about-film-scroll>
-            <span data-about-film-instruction>
-              {ABOUT_HERO_FILM_INSTRUCTION}
-            </span>
-            <span data-about-film-progress aria-hidden="true">
-              <span data-about-film-progress-fill />
-            </span>
-          </div>
+            ) : null}
+            <img
+              src={posterSrc}
+              alt=""
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+            />
+          </picture>
         ) : null}
+
+        {/* No-JS fallback only. It is display:none and lazy with scripting on,
+            so it costs nothing in the enhanced path; the `scripting: none`
+            media query reveals it and hides the frame-zero poster instead. */}
+        <picture
+          data-about-hero-poster-fallback
+          className="about-hero-poster"
+        >
+          <img
+            src={assets.posterConnected ?? assets.poster}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+        </picture>
       </div>
-    </>
+    </div>
   );
 }

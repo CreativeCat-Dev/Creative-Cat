@@ -157,8 +157,8 @@ no-JS and 1440/1024x600/834/390 evidence under
 `tests/.local/out/home-final/`. It works against dev and production; the React
 hydration diagnostic is development-only.
 
-`e2e/about.js` is the DEL-ABOUT-A/B/MEDIA-SCROLL complete route suite. It
-covers the `/about` 200 response, metadata, one-h1 structure, the full section
+`e2e/about.js` is the DEL-ABOUT-A/B/MEDIA-SCROLL-R1 complete route suite.
+It covers the `/about` 200 response, metadata, one-h1 structure, the full section
 order (hero → Inside Our Imagination → principles → Beyond the Ordinary →
 philosophy → shared footer), the complete server-rendered copy, the five
 canonical practice attributes from `studio.data.ts`, the three principles, the
@@ -168,51 +168,57 @@ canonical destinations and cover URLs, intrinsic dimensions and native ratios,
 one identifiable frame, always-visible captions, pointer hit-testing at the
 centre and corners, keyboard reach and focus rings on all five links and the
 Work destination, differential scroll drift on separate wrappers, ±3° pointer
-tilt with restoration, and Back navigation/scroll restoration from a real case
-study. It also covers light/dark surfaces and navbar transitions (inherit → dark
-over the wine → inherit over the footer at a viewport where the footer reaches
-the probe), 1440/1280x800/1024x768/1024x600/834/390/320/short-landscape
-geometry, enlarged root text, reduced motion, no-JS content and zero horizontal
-overflow.
+tilt with restoration, and Back navigation/gallery-position restoration from a
+real case study. It also covers light/dark surfaces and navbar transitions
+(inherit → dark over the wine → inherit over the footer at a viewport where the
+footer reaches the probe), 1440/1280x800/1024x768/1024x600/834/390/320/short-
+landscape geometry, enlarged root text, reduced motion, no-JS content and zero
+horizontal overflow.
 
 When `public/about/hero/human-cat-desktop.mp4` exists the run automatically
-becomes the **actual-film** verification of the scroll-driven hero. The film is
-a frame source, never a playback: the suite asserts one video and one 16:9 media
-frame, the seek-optimized derivative as the source (or the master as its
-fallback), 1920x1080 and three seconds, exactly one media request, zero
-`play`/`playing` events, and a frame that does not advance while the scroll is
-still. It drives the runway to 25/50/75/100% and asserts the presented frame is
-the mapped frame at each point, the progress rail matches, the stage stays
-sticky, and every seek stays inside the playable range. It then verifies the
-final frame is held before release, the sticky composition releases into the
-story, a reverse sweep presents earlier frames only, a return from deep in the
-story reactivates the corridor, a rapid direction change converges on the latest
-frame, a hidden document holds its presented frame and resynchronises on
-visibility, and the poster still matches decoded frame zero.
-The story cue and a direct `#inside-our-imagination` load bypass the complete
-corridor, land under the navbar, and a hash load outside the hero withholds the
-media source and request. Static mode is asserted at 1024x600, tablet, phone and
-short landscape: no 200svh runway, no instruction, no media source or request,
-and the final-frame still is shown. Reduced motion, Save-Data and no-JS all
-render the complete static hero with no dead control; the no-JS anchor works
-natively. Failure is exercised by aborting both media files; the still returns
-and no control appears. With no master present the suite falls back to the
-optical-plate assertions (no video, no control, no media request).
+becomes the **actual-film** verification of the R1 hero. The opening is
+text-only: the suite asserts one concealed media plane, a visible opening type,
+no poster/paw/hand at progress zero, one 1.5-viewport runway (100svh sticky stage
+plus 50svh travel), one instruction, no caption, no local progress rail and no
+dead control. It drives the runway to 10/25/50/75/85/100% and asserts the
+presented frame is the mapped frame at each point (frame 0 until 24%, the final
+frame from 85%), the opening type fully clears the gesture by 25%, the edge
+reveal completes by 25%, the plane stays full-bleed across the viewport, the
+stage stays sticky, and every seek stays inside the playable range. It then
+verifies the final frame is held before release, the sticky composition releases
+into the story, a reverse sweep presents earlier frames only and restores the
+clean text-only opening at zero, a return from deep in the story reactivates the
+corridor, a rapid direction change converges on the latest frame, a hidden
+document holds its presented frame and resynchronises on visibility, and the
+poster still matches decoded frame zero. The bypass anchor is asserted to be
+visually hidden at rest, focus-visible on keyboard, and to keep its
+`#inside-our-imagination` destination; a direct hash load lands under the
+navbar and withholds the media source and request.
+Static mode is asserted at 1024x600, tablet, phone and short landscape: no
+runway, no instruction, no media source or request, and the connected still is
+shown. Reduced motion, Save-Data and no-JS all render the complete static hero
+with no dead control; no-JS reveals the connected still through the
+`scripting: none` media query, and the anchor works natively. Failure is
+exercised by aborting both media files; the connected still crossfades in on
+scroll and no control appears. With no master present the suite falls back to
+the optical-plate assertions (no video, no control, no media request).
 `ABOUT_EXPECT_FILM=0` forces that absence mode; `ABOUT_EXPECT_FILM=1` forces
 film mode. `ABOUT_EXPECT_TESTIMONIAL_FIXTURE=1` expects a development server: it
 asserts the shared component's three labelled fixtures between the philosophy
 and the footer. The default production run asserts no testimonial section, no
-cards and a 0px reserved gap. `ABOUT_BASELINE_HEIGHT` records the
-document-height delta from the A-scope baseline (default 3888).
-`ABOUT_DEV_HYDRATION=1` adds the four system/saved light/dark hydration
-combinations and asserts zero mismatch and zero GSAP plugin warnings.
-`ABOUT_OUT` selects the evidence folder below `tests/.local/out` (default
-`about-final`; `about-scroll` for this checkpoint). Evidence includes the results
-JSON, scroll 0/25/50/75/100 frames, the reverse sweep, the release into the
-story, light and dark compositions, every viewport, the reduced-motion and
-no-JS presentations, and the primary acceptance recording
-`about-scroll-motion.webm` (scroll down → approach → freeze → scroll up →
-reverse → down → connection → story).
+cards and a 0px reserved gap. `ABOUT_BASELINE_HEIGHT` records the document-height
+delta from the previous 200svh checkpoint (default 6372; the R1 run records
+-450). `ABOUT_DEV_HYDRATION=1` adds the four system/saved light/dark hydration
+combinations and asserts zero mismatch and zero GSAP plugin warnings. `ABOUT_OUT`
+selects the evidence folder below `tests/.local/out` (default `about-final`;
+`about-scroll-r1` for this checkpoint). Evidence includes the results JSON,
+text-only opening, 10/25/50/75/85/100% frames, reverse-to-zero, the release into
+the story, light and dark compositions, every viewport, the reduced-motion and
+no-JS presentations, navbar-visible and navbar-hidden progress-line captures,
+and the primary acceptance recording `about-scroll-motion.webm` (text-only
+opening → subjects emerge → full-width gesture → freeze → scroll up → clean
+opening returns → scroll down → connection → story transition), encoded at the
+measured capture rate rather than a fixed 24 fps.
 
 `e2e/testimonials.js` is the DEL-04 / DEL-04.1 / DEL-04.2 Client Relationships &
 Testimonials suite. It has two modes. `TT_EXPECT=fixtures` (development) drives
@@ -338,7 +344,7 @@ Recommended first runs after a fresh checkout:
 | `e2e/services-final.js` | ~12 min | DEL-SVC-A5 complete-route integration: light/dark overviews and seams, compact Mobile band, ten-viewport responsive matrix, enlarged text, theme changes during live capability/process/FAQ state, six routes/seven anchors/footer destinations/404, structure/focus/contrast/targets, Accessibility tree names, reduced/no-JS/print and Back restoration. |
 | `e2e/services-final-performance.js` | ~4 min | DEL-SVC-A5 performance and lifecycle: cold/warm artwork loading, orbit-only, scripted route scroll, FAQ disclosure, development testimonial modal, long tasks and route/dialog lifecycle; JavaScript frame timing only. |
 | `e2e/services-final-recording.js` | ~4 min | DEL-SVC-A5 13.6s fixture / 11.7s production MP4s at 1440x900/15fps: hero, compact Mobile band, capability disclosure, Creative Thread, proof hover, testimonial dialog (fixtures), FAQ disclosures and footer. |
-| `e2e/navbar-visibility.js` | ~2 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, progress synchronization, the Work surface in both themes, reduced/no-JS and real mobile touch swipes. |
+| `e2e/navbar-visibility.js` | ~3 min | Intelligent navbar: top visibility, 80px threshold, sustained hide, upward reveal, stop stability, 8px jitter tolerance, rapid reversal, menu/focus/route exceptions, the independent fixed progress line while the navbar is hidden, the Work surface in both themes, Homepage/About/Services/Work/case-study route coverage, reduced/no-JS and real mobile touch swipes. |
 | `e2e/hero-architecture-regression.js` | ~2 min | Mode crossing, restoration, WebGL, no-JS, reduced motion. |
 | `accessibility/hero-enlarged-text.js` | ~2 min | Enlarged-text overflow/clearance matrix. |
 | `e2e/hero-responsive-matrix.js` | ~15 min | Full matrix; use only for a consolidated QA pass. |

@@ -33,40 +33,40 @@ export const ABOUT_GALLERY: readonly AboutGalleryEntry[] = [
   {
     slug: "right-sight",
     slot: 1,
-    width: 1254,
-    height: 1254,
+    width: 1000,
+    height: 1000,
     sizes:
       "(min-width: 1200px) 24vw, (min-width: 768px) 46vw, 92vw",
   },
   {
     slug: "zero",
     slot: 2,
-    width: 1672,
-    height: 941,
+    width: 1024,
+    height: 1024,
     sizes:
       "(min-width: 1200px) 38vw, (min-width: 768px) 92vw, 92vw",
   },
   {
     slug: "exciting-sundarban",
     slot: 3,
-    width: 1254,
-    height: 1254,
+    width: 6520,
+    height: 3255,
     sizes:
       "(min-width: 1200px) 24vw, (min-width: 768px) 46vw, 92vw",
   },
   {
     slug: "project-we",
     slot: 4,
-    width: 1254,
-    height: 1254,
+    width: 8334,
+    height: 4167,
     sizes:
       "(min-width: 1200px) 23vw, (min-width: 768px) 46vw, 92vw",
   },
   {
     slug: "yogic-rhythm",
     slot: 5,
-    width: 1672,
-    height: 941,
+    width: 1024,
+    height: 1024,
     sizes:
       "(min-width: 1200px) 38vw, (min-width: 768px) 92vw, 92vw",
   },

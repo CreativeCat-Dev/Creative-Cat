@@ -67,7 +67,9 @@
 }
 
 [data-about-hero-runway][data-about-hero-scroll] {
-  height: 200svh;
+  /* 100svh sticky stage + 50svh of travel. Shorter than the previous 200svh
+     corridor so the gesture does not hold the page longer than it reads. */
+  height: 150svh;
 }
 
 [data-about-hero-runway][data-about-hero-scroll] > [data-about-hero-motion] {
@@ -82,9 +84,12 @@
   height: 100%;
 }
 
-[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-stage],
-[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-foot] {
-  will-change: transform;
+[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-stage] {
+  will-change: opacity, mask-image;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-inner] {
+  will-change: opacity, transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -133,7 +138,11 @@
   z-index: 0;
   overflow: hidden;
   transform-origin: center 44%;
-  will-change: transform;
+  /* The enhanced path starts concealed. Server paint, the first client paint
+     and a delayed hydration all show the clean typographic opening; static
+     mode and the `scripting: none` media query below reveal the still. */
+  opacity: 0;
+  will-change: opacity;
 }
 
 [data-about-hero-plate-frame] {
@@ -183,6 +192,13 @@
   height: 100%;
   object-fit: cover;
   object-position: 55% center;
+}
+
+/* No-JS still. Hidden while scripting is available so the enhanced path never
+   pays for a second decode; the media query at the end of this block reveals it
+   and hides the frame-zero poster instead. */
+[data-about-hero-poster-fallback] {
+  display: none;
 }
 
 [data-about-hero-scrim] {
@@ -319,20 +335,7 @@
   filter: none;
 }
 
-/* The caption and playback control sit under the film, aligned to its right
-   edge, in the clear paper between the media and the headline. */
-[data-about-hero][data-hero-media] [data-about-hero-film-ui] {
-  top: calc(var(--about-media-height) + clamp(12px, 2vh, 20px));
-  right: auto;
-  bottom: auto;
-  left: 50%;
-  width: min(
-    calc(var(--about-media-height) * 16 / 9),
-    calc(100% - 2 * var(--about-gutter))
-  );
-  max-width: none;
-  transform: translateX(-50%);
-}
+/* The instruction is part of the opening type, not a floating film UI. */
 
 /* In the dark theme the film becomes a soft pool of light rather than a hard
    white rectangle: an edge vignette in the page midnight, with the gesture
@@ -348,16 +351,15 @@
 
 .dark [data-about-hero-media-frame]::after {
   background: radial-gradient(
-    ellipse 78% 82% at 50% 48%,
-    transparent 54%,
-    rgb(21 14 52 / 0.42) 86%,
-    rgb(21 14 52 / 0.9) 100%
+    ellipse 86% 90% at 50% 48%,
+    transparent 62%,
+    rgb(21 14 52 / 0.3) 88%,
+    rgb(21 14 52 / 0.82) 100%
   );
 }
 
-/* The film owns the upper band and the type sits below it, so the lower scrim
-   only has to blend the band's base into the page rather than wash out the
-   resting paw. */
+/* The lower scrim only has to blend the plane's base into the page rather than
+   wash out the resting paw. */
 [data-about-hero][data-hero-media] [data-about-hero-scrim="bottom"] {
   height: 34%;
   background: linear-gradient(
@@ -366,6 +368,105 @@
     color-mix(in srgb, var(--background) 72%, transparent) 42%,
     transparent 100%
   );
+}
+
+/* ------------------------------------------------ scroll-mode composition */
+
+/* Static mode is the complete still in natural flow. */
+[data-about-hero-mode="static"] [data-about-hero-stage] {
+  opacity: 1;
+}
+
+/* The enhanced stage: full viewport, full-width 16:9 plane, revealed from its
+   left and right edges. The mask widens two opaque outer bands toward the
+   centre; its feather shrinks to zero as the plane opens, so the final state is
+   fully opaque with no centre seam. */
+[data-about-hero-mode="scroll"][data-hero-media] [data-about-hero-stage] {
+  inset: 0;
+  height: 100%;
+  transform-origin: center;
+  --about-reveal-edge: calc(var(--about-reveal, 0) * 50%);
+  --about-reveal-feather: min(
+    calc(var(--about-reveal, 0) * 4%),
+    calc((1 - var(--about-reveal, 0)) * 40%)
+  );
+  opacity: min(1, calc(var(--about-reveal, 0) * 6));
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(var(--about-reveal-edge) - var(--about-reveal-feather)),
+    transparent calc(var(--about-reveal-edge) + var(--about-reveal-feather)),
+    transparent
+      calc(100% - var(--about-reveal-edge) - var(--about-reveal-feather)),
+    #000 calc(100% - var(--about-reveal-edge) + var(--about-reveal-feather)),
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(var(--about-reveal-edge) - var(--about-reveal-feather)),
+    transparent calc(var(--about-reveal-edge) + var(--about-reveal-feather)),
+    transparent
+      calc(100% - var(--about-reveal-edge) - var(--about-reveal-feather)),
+    #000 calc(100% - var(--about-reveal-edge) + var(--about-reveal-feather)),
+    #000 100%
+  );
+}
+
+[data-about-hero-mode="scroll"][data-hero-media]
+  [data-about-hero-stage][data-about-media-open],
+[data-about-hero-mode="scroll"][data-hero-media]
+  [data-about-hero-stage][data-about-media-fallback] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* If both sources fail, the still is the fallback. It crossfades with scroll
+   instead of showing the edge reveal, because the completed gesture sits in the
+   centre rather than at the frame's outer edges. */
+[data-about-hero-mode="scroll"][data-hero-media]
+  [data-about-hero-stage][data-about-media-fallback] {
+  opacity: var(--about-reveal, 0);
+}
+
+/* The full-width cinematic plane is independent of the 1408px text measure.
+   The largest 16:9 box that fits both axes is used, so the picture is never
+   stretched and never wider than the viewport; a taller-than-16:9 desktop
+   letterboxes vertically rather than cropping the gesture. */
+[data-about-hero-mode="scroll"][data-hero-media] [data-about-hero-media-frame] {
+  top: 50%;
+  left: 50%;
+  width: min(100vw, calc(100svh * 16 / 9));
+  height: auto;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+}
+
+/* The opening type is the only thing in the frame at progress zero. It lifts
+   and fades as the subjects arrive, and reverses exactly with the scroll. The
+   lift is upward so the transformed block never adds scrollable overflow below
+   the sticky stage, which would otherwise make the content observer mistake a
+   mid-hero scroll for a hero that no longer fits. */
+[data-about-hero-mode="scroll"] [data-about-hero-inner] {
+  opacity: var(--about-intro, 1);
+  transform: translateY(calc((1 - var(--about-intro, 1)) * -28px));
+}
+
+/* No JavaScript: the server HTML is a complete editorial page. The connected
+   still is the useful static image, not the frame-zero poster. */
+@media (scripting: none) {
+  [data-about-hero-stage] {
+    opacity: 1;
+  }
+
+  [data-about-hero-poster] {
+    display: none;
+  }
+
+  [data-about-hero-poster-fallback] {
+    display: block;
+  }
 }
 
 [data-about-hero-inner] {
@@ -444,21 +545,6 @@
   letter-spacing: 0.2em;
 }
 
-[data-about-cue] {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  margin-top: 8px;
-  color: var(--about-accent-text);
-  font-family: var(--font-sans);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
 [data-about-cue] svg {
   width: 12px;
   height: 22px;
@@ -470,42 +556,14 @@
   transform: translateY(3px);
 }
 
-[data-about-hero-film-ui] {
-  position: absolute;
-  z-index: 3;
-  top: clamp(96px, 13vh, 132px);
-  right: max(
-    var(--about-gutter),
-    calc((100% - var(--about-max)) / 2 + var(--about-gutter))
-  );
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 10px;
-  text-align: right;
-}
-
-[data-about-film-caption] {
-  margin: 0;
-  max-width: 22ch;
-  color: var(--muted-foreground);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-}
-
-/* The scroll instruction replaces the retired Play/Pause/Replay control. The
-   rail is decorative: the film is aria-hidden, and every word of meaning stays
-   in the H1, support line and caption. */
-[data-about-film-scroll] {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
-  width: min(200px, 100%);
-}
-
+/* The one visible instruction. It lives inside the opening type, only appears
+   when the scroll experience is active, and leaves with the type. The global
+   document progress line is the only progress indicator in the hero. */
 [data-about-film-instruction] {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 4px;
   color: var(--about-accent-text);
   font-family: var(--font-sans);
   font-size: 0.625rem;
@@ -514,27 +572,64 @@
   text-transform: uppercase;
 }
 
-[data-about-film-progress] {
-  display: block;
-  width: 100%;
-  height: 1px;
-  background: var(--about-rule-strong);
-  overflow: hidden;
+[data-about-hero-mode="scroll"] [data-about-film-instruction] {
+  display: inline-flex;
 }
 
-[data-about-film-progress-fill] {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--primary);
-  transform: scaleX(var(--about-film-progress, 0));
-  transform-origin: left center;
+[data-about-film-instruction] svg {
+  width: 11px;
+  height: 18px;
+  overflow: visible;
+}
+
+/* The story bypass is a real anchor in every mode, but it is visually hidden
+   until it receives keyboard focus so it never competes with the single
+   instruction. Focusing it restores a full 44px target and a visible ring. */
+[data-about-cue] {
+  position: absolute;
+  z-index: 4;
+  bottom: clamp(20px, 4vh, 40px);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: 1px;
+  height: 1px;
+  min-height: 44px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  color: var(--about-accent-text);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+
+[data-about-cue] svg {
+  width: 12px;
+  height: 22px;
+  overflow: visible;
 }
 
 [data-about-cue]:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 10px 16px;
+  overflow: visible;
+  clip-path: none;
+  background: var(--background);
+  border: 1px solid var(--about-rule-strong);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgb(21 14 52 / 0.12);
   outline: 2px solid var(--ring);
   outline-offset: 4px;
-  border-radius: 2px;
 }
 
 /* ------------------------------------------------------------------- story */
@@ -1121,14 +1216,13 @@
     flex: 1 1 22rem;
     margin: 0 0 10px;
   }
+}
 
-  [data-about-cue] {
-    margin-left: auto;
-    margin-top: 0;
-  }
-
-  [data-about-hero-film-ui] {
-    max-width: 22rem;
+@media (min-width: 768px) and (max-width: 1279px) {
+  /* The instruction gets its own line instead of sitting between the support
+     copy and the studio labels in the wrapped meta row. */
+  [data-about-hero-mode="scroll"] [data-about-film-instruction] {
+    flex-basis: 100%;
   }
 }
 
@@ -1149,11 +1243,6 @@
   [data-about-hero-support] {
     flex: initial;
     margin: 0 0 8px;
-  }
-
-  [data-about-cue] {
-    margin-left: 0;
-    margin-top: 8px;
   }
 }
 
@@ -1221,15 +1310,6 @@
   [data-about-hero-inner] {
     padding-block: max(clamp(92px, 15vh, 120px), 6.5rem)
       clamp(32px, 5vh, 56px);
-  }
-
-  [data-about-hero-film-ui] {
-    top: clamp(84px, 12vh, 108px);
-    max-width: 16rem;
-  }
-
-  [data-about-film-caption] {
-    display: none;
   }
 
   [data-about-story-intro] {
@@ -1393,9 +1473,8 @@
 
 /* Tablet portrait: the complete 16:9 frame sits in its own band under the
    eyebrow. Nothing is cropped horizontally, so the paw and the hand both stay
-   in frame while the headline keeps the lower region. From 1024px upward the
-   hero follows the desktop band, which is capped by 56.25vw so a tall narrow
-   desktop can never push the frame wider than the viewport. */
+   in frame while the headline keeps the lower region. The scroll experience is
+   desktop-only; this is the static still. */
 @media (min-width: 768px) and (max-width: 1023px) {
   [data-about-hero][data-hero-media] [data-about-hero-stage] {
     top: clamp(112px, 15vh, 148px);
@@ -1406,15 +1485,6 @@
   [data-about-hero][data-hero-media] [data-about-hero-media-frame] {
     left: 0;
     width: 100%;
-    transform: none;
-  }
-
-  [data-about-hero][data-hero-media] [data-about-hero-film-ui] {
-    top: calc(clamp(112px, 15vh, 148px) + 56.25vw + 16px);
-    right: var(--about-gutter);
-    left: var(--about-gutter);
-    width: auto;
-    max-width: none;
     transform: none;
   }
 }
@@ -1436,20 +1506,10 @@
     width: 100%;
     transform: none;
   }
-
-  [data-about-hero][data-hero-media] [data-about-hero-film-ui] {
-    top: calc(clamp(116px, 16vh, 148px) + 56.25vw + 14px);
-    right: var(--about-gutter);
-    left: var(--about-gutter);
-    width: auto;
-    max-width: none;
-    transform: none;
-  }
 }
 
 /* Short viewports keep the complete 16:9 frame, scaled to the available
-   height, and let the hero grow so the headline always starts below the film.
-   The caption is dropped to keep the control clear of the type. */
+   height, and let the hero grow so the headline always starts below the film. */
 @media (min-width: 768px) and (max-height: 620px),
   (max-width: 767px) and (max-height: 500px) {
   [data-about-hero][data-hero-media] {
@@ -1467,19 +1527,6 @@
     width: auto;
     height: 100%;
     transform: translateX(-50%);
-  }
-
-  [data-about-hero][data-hero-media] [data-about-hero-film-ui] {
-    top: calc(50vh + 12px);
-    left: 50%;
-    right: auto;
-    width: min(calc(50vh * 16 / 9), calc(100% - 2 * var(--about-gutter)));
-    max-width: none;
-    transform: translateX(-50%);
-  }
-
-  [data-about-hero][data-hero-media] [data-about-film-caption] {
-    display: none;
   }
 }
 

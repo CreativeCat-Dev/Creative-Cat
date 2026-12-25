@@ -2,6 +2,7 @@ import {
   ABOUT_HERO_CUE,
   ABOUT_HERO_DISCIPLINES,
   ABOUT_HERO_EYEBROW,
+  ABOUT_HERO_FILM_INSTRUCTION,
   ABOUT_HERO_STUDIO,
   ABOUT_HERO_SUPPORT,
   ABOUT_HERO_TITLE_LINES,
@@ -11,23 +12,28 @@ import { AboutHeroMotion } from "./about-hero-motion";
 import { getAboutHeroMedia } from "./about-hero.assets.server";
 
 /**
- * DEL-ABOUT-A / DEL-ABOUT-MEDIA / DEL-ABOUT-MEDIA-SCROLL — Human × Cat.
+ * DEL-ABOUT-A / DEL-ABOUT-MEDIA / DEL-ABOUT-MEDIA-SCROLL-R1 — Human × Cat.
  *
- * Bottom-aligned editorial hero: eyebrow at the top left, oversized Clash
- * Display headline at the bottom left, support and metadata at the bottom
- * right. The delivered landscape film sits in the upper band inside a 16:9
- * frame, above the headline rather than behind it. When no film exists the
- * approved still (if any) or the code-native optical plate below takes its
- * place; the plate never overlays real footage.
+ * Text-first editorial opening. The server paints the eyebrow, the oversized
+ * Clash Display headline and the studio metadata; the media plane is present but
+ * concealed until the client has confirmed the scroll experience and the reader
+ * has actually begun to scroll. There is therefore no opening poster with the
+ * paw or the hand, and no visible rectangular film frame at progress zero.
  *
- * The outer runway is inert until the client confirms the scroll experience is
- * eligible. At that point the motion wrapper becomes a native sticky stage and
- * the runway grows to twice the viewport; without JavaScript, reduced motion or
- * Save-Data there is no added corridor.
+ * When JavaScript is present and the hero is eligible, `AboutHeroFilm` turns the
+ * runway into a 100svh sticky stage with 50svh of travel, reveals the full-width
+ * 16:9 plane from its left and right edges over the first quarter of the scroll,
+ * fades the opening type away from the gesture and then drives the delivered
+ * footage frame by frame. Reversing the scroll reverses every one of those
+ * layers, returning the hero to this clean text-only state.
  *
- * The plate is deliberately abstract. It is a pearl halo, two facing arcs and a
- * coral bridge across the gap, not a drawn hand or paw: a crude illustration
- * must never pretend to be the production film.
+ * `AboutHeroFilm` owns the one section-local ScrollTrigger and the seek driver.
+ * This component only owns the semantic structure and the single bypass anchor.
+ *
+ * The plate is deliberately abstract and renders only when no film exists. It is
+ * a pearl halo, two facing arcs and a coral bridge across the gap, not a drawn
+ * hand or paw: a crude illustration must never pretend to be the production
+ * film.
  */
 
 function AboutHeroPlate() {
@@ -182,11 +188,11 @@ export function AboutHero() {
 
               <div data-about-hero-meta>
                 <p data-about-hero-support>{ABOUT_HERO_SUPPORT}</p>
-                <p data-about-label>{ABOUT_HERO_STUDIO}</p>
-                <p data-about-label>{ABOUT_HERO_DISCIPLINES}</p>
 
-                <a href="#inside-our-imagination" data-about-cue>
-                  <span>{ABOUT_HERO_CUE}</span>
+                {/* The one visible instruction. It is only rendered in scroll
+                    mode and fades with the opening type as the gesture begins. */}
+                <p data-about-film-instruction>
+                  <span>{ABOUT_HERO_FILM_INSTRUCTION}</span>
                   <svg viewBox="0 0 14 24" aria-hidden="true" focusable="false">
                     <path
                       d="M7 1v20M2 15l5 6 5-6"
@@ -196,10 +202,30 @@ export function AboutHero() {
                       strokeLinecap="square"
                     />
                   </svg>
-                </a>
+                </p>
+
+                <p data-about-label>{ABOUT_HERO_STUDIO}</p>
+                <p data-about-label>{ABOUT_HERO_DISCIPLINES}</p>
               </div>
             </div>
           </div>
+
+          {/* The functional bypass anchor. It is visually hidden until it
+              receives keyboard focus, so it never competes with the single
+              "Scroll to connect" instruction, but it remains reachable and
+              activates the native story hash. */}
+          <a href="#inside-our-imagination" data-about-cue>
+            <span>{ABOUT_HERO_CUE}</span>
+            <svg viewBox="0 0 14 24" aria-hidden="true" focusable="false">
+              <path
+                d="M7 1v20M2 15l5 6 5-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.3"
+                strokeLinecap="square"
+              />
+            </svg>
+          </a>
         </section>
       </AboutHeroMotion>
     </div>

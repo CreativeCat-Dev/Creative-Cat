@@ -9,11 +9,9 @@ import { getScrollTrigger } from "@/lib/scroll-trigger";
  * DEL-STUDIO-B.1 — one section-local ScrollTrigger and one scrubbed composition
  * timeline.
  *
- * The owner's corrected order is Sculpture -> Typography -> Cards -> Expansion.
- * The timeline therefore holds an empty introductory composition open long enough
- * to read the sculpture, reveals the headings next, holds the complete
- * sculpture-and-type composition, and only then brings the five cards in as a
- * central stack before reusing the existing horizontal expansion.
+ * Order: the heading reveals by time on section entry (never a blank stage),
+ * then the scrubbed timeline settles the sculpture, brings the five cards in as
+ * a central stack and reuses the existing horizontal expansion, then holds.
  *
  * The final CSS grid is the layout source of truth. The timeline never changes
  * layout widths: it only transforms the five cards from hidden into the tight
@@ -97,7 +95,6 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
         };
 
         const stackScale = 0.94;
-        const arrivalLift = 30;
 
         // The tight central stack keeps the existing stacked appearance and the
         // measured 15.7px spread; only its arrival timing is new.
@@ -110,12 +107,11 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
         // reveal. The cards keep their entrance geometry; the cards layer
         // withdraws pointer events while they are transparent so the sculpture
         // stays interactive during the opening phases.
-        const hiddenState = () => ({
+        const stackState = () => ({
           x: (index: number) => stackX(index) + (index - 2) * 4,
-          y: (index: number) => (index - 2) * 3 + arrivalLift,
+          y: (index: number) => (index - 2) * 3,
           rotate: (index: number) => (index - 2) * 0.8,
           scale: stackScale,
-          opacity: 0,
           transformOrigin: "50% 50%",
         });
 
@@ -130,7 +126,7 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
         // Apply the full opening state before the timeline is created. A
         // staggered fromTo alone can leave later cards at their final grid
         // position until their segment begins.
-        gsap.set(cards, hiddenState());
+        gsap.set(cards, { ...stackState(), opacity: 0 });
 
         const timeline = gsap.timeline({
           defaults: { ease: "none" },
@@ -142,18 +138,15 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               root.dataset.studioProgress = self.progress.toFixed(4);
-              setCardsInteractive(self.progress >= 0.4);
+              setCardsInteractive(self.progress >= 0.2);
             },
           },
         });
 
         const resetStack = () => {
           if ((timeline.scrollTrigger?.progress ?? 0) < 0.01) {
-            gsap.set(cards, hiddenState());
-            setCardsInteractive(false);
-            if (words.length) {
-              gsap.set(words, { opacity: 0, yPercent: 14 });
-            }
+            // Position only: opacity belongs to the entrance tween below.
+            gsap.set(cards, stackState());
             if (sculpture) {
               gsap.set(sculpture, { yPercent: 2.6, scale: 0.97 });
             }
@@ -161,8 +154,8 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
         };
         ScrollTrigger.addEventListener("refreshInit", resetStack);
 
-        // Phase 1 (0–0.15): sculpture introduction. Type stays unrevealed and
-        // all five cards stay hidden. The sculpture's own ticker keeps moving.
+        // Phase 1 (0–0.10): sculpture settle. The sculpture's own ticker keeps
+        // moving.
         if (sculpture) {
           gsap.set(sculpture, { yPercent: 2.6, scale: 0.97 });
           timeline.to(
@@ -170,55 +163,47 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
             {
               yPercent: 0,
               scale: 1,
-              duration: 0.15,
+              duration: 0.1,
               ease: "power2.out",
             },
             0,
           );
         }
 
-        // Phase 2 (0.15–0.30): reveal We are / Creative Cat at their fixed
-        // positions. Only opacity and a small settle change; geometry is
-        // untouched. Cards remain transparent.
+        // The heading is NOT part of the scrubbed timeline. It reveals once,
+        // by time, as the section enters the viewport, so arriving at the
+        // section never shows a blank stage waiting for scroll progress. The
+        // card reveal below stays scrubbed.
         if (words.length) {
           gsap.set(words, { opacity: 0, yPercent: 14 });
-          timeline.to(
-            words,
-            {
-              opacity: 1,
-              yPercent: 0,
-              duration: 0.15,
-              ease: "power2.out",
-              stagger: 0.03,
-            },
-            0.15,
-          );
+          gsap.to(words, {
+            opacity: 1,
+            yPercent: 0,
+            duration: 0.95,
+            ease: "power3.out",
+            stagger: 0.09,
+            scrollTrigger: { trigger: root, start: "top 80%", once: true },
+          });
         }
 
-        // Phase 3 (0.30–0.40) is a deliberate hold: the complete typography and
-        // animated sculpture with no cards. The gap before the next tween keeps
-        // that reading window.
-
-        // Phase 4 (0.40–0.50): the five cards arrive into their existing central
-        // stacked arrangement with restrained opacity and vertical movement.
-        // The per-card duration and stagger end before 0.50 so the expansion
-        // still begins on the phase boundary.
-        timeline.to(
-          cards,
-          {
-            x: (index) => stackX(index) + (index - 2) * 4,
-            y: (index) => (index - 2) * 3,
-            rotate: (index) => (index - 2) * 0.8,
-            scale: stackScale,
-            opacity: 1,
-            duration: 0.085,
-            stagger: 0.003,
-            ease: "power2.out",
+        // The five cards render on the spot, already stacked, when the section
+        // reaches this point of view. Opacity is owned by this time-based tween
+        // (reversed on scroll back, so the stack re-appears on re-entry); the
+        // scrubbed timeline below only moves them from stack to grid.
+        gsap.to(cards, {
+          opacity: 1,
+          duration: 0.8,
+          ease: "power2.out",
+          stagger: 0.07,
+          scrollTrigger: {
+            trigger: root,
+            start: "top 60%",
+            toggleActions: "play none none reverse",
           },
-          0.4,
-        );
+        });
 
-        // Phase 5 (0.50–0.82): reuse the completed horizontal expansion. Only
+        // Phase 2 (0.15–0.50): the stack opens into the grid as the reader
+        // scrolls into the middle of the section. Only
         // the duration is retimed so the final card lands on the 0.82 boundary;
         // the transform targets, stagger and easing character are unchanged.
         timeline.to(
@@ -228,15 +213,14 @@ export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
             y: 0,
             rotate: 0,
             scale: 1,
-            opacity: 1,
             duration: 0.28,
             stagger: 0.01,
             ease: "power1.inOut",
           },
-          0.5,
+          0.15,
         );
 
-        // 0.82–1.00: the complete composition holds for reading while the
+        // 0.50–1.00: the complete composition holds for reading while the
         // section finishes its natural sticky release. The dummy tween makes
         // the timeline duration exactly 1, so the scrubbed progress maps
         // directly to the phases above.

@@ -1,16 +1,15 @@
 /**
  * The project collection, in canonical order.
  *
- * Array order *is* the `01 / 13 → 13 / 13` order shown by the hero corridor and
+ * Array order *is* the `01 / NN` order shown by the hero corridor and
  * by anything else that later consumes this collection, so the list is never
  * re-sorted at a call site. There is no separate index field to drift out of
  * step with it.
  *
- * Asset policy (DEL-01C): each project has exactly one authoritative
- * `public/work/<slug>/cover.png`, supplied byte-for-byte by the owner. Ten are
- * 1254x1254 squares; Zero, Zero Blind Spots and Yogic Rhythm are 1672x941.
- * `src` is the canonical `coverSrc(slug)` URL, including the artwork revision
- * that invalidates a stale optimizer cache entry. No consumer overrides it and
+ * Asset policy: each project has one owner-supplied cover (png, jpg or webp)
+ * registered in `lib/artwork.ts`. `src` is the canonical `coverSrc(slug)` URL,
+ * including the artwork revision that invalidates a stale optimizer cache
+ * entry. `width` / `height` record the intrinsic pixel size of that file. No consumer overrides it and
  * no second artwork collection exists.
  *
  * The hero corridor still presents every cover inside a fixed 4:5 card, so
@@ -61,8 +60,8 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Branding",
     year: null,
     src: coverSrc("right-sight"),
-    width: 1254,
-    height: 1254,
+    width: 1000,
+    height: 1000,
     fit: "contain",
     href: "/work/right-sight",
   },
@@ -72,8 +71,8 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Branding",
     year: null,
     src: coverSrc("zero"),
-    width: 1672,
-    height: 941,
+    width: 1024,
+    height: 1024,
     fit: "cover",
     href: "/work/zero",
   },
@@ -83,9 +82,9 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Branding",
     year: null,
     src: coverSrc("exciting-sundarban"),
-    width: 1254,
-    height: 1254,
-    fit: "cover",
+    width: 6520,
+    height: 3255,
+    fit: "contain",
     href: "/work/exciting-sundarban",
   },
   {
@@ -94,8 +93,8 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Branding",
     year: null,
     src: coverSrc("splash-shine"),
-    width: 1254,
-    height: 1254,
+    width: 1024,
+    height: 1024,
     fit: "contain",
     href: "/work/splash-shine",
   },
@@ -105,8 +104,8 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Branding",
     year: null,
     src: coverSrc("gdri"),
-    width: 1254,
-    height: 1254,
+    width: 1024,
+    height: 1024,
     fit: "contain",
     href: "/work/gdri",
   },
@@ -116,22 +115,10 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Social Media",
     year: null,
     src: coverSrc("project-we"),
-    width: 1254,
-    height: 1254,
+    width: 8334,
+    height: 4167,
     fit: "contain",
     href: "/work/project-we",
-  },
-  {
-    slug: "zero-blind-spots",
-    name: "Zero Blind Spots",
-    // Not in the published collection, so no category is asserted.
-    category: null,
-    year: null,
-    src: coverSrc("zero-blind-spots"),
-    width: 1672,
-    height: 941,
-    fit: "contain",
-    href: "/work/zero-blind-spots",
   },
   {
     slug: "dipakkhik",
@@ -139,8 +126,8 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Branding",
     year: null,
     src: coverSrc("dipakkhik"),
-    width: 1254,
-    height: 1254,
+    width: 2668,
+    height: 1285,
     fit: "contain",
     href: "/work/dipakkhik",
   },
@@ -150,43 +137,10 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Branding",
     year: null,
     src: coverSrc("urbancut"),
-    width: 1254,
-    height: 1254,
+    width: 1024,
+    height: 683,
     fit: "cover",
     href: "/work/urbancut",
-  },
-  {
-    slug: "oralshine",
-    name: "OralShine",
-    category: "Branding",
-    year: null,
-    src: coverSrc("oralshine"),
-    width: 1254,
-    height: 1254,
-    fit: "contain",
-    href: "/work/oralshine",
-  },
-  {
-    slug: "flex",
-    name: "FLEX",
-    category: "Branding",
-    year: null,
-    src: coverSrc("flex"),
-    width: 1254,
-    height: 1254,
-    fit: "cover",
-    href: "/work/flex",
-  },
-  {
-    slug: "elegantic",
-    name: "Elegantic",
-    category: "Branding",
-    year: null,
-    src: coverSrc("elegantic"),
-    width: 1254,
-    height: 1254,
-    fit: "cover",
-    href: "/work/elegantic",
   },
   {
     slug: "yogic-rhythm",
@@ -194,8 +148,8 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     category: "Social Media",
     year: null,
     src: coverSrc("yogic-rhythm"),
-    width: 1672,
-    height: 941,
+    width: 1024,
+    height: 1024,
     fit: "contain",
     href: "/work/yogic-rhythm",
   },
@@ -215,7 +169,7 @@ export function getWorkProjectIndex(slug: string): number {
 }
 
 /**
- * The next project in canonical order, wrapping 13 -> 01.
+ * The next project in canonical order, wrapping last -> 01.
  *
  * The project showcase uses this so "Next Project" never invents an order and
  * every valid showcase has a destination.

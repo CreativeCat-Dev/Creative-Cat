@@ -88,9 +88,9 @@ export const WORK_ARCHIVE: readonly WorkArchiveEntry[] = [
     row: 3,
     description: "Brand identity artwork for Zero.",
     tags: ["Branding"],
-    // Landscape source: a near-centre focal point keeps the ZERO wordmark on
+    // Square source: a near-centre focal point keeps the ZERO wordmark on
     // the orange disc while retaining both planetary arcs.
-    featureFit: { aspect: "30 / 11", position: "50% 45%" },
+    featureFit: { aspect: "15 / 7", position: "50% 45%" },
   },
   {
     slug: "gdri",
@@ -108,62 +108,29 @@ export const WORK_ARCHIVE: readonly WorkArchiveEntry[] = [
     tags: ["Social media"],
   },
   {
-    slug: "zero-blind-spots",
-    layout: "feature",
-    row: 5,
-    description: "Project artwork for Zero Blind Spots.",
-    tags: [],
-    // Landscape source: keeps the wordmark and the full camera lens in frame.
-    featureFit: { aspect: "30 / 11", position: "50% 45%" },
-  },
-  {
     slug: "dipakkhik",
     layout: "pair-left",
-    row: 6,
+    row: 5,
     description: "Brand identity artwork for Dipakkhik.",
     tags: ["Branding"],
   },
   {
     slug: "urbancut",
     layout: "pair-right",
-    row: 6,
+    row: 5,
     description: "Brand identity and lifestyle imagery for Urbancut Salon.",
     tags: ["Brand identity", "Lifestyle"],
   },
   {
-    slug: "oralshine",
-    layout: "feature",
-    row: 7,
-    description: "Brand identity artwork for OralShine.",
-    tags: ["Branding"],
-    // Square source with the logo and headline in the upper third: the crop
-    // starts high so both survive while the smiling subject still anchors it.
-    featureFit: { aspect: "15 / 7", position: "50% 17%" },
-  },
-  {
-    slug: "flex",
-    layout: "pair-left",
-    row: 8,
-    description: "Brand identity artwork for FLEX.",
-    tags: ["Branding"],
-  },
-  {
-    slug: "elegantic",
-    layout: "pair-right",
-    row: 8,
-    description: "Brand identity artwork for Elegantic.",
-    tags: ["Branding"],
-  },
-  {
     slug: "yogic-rhythm",
     layout: "closing",
-    row: 9,
+    row: 6,
     description: "Social media artwork for Yogic Rhythm.",
     tags: ["Social media"],
     // The subject's head and hands sit high in the source; a centre crop would
     // decapitate the composition, so the focal point is raised to keep the
     // figure, the moon and the wordmark together.
-    featureFit: { aspect: "30 / 11", position: "50% 35%" },
+    featureFit: { aspect: "15 / 7", position: "50% 35%" },
   },
 ];
 

@@ -83,6 +83,10 @@ export type CaseStudy = {
   verification: string;
 };
 
+/** Asset folder when it differs from the route slug. */
+const assetFolder = (slug: string) =>
+  slug === "splash-shine" ? "splash-n-shine" : slug;
+
 const media = (
   slug: string,
   file: string,
@@ -91,7 +95,7 @@ const media = (
   alt: string,
   caption?: string,
 ): CaseStudyMedia => ({
-  src: `/work/${slug}/case-study/${file}`,
+  src: `/work/${assetFolder(slug)}/${slug === "gdri" || slug === "project-we" ? "case-study" : "image"}/${file}`,
   width,
   height,
   alt,
@@ -191,7 +195,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "full",
         media: media(
           "right-sight",
-          "identity-overview.jpg",
+          "identity-overview.webp",
           1279,
           1280,
           "Rightsight Education identity overview with the star mark, mission and vision copy",
@@ -202,7 +206,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "right-sight",
-          "color-palette.jpg",
+          "color-palette.webp",
           1279,
           1280,
           "Rightsight Education colour palette artwork showing five brand colours",
@@ -210,7 +214,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "right-sight",
-          "brand-patterns.jpg",
+          "brand-patterns.webp",
           1279,
           1280,
           "Rightsight Education curved line pattern studies",
@@ -221,7 +225,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "right-sight",
-          "merchandise.jpg",
+          "merchandise.webp",
           1279,
           1280,
           "Rightsight Education drinkware, bag and pen merchandise",
@@ -229,7 +233,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "right-sight",
-          "brand-collage.jpg",
+          "brand-collage.webp",
           1000,
           1000,
           "Collage of Rightsight Education badges, lanyards, visiting cards and stationery",
@@ -337,7 +341,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "zero",
-          "logo.png",
+          "logo.webp",
           1024,
           1024,
           "ZERO TV orange logo with orbital ring and globe",
@@ -345,7 +349,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "zero",
-          "press-vest.png",
+          "press-vest.webp",
           900,
           601,
           "ZERO TV orange press vest with reflective strips",
@@ -356,7 +360,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "zero",
-          "mic-flag.png",
+          "mic-flag.webp",
           746,
           1024,
           "ZERO TV microphone flag held during a broadcast",
@@ -364,7 +368,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "zero",
-          "press-credential.png",
+          "press-credential.webp",
           1000,
           750,
           "ZERO TV press ID credential and lanyard",
@@ -375,7 +379,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "full",
         media: media(
           "zero",
-          "vehicle-branding.png",
+          "vehicle-branding.webp",
           800,
           640,
           "ZERO TV branded van with orange livery on a European street",
@@ -456,21 +460,10 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
       "The green and amber are published portfolio values; the canopy and cream tones are sampled from the supplied logo and social artwork.",
     gallery: [
       {
-        layout: "full",
-        media: media(
-          "exciting-sundarban",
-          "facebook-cover.png",
-          627,
-          314,
-          "Exciting Sundarban Facebook cover with deer in the mangrove",
-          "Facebook cover",
-        ),
-      },
-      {
         layout: "pair",
         left: media(
           "exciting-sundarban",
-          "logo.png",
+          "logo.webp",
           1024,
           1024,
           "Exciting Sundarban tiger logo in gold on a dark green field",
@@ -478,30 +471,11 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "exciting-sundarban",
-          "logo-cream.png",
+          "logo-cream.webp",
           1024,
           1024,
           "Exciting Sundarban tiger logo in green on a cream field",
           "Light logo",
-        ),
-      },
-      {
-        layout: "pair",
-        left: media(
-          "exciting-sundarban",
-          "social-vacation.jpg",
-          1024,
-          1024,
-          "Exciting Sundarban vacation social post with deer and Bengali copy",
-          "Trip campaign",
-        ),
-        right: media(
-          "exciting-sundarban",
-          "social-elegance.png",
-          1001,
-          1001,
-          "Exciting Sundarban boat campaign post titled Enjoy the Wild with Elegance",
-          "Experience campaign",
         ),
       },
     ],
@@ -579,55 +553,6 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     paletteNote:
       "Sampled from the supplied artwork. The artwork's green identity is used rather than the blue values in the published metadata, which do not match the visible brand.",
     gallery: [
-      {
-        layout: "pair",
-        left: media(
-          "splash-shine",
-          "business-cards.jpg",
-          1024,
-          768,
-          "Splash n Shine deep green business cards",
-          "Business cards",
-        ),
-        right: media(
-          "splash-shine",
-          "station-signage.png",
-          980,
-          634,
-          "Splash n Shine forecourt station signage with lime canopy",
-          "Station signage",
-        ),
-      },
-      {
-        layout: "pair",
-        left: media(
-          "splash-shine",
-          "campaign-dirty-clean.png",
-          615,
-          615,
-          "Splash n Shine before-and-after car wash campaign artwork",
-          "Before and after",
-        ),
-        right: media(
-          "splash-shine",
-          "floor-graphic.jpg",
-          1024,
-          1024,
-          "Splash n Shine floor graphic reading Drive Clean Happy",
-          "Floor graphic",
-        ),
-      },
-      {
-        layout: "portrait",
-        media: media(
-          "splash-shine",
-          "brand-overview.jpg",
-          512,
-          1024,
-          "Splash n Shine brand overview with cards, signage and social posts",
-          "Brand overview",
-        ),
-      },
     ],
     sources: [portfolio("Splash n Shine", "splash-n-shine"), coverSource],
     verification: "Published project record plus artwork review",
@@ -703,7 +628,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "full",
         media: media(
           "gdri",
-          "identity.png",
+          "identity.webp",
           1024,
           1024,
           "GDRI logo with white wordmark and lime green petal mark on navy",
@@ -714,7 +639,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "gdri",
-          "social-development.jpg",
+          "social-development.webp",
           1024,
           1024,
           "GDRI social post showing a team group photograph at a development event",
@@ -722,7 +647,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "gdri",
-          "social-field.jpg",
+          "social-field.webp",
           1024,
           1024,
           "GDRI social post documenting a field visit with a green caption band",
@@ -810,7 +735,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "full",
         media: media(
           "project-we",
-          "campaign-overview.png",
+          "campaign-overview.webp",
           1024,
           512,
           "Project WE campaign overview grid with education, motherhood and child protection posts",
@@ -821,7 +746,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "project-we",
-          "education-story.png",
+          "education-story.webp",
           1024,
           1024,
           "Project WE education empowerment post featuring a graduate",
@@ -829,7 +754,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "project-we",
-          "child-labour.png",
+          "child-labour.webp",
           1024,
           1024,
           "Project WE World Day Against Child Labour campaign post",
@@ -840,7 +765,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "project-we",
-          "chess-champion.png",
+          "chess-champion.webp",
           1024,
           1024,
           "Project WE post celebrating a national women's chess champion",
@@ -848,7 +773,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "project-we",
-          "safe-motherhood.png",
+          "safe-motherhood.webp",
           1024,
           1024,
           "Project WE safe motherhood campaign post with a newborn's feet",
@@ -859,7 +784,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "full",
         media: media(
           "project-we",
-          "campaign-illustration.png",
+          "campaign-illustration.webp",
           1024,
           1024,
           "Project WE illustrated campaign post with a mother and child",
@@ -869,60 +794,6 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     ],
     sources: [portfolio("Project WE", "project-we"), coverSource],
     verification: "Published project record plus artwork review",
-  },
-  {
-    slug: "zero-blind-spots",
-    introduction:
-      "A campaign artwork study built around the Zero Blind Spots wordmark and a surveillance-camera motif.",
-    category: "Campaign artwork",
-    services: [],
-    deliverables: [],
-    overview: [
-      "Zero Blind Spots is presented here through its approved campaign artwork. The composition places the wordmark against sweeping orange arcs and a close-up security camera.",
-      "No published case-study record, client brief or service list is available for this project. This page therefore limits itself to the artwork and the visual direction it demonstrates.",
-    ],
-    creativeDirection: [
-      "The artwork uses a dark, cinematic field with a warm orange band cutting through it. The camera lens sits near the centre, while the wordmark stays large and legible in white.",
-      "The contrast is deliberately technological: hard lens highlights, soft atmospheric gradients and a single saturated accent. It reads as a campaign key visual rather than a flat logo lockup.",
-    ],
-    identityNotes: [
-      { label: "Wordmark", value: "Zero set in a light italic, with Blind Spots in sans caps" },
-      { label: "Motif", value: "Surveillance camera and concentric lens reflections" },
-      { label: "Composition", value: "Dark field, orange arc, centred product hero" },
-      { label: "Status", value: "Artwork review only; no published project record" },
-    ],
-    palette: [
-      {
-        name: "Signal Orange",
-        hex: "#FF7000",
-        role: "Primary accent",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Deep Charcoal",
-        hex: "#21242D",
-        role: "Primary dark",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Slate",
-        hex: "#2A323E",
-        role: "Atmospheric neutral",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Ember",
-        hex: "#541306",
-        role: "Shadow warmth",
-        provenance: "Artwork-sampled",
-      },
-    ],
-    paletteNote:
-      "Sampled from the canonical campaign artwork. These are presentation colours, not certified brand guidelines.",
-    gallery: [],
-    sources: [coverSource],
-    verification:
-      "Artwork review only. No published project record or supporting media was available.",
   },
   {
     slug: "dipakkhik",
@@ -1017,7 +888,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "full",
         media: media(
           "dipakkhik",
-          "brand-profile.png",
+          "brand-profile.webp",
           1024,
           492,
           "Dipakkhik brand profile spread with Bengali logotype and plum background",
@@ -1028,7 +899,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "dipakkhik",
-          "typography.png",
+          "typography.webp",
           1024,
           576,
           "Dipakkhik brand guide typography slide naming Clash Display and Waterfall Regular",
@@ -1036,7 +907,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "dipakkhik",
-          "brand-colours.png",
+          "brand-colours.webp",
           1024,
           576,
           "Dipakkhik brand guide colour slide with four named swatches",
@@ -1047,7 +918,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "dipakkhik",
-          "graphic-elements.png",
+          "graphic-elements.webp",
           1024,
           576,
           "Dipakkhik graphic element studies and frame devices",
@@ -1055,7 +926,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "dipakkhik",
-          "social-posters.png",
+          "social-posters.webp",
           1024,
           576,
           "Dipakkhik wedding social media poster layouts",
@@ -1066,7 +937,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "dipakkhik",
-          "merchandise.png",
+          "merchandise.webp",
           1024,
           576,
           "Dipakkhik merchandise including mugs, lanyards and apparel",
@@ -1074,7 +945,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "dipakkhik",
-          "stationery.png",
+          "stationery.webp",
           1024,
           576,
           "Dipakkhik stationery including boxes, pens and notebooks",
@@ -1156,365 +1027,8 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     paletteNote:
       "Sampled from the supplied signage, card and product artwork; these are presentation values, not certified brand codes.",
     gallery: [
-      {
-        layout: "pair",
-        left: media(
-          "urbancut",
-          "glass-signage.jpg",
-          1024,
-          683,
-          "URBANCUT glass-etched logo on a dark salon window",
-          "Glass signage",
-        ),
-        right: media(
-          "urbancut",
-          "outdoor-sign.jpg",
-          1024,
-          683,
-          "URBANCUT illuminated oval outdoor salon sign",
-          "Outdoor sign",
-        ),
-      },
-      {
-        layout: "pair",
-        left: media(
-          "urbancut",
-          "hanging-sign.jpg",
-          1024,
-          650,
-          "URBANCUT hanging pavement sign outside the salon",
-          "Pavement sign",
-        ),
-        right: media(
-          "urbancut",
-          "product-range.jpg",
-          1024,
-          768,
-          "URBANCUT branded spray bottles and product jars",
-          "Product range",
-        ),
-      },
-      {
-        layout: "portrait",
-        media: media(
-          "urbancut",
-          "brand-overview.jpg",
-          327,
-          1024,
-          "URBANCUT brand overview showing logo, colours, signage and stationery",
-          "Brand overview",
-        ),
-      },
     ],
     sources: [portfolio("URBANCUT", "urbancut"), coverSource],
-    verification: "Published project record plus artwork review",
-  },
-  {
-    slug: "oralshine",
-    introduction:
-      "A clean dental identity pairing clinical navy with a fresh green smile mark.",
-    client: "Oral Shine",
-    industry: "Dental care",
-    category: "Branding",
-    services: [
-      "Brand Guidelines",
-      "Visiting Card",
-      "Letterhead Design",
-      "Social Media Posts",
-      "Indoor Signage",
-    ],
-    deliverables: [
-      "Brand guidelines",
-      "Visiting card and letterhead",
-      "Social media posts",
-      "Indoor signage",
-    ],
-    overview: [
-      "Oral Shine is a dental care brand that needed a clean, clinical identity to build patient trust from the first impression.",
-      "Navy, white and a fresh green smile mark create the core. The system carries through stationery, social posts and indoor signage without losing its calm, professional tone.",
-    ],
-    workScope:
-      "The published scope covers brand guidelines, visiting cards, letterhead design, social media posts and indoor signage. The supplied artwork documents each of those applications.",
-    creativeDirection: [
-      "The mark combines a tooth silhouette with a green smile curve, set beside a rounded sans wordmark. Navy gives the brand clinical weight while the green keeps it approachable.",
-      "Social layouts use bright dental photography, a blue field and short benefit-led headlines. Signage and stationery stay quieter, with white space doing most of the work.",
-    ],
-    identityNotes: [
-      { label: "Mark", value: "Tooth silhouette with a green smile curve" },
-      { label: "Lettering", value: "Rounded geometric sans with a light wordmark" },
-      { label: "Applications", value: "Cards, letterhead, social posts, indoor signage" },
-      { label: "Tone", value: "Clinical navy balanced by a fresh green" },
-    ],
-    palette: [
-      {
-        name: "Clinical Navy",
-        hex: "#2E466D",
-        role: "Primary surface",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Oral Blue",
-        hex: "#0D4EBB",
-        role: "Campaign accent",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Fresh Green",
-        hex: "#22C55E",
-        role: "Smile accent",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Sky",
-        hex: "#A2C7E2",
-        role: "Light supporting tone",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Paper",
-        hex: "#FFFFFF",
-        role: "Light surface",
-        provenance: "Artwork-sampled",
-      },
-    ],
-    paletteNote:
-      "Sampled from the supplied stationery, social and signage artwork. The published metadata lists cyan values that do not match the navy-and-green identity, so the artwork values are used.",
-    gallery: [
-      {
-        layout: "pair",
-        left: media(
-          "oralshine",
-          "stationery.png",
-          891,
-          594,
-          "Oral Shine navy business cards with green and blue pencils",
-          "Business cards",
-        ),
-        right: media(
-          "oralshine",
-          "letterhead.png",
-          891,
-          594,
-          "Oral Shine letterhead and stationery set",
-          "Letterhead",
-        ),
-      },
-      {
-        layout: "pair",
-        left: media(
-          "oralshine",
-          "smile-campaign.jpg",
-          1024,
-          1024,
-          "Oral Shine Smile Bright social campaign with a smiling patient",
-          "Smile campaign",
-        ),
-        right: media(
-          "oralshine",
-          "indoor-signage.png",
-          995,
-          663,
-          "Oral Shine indoor clinic signage and roll-up banners",
-          "Indoor signage",
-        ),
-      },
-    ],
-    sources: [portfolio("Oral Shine", "oral-shine"), coverSource],
-    verification: "Published project record plus artwork review",
-  },
-  {
-    slug: "flex",
-    introduction:
-      "A high-energy apparel identity built on a lightning mark and a lime-purple contrast.",
-    client: "Flex",
-    industry: "Apparel and fitness",
-    category: "Branding",
-    services: ["Brand Identity", "Logo Design", "Apparel Mockups", "Visual System"],
-    deliverables: [
-      "Lightning logo",
-      "Cap and apparel mockups",
-      "Retail signage applications",
-      "Brand overview",
-    ],
-    overview: [
-      "Flex is an apparel and fitness brand built for performance culture. The identity needed to feel fast, physical and usable across a merchandise range.",
-      "A lightning bolt and a condensed italic wordmark sit at the centre. Volt lime and court purple give the brand a deliberately athletic contrast.",
-    ],
-    workScope:
-      "The published scope covers brand identity, logo design, apparel mockups and a visual system. The supplied artwork shows the mark on caps, bags, hoodies, shorts, leggings and a retail facade.",
-    creativeDirection: [
-      "The lightning bolt acts as both icon and framing device, while the wordmark stays compact and italic. The mark flips between white-on-purple and black-on-lime without losing recognition.",
-      "Applications lean on large blocks of lime and purple against black or chalk grounds. The result is closer to a sports kit than a fashion lookbook.",
-    ],
-    identityNotes: [
-      { label: "Mark", value: "Rounded lightning bolt with an italic wordmark" },
-      { label: "Lettering", value: "Condensed italic sans, set tight to the bolt" },
-      { label: "Applications", value: "Caps, bags, hoodies, shorts, leggings, retail signage" },
-      { label: "Tone", value: "High-energy performance with a two-colour contrast" },
-    ],
-    palette: [
-      {
-        name: "Volt Lime",
-        hex: "#9CFF2F",
-        role: "Primary accent",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Field Lime",
-        hex: "#8CCB3E",
-        role: "Apparel green",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Court Purple",
-        hex: "#6C4AB6",
-        role: "Secondary accent",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Carbon",
-        hex: "#111111",
-        role: "Primary dark",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Chalk",
-        hex: "#E2DEDE",
-        role: "Light neutral",
-        provenance: "Artwork-sampled",
-      },
-    ],
-    paletteNote:
-      "Sampled from the supplied cap and apparel artwork. The published metadata lists red and orange values that do not match the lime-purple identity, so the artwork values are used.",
-    gallery: [
-      {
-        layout: "full",
-        media: media(
-          "flex",
-          "cap-mockup.png",
-          1051,
-          1051,
-          "Flex white cap with a lime lightning mark on a lime and dark background",
-          "Cap mockup",
-        ),
-      },
-      {
-        layout: "portrait",
-        media: media(
-          "flex",
-          "brand-overview.jpg",
-          1143,
-          2560,
-          "Flex brand overview showing logo variants, retail signage, bags, apparel and caps",
-          "Brand application range",
-        ),
-      },
-    ],
-    sources: [portfolio("Flex", "flex"), coverSource],
-    verification: "Published project record plus artwork review",
-  },
-  {
-    slug: "elegantic",
-    introduction:
-      "A luxury beauty identity in bronze, caramel and warm neutral tones.",
-    client: "Elegantic",
-    industry: "Beauty and cosmetics",
-    category: "Branding",
-    services: [
-      "Brand Guidelines",
-      "Logo Design",
-      "Packaging Design",
-      "Luxury Identity",
-    ],
-    deliverables: [
-      "Serif wordmark and lotus motif",
-      "Brand guidelines",
-      "Packaging mockups",
-      "Branded shopping bag",
-    ],
-    overview: [
-      "Elegantic is a luxury cosmetics brand that needed an identity speaking to refinement, elegance and premium quality.",
-      "A serif wordmark, a fine lotus line motif and a warm bronze palette position the brand in the beauty market without relying on cold minimalism.",
-    ],
-    workScope:
-      "The published scope covers brand guidelines, logo design, packaging design and a luxury identity. The supplied artwork documents the key visual, product packaging and a branded bag.",
-    creativeDirection: [
-      "The wordmark is set in a high-contrast serif with a custom ligature, framed by a symmetrical lotus drawn in a single hairline. Skin tones and warm shadows give the key visual its intimacy.",
-      "Packaging moves the same palette onto amber glass, cream labels and a patterned bag. Bronze stays the bridge between the editorial image and the physical product.",
-    ],
-    identityNotes: [
-      { label: "Mark", value: "Serif wordmark framed by a hairline lotus motif" },
-      { label: "Lettering", value: "High-contrast serif with a custom lowercase ligature" },
-      { label: "Applications", value: "Key visual, packaging, product labels, shopping bag" },
-      { label: "Tone", value: "Warm luxury rather than cold minimalism" },
-    ],
-    palette: [
-      {
-        name: "Antique Bronze",
-        hex: "#B69D74",
-        role: "Primary metallic accent",
-        provenance: "Published portfolio",
-      },
-      {
-        name: "Caramel",
-        hex: "#DFA264",
-        role: "Warm surface",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Espresso",
-        hex: "#602000",
-        role: "Deep shadow",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Champagne",
-        hex: "#FDE2B2",
-        role: "Light highlight",
-        provenance: "Artwork-sampled",
-      },
-      {
-        name: "Ivory",
-        hex: "#FCF3E1",
-        role: "Paper neutral",
-        provenance: "Artwork-sampled",
-      },
-    ],
-    paletteNote:
-      "Antique Bronze is the published accent. The supporting tones are sampled from the supplied key visual and packaging artwork.",
-    gallery: [
-      {
-        layout: "full",
-        media: media(
-          "elegantic",
-          "brand-key-visual.jpg",
-          730,
-          718,
-          "Elegantic beauty key visual with the serif wordmark and lotus motif over two faces",
-          "Key visual",
-        ),
-      },
-      {
-        layout: "pair",
-        left: media(
-          "elegantic",
-          "packaging.png",
-          458,
-          327,
-          "Elegantic amber glass packaging with cream labels and warm stones",
-          "Packaging",
-        ),
-        right: media(
-          "elegantic",
-          "shopping-bag.png",
-          525,
-          388,
-          "Elegantic patterned shopping bag with a bronze band",
-          "Shopping bag",
-        ),
-      },
-    ],
-    sources: [portfolio("Elegantic", "elegantic"), coverSource],
     verification: "Published project record plus artwork review",
   },
   {
@@ -1592,7 +1106,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "full",
         media: media(
           "yogic-rhythm",
-          "facebook-cover.jpg",
+          "facebook-cover.webp",
           1024,
           500,
           "Yogic Rhythm Facebook cover with a yoga silhouette and plum gradient",
@@ -1603,7 +1117,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "yogic-rhythm",
-          "logo.jpg",
+          "logo.webp",
           1024,
           1024,
           "Yogic Rhythm white lotus meditator logo on plum",
@@ -1611,7 +1125,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "yogic-rhythm",
-          "online-classes.jpg",
+          "online-classes.webp",
           1024,
           1024,
           "Yogic Rhythm online yoga classes social post",
@@ -1622,7 +1136,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         layout: "pair",
         left: media(
           "yogic-rhythm",
-          "alignment-post.jpg",
+          "alignment-post.webp",
           1024,
           1024,
           "Yogic Rhythm alignment is important social post",
@@ -1630,7 +1144,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "yogic-rhythm",
-          "yoga-facts.jpg",
+          "yoga-facts.webp",
           1024,
           1024,
           "Yogic Rhythm yoga facts social post about the number of styles",

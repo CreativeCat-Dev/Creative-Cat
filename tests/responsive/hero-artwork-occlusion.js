@@ -13,7 +13,7 @@ const { chromium, launchOptions } = require("../lib/playwright");
   await page.goto("http://localhost:3100/");
   const result = await page.evaluate(async () => {
     const img = new Image();
-    img.src = "/work/hero/cat-poster-v2.png";
+    img.src = "/work/hero/cat-poster-v2.webp";
     await img.decode();
     const canvas = document.createElement("canvas");
     canvas.width = img.naturalWidth;

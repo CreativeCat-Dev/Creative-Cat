@@ -51,69 +51,54 @@
 /* ------------------------------------------------------------------ gallery */
 
 [data-sw-gallery] {
-  display: grid;
+  display: flex;
+  flex-direction: column;
 }
 
 [data-sw-item] {
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  [data-sw-gallery] {
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: clamp(20px, 2.4vw, 40px);
-    row-gap: clamp(110px, 12vw, 200px);
+/* The opening keeps its own width; every later row is closed by a thin rule. */
+[data-sw-row="opening"] {
+  padding-bottom: clamp(56px, 7vw, 110px);
+}
+
+[data-sw-row="rule"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(48px, 10vw, 72px);
+  position: relative;
+  padding-block: clamp(40px, 5vw, 80px);
+}
+
+/* The divider is an element so GSAP can draw it left to right. */
+[data-sw-rule] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--sw-line);
+  transform-origin: 0 50%;
+}
+
+@media (min-width: 768px) {
+  [data-sw-row="rule"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(24px, 3vw, 48px);
   }
 
-  [data-sw-item="opening"] {
-    grid-column: 2 / span 10;
-  }
-
-  [data-sw-item="left-1"] {
-    grid-column: 1 / span 6;
-  }
-
-  [data-sw-item="right-1"] {
-    grid-column: 7 / span 5;
-    margin-top: clamp(100px, 12vw, 190px);
-  }
-
-  [data-sw-item="feature-right"] {
-    grid-column: 5 / -1;
-  }
-
-  [data-sw-item="left-2"] {
-    grid-column: 2 / span 5;
-    margin-top: clamp(20px, 3vw, 50px);
-  }
-
-  [data-sw-item="right-2"] {
-    grid-column: 8 / span 4;
-    margin-top: clamp(130px, 14vw, 210px);
-  }
-
-  [data-sw-item="closing"] {
-    grid-column: 3 / span 8;
-    margin-top: clamp(20px, 3vw, 50px);
+  /* A feature row is a single item that spans the full measure. */
+  [data-sw-row="rule"] > [data-sw-item="feature"] {
+    grid-column: 1 / -1;
   }
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
-  [data-sw-gallery] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(20px, 3vw, 32px);
-    row-gap: clamp(64px, 8vw, 96px);
-  }
-
-  [data-sw-item="opening"],
-  [data-sw-item="feature-right"],
-  [data-sw-item="closing"] {
-    grid-column: 1 / -1;
-  }
-
-  [data-sw-item="right-1"],
-  [data-sw-item="right-2"] {
-    margin-top: clamp(48px, 6vw, 72px);
+@media (min-width: 1024px) {
+  [data-sw-row="opening"] > [data-sw-item="opening"] {
+    width: 83.333%;
+    margin-inline: auto;
   }
 }
 
@@ -121,15 +106,6 @@
   [data-selected-work] {
     padding-top: clamp(40px, 10vw, 64px);
     padding-bottom: clamp(76px, 18vw, 110px);
-  }
-
-  [data-sw-gallery] {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: clamp(48px, 12vw, 72px);
-  }
-
-  [data-sw-item] {
-    margin-top: 0 !important;
   }
 
   /* A 16:9 opening is too shallow on a phone; 4:3 keeps the reveal legible. */
@@ -314,9 +290,86 @@
   max-width: 62ch;
 }
 
-[data-sw-item="feature-right"] [data-sw-name],
-[data-sw-item="closing"] [data-sw-name] {
-  font-size: clamp(30px, 3.4vw, 56px);
+/* ------------------------------------------------- pair / feature format */
+
+[data-sw-format] [data-sw-info] {
+  padding-top: 0;
+}
+
+[data-sw-format] [data-sw-head] {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+[data-sw-format="pair"] [data-sw-name] {
+  font-size: clamp(30px, 3.6vw, 56px);
+}
+
+[data-sw-format="pair"] [data-sw-info] {
+  padding-bottom: clamp(14px, 1.6vw, 24px);
+}
+
+[data-sw-format] [data-sw-tags] {
+  margin-top: clamp(8px, 0.9vw, 14px);
+}
+
+[data-sw-arrow] {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(22px, 2.2vw, 34px);
+  aspect-ratio: 1;
+  color: var(--sw-coral);
+  transition: transform 460ms var(--sw-ease);
+}
+
+[data-sw-arrow] svg {
+  width: 100%;
+  height: 100%;
+}
+
+[data-sw-format="feature"] [data-sw-shell] {
+  display: grid;
+  gap: clamp(28px, 4vw, 48px);
+  align-items: center;
+}
+
+[data-sw-format="feature"] [data-sw-name] {
+  font-size: clamp(40px, 6vw, 96px);
+  line-height: 0.95;
+  overflow-wrap: normal;
+}
+
+[data-sw-format="feature"] [data-sw-desc] {
+  margin-top: clamp(20px, 2.4vw, 36px);
+  max-width: 34ch;
+}
+
+[data-sw-cta] {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: clamp(22px, 2.6vw, 40px);
+  font-family: var(--font-sans);
+  font-size: clamp(11px, 0.9vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sw-coral);
+}
+
+[data-sw-cta] svg {
+  width: 28px;
+  height: 10px;
+  transition: transform 460ms var(--sw-ease);
+}
+
+@media (min-width: 1024px) {
+  [data-sw-format="feature"] [data-sw-shell] {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
 }
 
 /* ------------------------------------------------------------ interaction */
@@ -341,17 +394,6 @@
     transform: translate(1px, -1px);
   }
 
-  /* The six subsequent projects: no lift, no image zoom. The GSAP panel
-     rotation is the interaction; the action circle and plus stay attached. */
-  [data-sw-variant="perspective"] [data-sw-link]:hover [data-sw-action] {
-    background: var(--sw-coral);
-    color: var(--sw-action-ink);
-    transform: scale(1.06);
-  }
-
-  [data-sw-variant="perspective"] [data-sw-link]:hover [data-sw-action] svg {
-    transform: scale(1.12);
-  }
 }
 
 [data-sw-variant="opening"] [data-sw-link]:focus-visible [data-sw-shell] {
@@ -372,17 +414,28 @@
   transform: translate(1px, -1px);
 }
 
-[data-sw-variant="perspective"] [data-sw-link]:focus-visible [data-sw-action] {
-  background: var(--sw-coral);
-  color: var(--sw-action-ink);
-  transform: scale(1.06);
-}
 
-[data-sw-variant="perspective"] [data-sw-link]:focus-visible [data-sw-action] svg {
-  transform: scale(1.12);
+@media (hover: hover) {
+  [data-sw-link]:hover [data-sw-arrow] {
+    transform: translate(3px, -3px);
+  }
+
+  [data-sw-link]:hover [data-sw-cta] svg {
+    transform: translateX(6px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-sw-arrow],
+  [data-sw-cta] svg {
+    transition: none;
+  }
+
+  [data-sw-link]:hover [data-sw-arrow],
+  [data-sw-link]:hover [data-sw-cta] svg {
+    transform: none;
+  }
+
   [data-sw-shell],
   [data-sw-image],
   [data-sw-action],

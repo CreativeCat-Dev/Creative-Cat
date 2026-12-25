@@ -28,8 +28,8 @@ export const CAT_SOURCE = {
   frames: 240,
   duration: 10,
   posters: {
-    start: "/work/hero/cat-poster-start-v2.png",
-    settled: "/work/hero/cat-poster-v2.png",
+    start: "/work/hero/cat-poster-start-v2.webp",
+    settled: "/work/hero/cat-poster-v2.webp",
   },
 } as const;
 

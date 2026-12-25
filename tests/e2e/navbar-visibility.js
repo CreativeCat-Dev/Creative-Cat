@@ -52,7 +52,13 @@ const READ = () => {
     surface: header?.getAttribute("data-surface") ?? null,
     color: header ? getComputedStyle(header).color : null,
     barScaleX: barMatrix ? +barMatrix.a.toFixed(4) : null,
+    barTop: barRect ? +barRect.top.toFixed(2) : null,
     barBottom: barRect ? +barRect.bottom.toFixed(2) : null,
+    barHeight: barRect ? +barRect.height.toFixed(2) : null,
+    barInsideHeader: bar ? Boolean(bar.closest("header")) : null,
+    barParentPosition: bar?.parentElement
+      ? getComputedStyle(bar.parentElement).position
+      : null,
     expectedScale: max > 0 ? +(Math.min(1, Math.max(0, scrollY / max))).toFixed(4) : 0,
     menuOpen: document.querySelector("[data-menu-panel]")?.getAttribute("aria-hidden") === "false",
     overflowX: html.scrollWidth > innerWidth + 1,
@@ -140,7 +146,7 @@ const isHidden = (state) =>
       "home: sub-tolerance upward jitter revealed the bar",
     );
 
-    // The progress line travels with the bar and still tracks the document.
+    // The progress line stays pinned to the viewport top while the navbar hides.
     await scrollTo(page, 1800, 700);
     const hiddenProgress = await page.evaluate(READ);
     check(isHidden(hiddenProgress), "home: bar visible during progress check");
@@ -149,8 +155,20 @@ const isHidden = (state) =>
       `home: progress ${hiddenProgress.barScaleX} vs ${hiddenProgress.expectedScale}`,
     );
     check(
-      Math.abs(hiddenProgress.barBottom - hiddenProgress.headerBottom) < 1.5,
-      `home: progress line did not travel with the bar (${hiddenProgress.barBottom}/${hiddenProgress.headerBottom})`,
+      Math.abs(hiddenProgress.barTop) < 1.5,
+      `home: progress line left the viewport top (${hiddenProgress.barTop})`,
+    );
+    check(
+      hiddenProgress.barInsideHeader === false,
+      "home: progress line is still owned by the animated header",
+    );
+    check(
+      hiddenProgress.barParentPosition === "fixed",
+      `home: progress line container is not fixed (${hiddenProgress.barParentPosition})`,
+    );
+    check(
+      hiddenProgress.barHeight === 2,
+      `home: progress line keeps its 2px height (${hiddenProgress.barHeight})`,
     );
 
     // Rapid large reversals must settle in a whole state, never a partial
@@ -285,6 +303,41 @@ const isHidden = (state) =>
     report.workDark = { top, hidden, revealed };
     check(errors.length === 0, `work-dark: console/page errors: ${errors.join(" | ")}`);
     await page.screenshot({ path: path.join(OUT, "work-dark-revealed.png") });
+    await context.close();
+  }
+
+  // The independent progress line on the other delivery routes: About,
+  // Services, the Work archive and a representative case study.
+  for (const route of ["/about", "/services", "/work", "/work/right-sight"]) {
+    const { context, page, errors } = await open(browser, {
+      url: new URL(route, BASE).href,
+    });
+    const top = await page.evaluate(READ);
+    check(isVisible(top), `${route}: not visible at top`);
+    await scrollTo(page, 1600, 700);
+    const hidden = await page.evaluate(READ);
+    check(isHidden(hidden), `${route}: did not hide`);
+    check(
+      Math.abs(hidden.barTop) < 1.5,
+      `${route}: progress line left the viewport top (${hidden.barTop})`,
+    );
+    check(
+      hidden.barInsideHeader === false && hidden.barParentPosition === "fixed",
+      `${route}: progress line ownership (${hidden.barInsideHeader}/${hidden.barParentPosition})`,
+    );
+    check(
+      Math.abs(hidden.barScaleX - hidden.expectedScale) < 0.03,
+      `${route}: progress ${hidden.barScaleX} vs ${hidden.expectedScale}`,
+    );
+    check(
+      hidden.barHeight === 2,
+      `${route}: progress line height (${hidden.barHeight})`,
+    );
+    check(errors.length === 0, `${route}: console/page errors: ${errors.join(" | ")}`);
+    report[`route:${route}`] = { top, hidden };
+    await page.screenshot({
+      path: path.join(OUT, `${route.replace(/\//g, "_") || "home"}-hidden.png`),
+    });
     await context.close();
   }
 

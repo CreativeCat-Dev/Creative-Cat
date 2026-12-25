@@ -55,19 +55,26 @@ export function AboutHeroMotion({ children }: { children: ReactNode }) {
 
         const entrance = gsap.timeline({ defaults: { ease: "power3.out" } });
 
-        entrance
-          .fromTo(
+        // The plate and its connection line only exist when no film is present.
+        // Guarding them keeps the console clean in the delivered-film path.
+        if (plate.length) {
+          entrance.fromTo(
             plate,
             { scale: 1.035 },
             { scale: 1, duration: 1.5, ease: "power2.out" },
             0,
-          )
-          .fromTo(
+          );
+        }
+        if (connection.length) {
+          entrance.fromTo(
             connection,
             { strokeDashoffset: 1 },
             { strokeDashoffset: 0, duration: 1.2, ease: "power2.inOut" },
             0.5,
-          )
+          );
+        }
+
+        entrance
           .fromTo(
             eyebrow,
             { opacity: 0, y: 8 },
@@ -97,8 +104,8 @@ export function AboutHeroMotion({ children }: { children: ReactNode }) {
         gsap.set(lines, { opacity: 1, y: 0 });
         gsap.set(meta, { opacity: 1, y: 0 });
         gsap.set(stage, { scale: 1 });
-        gsap.set(plate, { scale: 1 });
-        gsap.set(connection, { strokeDashoffset: 0 });
+        if (plate.length) gsap.set(plate, { scale: 1 });
+        if (connection.length) gsap.set(connection, { strokeDashoffset: 0 });
       });
 
       return () => mm.revert();

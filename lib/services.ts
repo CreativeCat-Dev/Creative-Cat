@@ -26,7 +26,7 @@
  *   UI/UX Design            <- UI/UX & Web Development
  *
  * Artwork provenance: the owner supplied six 1122x1402 PNGs under
- * `public/service/<directory>/cover.png`. `cover.webp` is a genuine WebP
+ * `public/service/<directory>/cover.webp`. `cover.webp` is a genuine WebP
  * derivative written beside each original; the PNG originals are untouched.
  *
  * Copy policy: the descriptions and exactly three supporting capabilities per

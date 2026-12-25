@@ -8,7 +8,7 @@ import { getScrollTrigger } from "@/lib/scroll-trigger";
 import { getWorkProject } from "@/lib/work";
 import { SelectedProjectCard } from "./selected-project-card";
 import {
-  SELECTED_WORK,
+  getSelectedWorkRows,
   type SelectedWorkLayout,
 } from "./selected-work.data";
 import "./selected-work.css";
@@ -35,8 +35,8 @@ declare global {
  *
  * The gallery follows the showreel aperture directly and starts with the Zero
  * artwork inside a small circular clip. Scroll expands that circle into the
- * complete rectangular project, then the remaining six projects settle into an
- * asymmetric editorial composition.
+ * complete rectangular project, then the remaining six projects settle into
+ * alternating pair and feature rows.
  *
  * Motion ownership:
  *
@@ -58,12 +58,9 @@ const CARD_MOTION: Record<
   { y: number; x: number; rotate: number }
 > = {
   opening: { y: 120, x: 0, rotate: -2.4 },
-  "left-1": { y: 120, x: -72, rotate: -3.6 },
-  "right-1": { y: 140, x: 66, rotate: 3.6 },
-  "feature-right": { y: 120, x: 80, rotate: 3.2 },
-  "left-2": { y: 120, x: -60, rotate: -3.2 },
-  "right-2": { y: 140, x: 60, rotate: 3.6 },
-  closing: { y: 130, x: 0, rotate: -2.2 },
+  "pair-left": { y: 110, x: -60, rotate: -3 },
+  "pair-right": { y: 130, x: 60, rotate: 3 },
+  feature: { y: 110, x: 70, rotate: 2.6 },
 };
 
 const OPENING_START = "top 60%";
@@ -74,6 +71,8 @@ const CARD_END = "top 55%";
 /** DEL-01B artwork-panel perspective for the six subsequent projects. */
 const PERSPECTIVE_ROTATE_Y = -8;
 const PERSPECTIVE_ROTATE_X = 1.5;
+
+const ROWS = getSelectedWorkRows();
 
 export function SelectedWork() {
   const rootRef = useRef<HTMLElement>(null);
@@ -176,6 +175,78 @@ export function SelectedWork() {
           const items = Array.from(
             root.querySelectorAll<HTMLElement>("[data-sw-item]"),
           );
+
+          /*
+           * Pair / feature choreography. One-shot (play, no reverse) so reading
+           * is never blocked by scrubbing text. Each target is written by one
+           * tween only: the rule draws with scaleX, the text lines rise with
+           * y/opacity, and the artwork opens with a clip-path wipe. The card's
+           * scrubbed x/y/rotate and the hover panel tilt live on other elements.
+           */
+          root
+            .querySelectorAll<HTMLElement>('[data-sw-row="rule"]')
+            .forEach((row) => {
+              const rule = row.querySelector<HTMLElement>("[data-sw-rule]");
+              if (rule) {
+                gsap.fromTo(
+                  rule,
+                  { scaleX: 0 },
+                  {
+                    scaleX: 1,
+                    duration: 1.1,
+                    ease: "power3.inOut",
+                    scrollTrigger: { trigger: row, start: "top 88%", once: true },
+                  },
+                );
+              }
+
+              row
+                .querySelectorAll<HTMLElement>("[data-sw-format]")
+                .forEach((card) => {
+                  const lines = card.querySelectorAll<HTMLElement>(
+                    "[data-sw-name], [data-sw-arrow], [data-sw-tags], [data-sw-desc], [data-sw-cta]",
+                  );
+                  const media = card.querySelector<HTMLElement>("[data-sw-media]");
+                  const image = card.querySelector<HTMLElement>("[data-sw-image]");
+
+                  const tl = gsap.timeline({
+                    defaults: { ease: "power3.out" },
+                    scrollTrigger: {
+                      trigger: card,
+                      start: "top 82%",
+                      once: true,
+                    },
+                  });
+
+                  tl.fromTo(
+                    lines,
+                    { y: 34, autoAlpha: 0 },
+                    { y: 0, autoAlpha: 1, duration: 0.9, stagger: 0.08 },
+                    0,
+                  );
+                  if (media) {
+                    tl.fromTo(
+                      media,
+                      { clipPath: "inset(0% 0% 100% 0%)" },
+                      {
+                        clipPath: "inset(0% 0% 0% 0%)",
+                        duration: 1.15,
+                        ease: "power3.inOut",
+                        clearProps: "clipPath",
+                      },
+                      0.12,
+                    );
+                  }
+                  if (image) {
+                    tl.fromTo(
+                      image,
+                      { scale: 1.18 },
+                      { scale: 1, duration: 1.5, clearProps: "transform" },
+                      0.12,
+                    );
+                  }
+                });
+            });
 
           items.forEach((item) => {
             const layout = item.dataset.swItem as SelectedWorkLayout;
@@ -364,20 +435,30 @@ export function SelectedWork() {
 
       <div data-sw-inner>
         <div data-sw-gallery>
-          {SELECTED_WORK.map((entry) => {
-            const project = getWorkProject(entry.slug);
-            if (!project) return null;
+          {ROWS.map((row) => (
+            <div
+              key={row[0].row}
+              data-sw-row={row[0].layout === "opening" ? "opening" : "rule"}
+            >
+              {row[0].layout === "opening" ? null : (
+                <span data-sw-rule aria-hidden />
+              )}
+              {row.map((entry) => {
+                const project = getWorkProject(entry.slug);
+                if (!project) return null;
 
-            return (
-              <div
-                key={entry.slug}
-                data-sw-item={entry.layout}
-                data-sw-slug={entry.slug}
-              >
-                <SelectedProjectCard project={project} entry={entry} />
-              </div>
-            );
-          })}
+                return (
+                  <div
+                    key={entry.slug}
+                    data-sw-item={entry.layout}
+                    data-sw-slug={entry.slug}
+                  >
+                    <SelectedProjectCard project={project} entry={entry} />
+                  </div>
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </section>
