@@ -81,6 +81,12 @@ export const WORK_ARCHIVE: readonly WorkArchiveEntry[] = [
     tags: ["Social media"],
     variant: "collage",
   },
+  {
+    slug: "juicry-cafe",
+    description: "Social media artwork for the Juicery Cafe menu.",
+    tags: ["Social media"],
+    variant: "cinematic",
+  },
 ];
 
 // Fail the build if the archive drifts from the canonical collection.

@@ -7,8 +7,8 @@
  * The only policy that stays honest under a fast scroll is "latest desired
  * frame wins": at most one seek is in flight, a newer desire replaces the
  * queued one instead of stacking, and the next seek is issued the moment the
- * current one resolves. The delivered seek derivative uses 12-frame GOPs, so a
- * seek decodes at most twelve frames; the original single-GOP master is
+ * current one resolves. The delivered seek derivative is all-intra (every frame a keyframe), so a
+ * seek decodes exactly one frame; the original single-GOP master is
  * preserved but needs roughly three to six times longer per seek.
  *
  * Presentation is confirmed by `seeked` plus `currentTime`, which name the

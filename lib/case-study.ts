@@ -295,7 +295,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
       },
     ],
     video: {
-      src: "/work/right-sight/video/reel.mp4",
+      src: "/work/right-sight/video/reel.webm",
       poster: "/work/right-sight/cover.webp",
       duration: "00:15",
       description:
@@ -677,7 +677,7 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "splash-shine",
-          "Splash-n-Shine-OUTDOOR-BANNER-1024x683.gif",
+          "Splash-n-Shine-OUTDOOR-BANNER-1024x683.webp",
           1024,
           683,
           "Splash n Shine outdoor advertising panel on a city street",
@@ -1467,6 +1467,102 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
       coverSource,
     ],
     verification: "Published project record plus artwork review",
+  },
+  {
+    slug: "juicry-cafe",
+    introduction:
+      "A menu-led social media series for a restaurant and cafe, built around close, appetising photography.",
+    liveUrl: "https://juicery.cafe/",
+    client: "Juicery Cafe",
+    industry: "Food and beverage",
+    category: "Social Media",
+    services: ["Social Media Design", "Menu Promotion Posts"],
+    deliverables: [
+      "Drink feature posts",
+      "Dessert and snack posts",
+      "Seasonal special menu post",
+    ],
+    overview: [
+      "Juicery Cafe is a modern restaurant with a menu made to make your mouth water, serving delicious food for 45 years. Guests are invited to enjoy a seasonal menu and the beauty of naturalness.",
+      "The supplied artwork is a social media series that puts one menu item in front of the viewer at a time, from cocktails and mocktails to coffees, croissants and snacks.",
+    ],
+    workScope:
+      "The supplied artwork covers a series of social media posts for menu items, including a seasonal Baisakhi special. No further scope has been published.",
+    creativeDirection: [
+      "Each post lets one dish or drink fill the frame. Type is set large beside the product, and the round Juicery Cafe badge sits in the same corner every time so the series reads as one family.",
+      "Dark, moody layouts suit the cocktails and coffees, while the Baisakhi special switches to a warm cream field with a patterned border for the festive menu.",
+    ],
+    identityNotes: [
+      { label: "Mark", value: "Round red Juicery Cafe badge on every post" },
+      { label: "Applications", value: "Menu item posts and a seasonal special" },
+      { label: "Photography", value: "Close, warm, shallow-focus food and drink shots" },
+      { label: "Tone", value: "Appetising, warm and inviting" },
+    ],
+    palette: [
+      {
+        name: "Badge Red",
+        hex: "#A3241F",
+        role: "Logo badge",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Charcoal",
+        hex: "#1B1B1B",
+        role: "Dark post background",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Yolk",
+        hex: "#FFD100",
+        role: "Headline accent",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Cream",
+        hex: "#F3F3DA",
+        role: "Special menu field",
+        provenance: "Artwork-sampled",
+      },
+    ],
+    paletteNote:
+      "Sampled from the supplied post artwork. No brand guideline was provided.",
+    gallery: [
+      {
+        layout: "pair",
+        left: media("juicry-cafe", "Aam Panna.webp", 8333, 8333, "Juicery Cafe Baisakhi special menu post for Aam Panna, a green mango cooler", "Aam Panna"),
+        right: media("juicry-cafe", "Appletini.webp", 4000, 4000, "Juicery Cafe Appletini post with a yellow cocktail and fresh apples", "Appletini"),
+      },
+      {
+        layout: "pair",
+        left: media("juicry-cafe", "Apprange.webp", 4000, 4000, "Juicery Cafe Apprange post, an apple and orange martini", "Apprange"),
+        right: media("juicry-cafe", "Bluestraw martini.webp", 1254, 1254, "Juicery Cafe Bluestraw Martini post on a dark background", "Bluestraw Martini"),
+      },
+      {
+        layout: "pair",
+        left: media("juicry-cafe", "wild berry.webp", 1254, 1254, "Juicery Cafe Wild Berry Martini post with a hand holding the glass", "Wild Berry Martini"),
+        right: media("juicry-cafe", "Lemon mint.webp", 4000, 4000, "Juicery Cafe Lemon Mint post with a green drink in a double-wall glass", "Lemon Mint"),
+      },
+      {
+        layout: "pair",
+        left: media("juicry-cafe", "Lemon ice tea.webp", 4000, 4000, "Juicery Cafe Lemon Iced Tea post with mint and a black straw", "Lemon Iced Tea"),
+        right: media("juicry-cafe", "Hot chocolate.webp", 4000, 4000, "Juicery Cafe Hot Chocolate post with patterned latte art", "Hot Chocolate"),
+      },
+      {
+        layout: "pair",
+        left: media("juicry-cafe", "Hot moccha.webp", 8333, 8333, "Juicery Cafe Hot Mocha post with a black cup on a wooden tray", "Hot Mocha"),
+        right: media("juicry-cafe", "White moccha.webp", 4000, 4000, "Juicery Cafe White Mocha post with latte art", "White Mocha"),
+      },
+      {
+        layout: "pair",
+        left: media("juicry-cafe", "Croissants.webp", 4000, 4000, "Juicery Cafe croissants post, layers of magic", "Croissants"),
+        right: media("juicry-cafe", "Chicken meat ball.webp", 4000, 4000, "Juicery Cafe chicken meatball post with a dipping sauce", "Chicken Meatball"),
+      },
+    ],
+    sources: [
+      { label: "Owner-supplied project text and live website" },
+      coverSource,
+    ],
+    verification: "Owner-supplied project text plus artwork review",
   },
 ];
 

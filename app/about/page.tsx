@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AboutGallery } from "@/components/about/about-gallery";
 import { AboutHero } from "@/components/about/about-hero";
+import { AboutPageMotion } from "@/components/about/about-page-motion";
 import { AboutPhilosophy } from "@/components/about/about-philosophy";
 import { AboutPrinciples } from "@/components/about/about-principles";
 import { AboutStory } from "@/components/about/about-story";
@@ -39,11 +40,13 @@ export default function AboutPage() {
       className="w-full flex-1 bg-background text-foreground"
     >
       <AboutHero />
-      <AboutStory />
-      <AboutPrinciples />
-      <AboutGallery />
-      <AboutPhilosophy />
-      <Testimonials />
+      <AboutPageMotion>
+        <AboutStory />
+        <AboutPrinciples />
+        <AboutGallery />
+        <AboutPhilosophy />
+        <Testimonials />
+      </AboutPageMotion>
     </main>
   );
 }

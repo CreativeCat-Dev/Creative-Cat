@@ -61,14 +61,14 @@ const FEATURE = {
 
 export const SELECTED_WORK: readonly SelectedWorkEntry[] = [
   {
-    slug: "zero",
+    slug: "juicry-cafe",
     layout: "opening",
     row: 0,
     variant: "opening",
     aspect: "2 / 1",
     sizes: "(min-width: 1600px) 1400px, (min-width: 1024px) 84vw, 94vw",
-    description: "Brand identity artwork for Zero.",
-    tags: ["Branding"],
+    description: "Social media artwork for the Juicery Cafe menu.",
+    tags: ["Social media"],
   },
   {
     slug: "right-sight",
@@ -135,6 +135,14 @@ export const SELECTED_WORK: readonly SelectedWorkEntry[] = [
     ...PAIR,
     description: "Social media artwork for Yogic Rhythm.",
     tags: ["Social media"],
+  },
+  {
+    slug: "zero",
+    layout: "feature",
+    row: 6,
+    ...FEATURE,
+    description: "Brand identity artwork for Zero.",
+    tags: ["Branding"],
   },
 ];
 

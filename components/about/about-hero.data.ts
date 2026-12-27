@@ -21,7 +21,7 @@ export const ABOUT_HERO_ASSET_DIRECTORY = "about/hero";
 export const ABOUT_HERO_ASSET_FILES = {
   /** The delivered master. Never re-encoded in place. */
   desktop: "human-cat-desktop.mp4",
-  /** Seek-optimized derivative of the master: same frames, 12-frame GOPs. */
+  /** Seek-optimized derivative of the master: same frames, all-intra (every frame is a keyframe) so a seek decodes one frame. */
   scrub: "human-cat-desktop.scrub.mp4",
   /** Optional portrait cut, used only when the owner supplies one. */
   mobile: "human-cat-mobile.mp4",

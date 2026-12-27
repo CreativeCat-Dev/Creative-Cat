@@ -55,6 +55,17 @@ export type WorkProject = {
 
 export const WORK_PROJECTS: readonly WorkProject[] = [
   {
+    slug: "juicry-cafe",
+    name: "Juicery Cafe",
+    category: "Social Media",
+    year: null,
+    src: coverSrc("juicry-cafe"),
+    width: 1616,
+    height: 973,
+    fit: "contain",
+    href: "/work/juicry-cafe",
+  },
+  {
     slug: "right-sight",
     name: "Right Sight",
     category: "Branding",
