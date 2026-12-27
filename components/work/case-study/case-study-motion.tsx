@@ -107,8 +107,7 @@ export function CaseStudyMotion({ children }: { children: ReactNode }) {
             scrollTrigger: st(sw),
           });
         }
-        const vid = root.querySelector("[data-case-video]");
-        if (vid) {
+        root.querySelectorAll("[data-case-video]").forEach((vid) => {
           gsap.from(vid, {
             scale: 0.94,
             autoAlpha: 0,
@@ -116,7 +115,7 @@ export function CaseStudyMotion({ children }: { children: ReactNode }) {
             ease: "power3.out",
             scrollTrigger: st(vid),
           });
-        }
+        });
 
         targets.forEach((target) => {
           gsap.from(target, {

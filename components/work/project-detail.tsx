@@ -9,6 +9,7 @@ import type { WorkProject } from "@/lib/work";
 import { CaseContents } from "./case-study/case-contents";
 import { CaseStudyGallery } from "./case-study/case-study-gallery";
 import { CaseStudyMotion } from "./case-study/case-study-motion";
+import { CaseVideoGallery } from "./case-study/case-video-gallery";
 import { ColorPalette } from "./case-study/color-palette";
 import { CopyProjectLink } from "./case-study/copy-project-link";
 import "./case-study/case-study.css";
@@ -106,6 +107,8 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
     ? `${project.name} — ${project.category} project artwork`
     : `${project.name} project artwork`;
 
+  const videos = study.videos ?? (study.video ? [study.video] : []);
+
   const sections = [
     { id: "overview", label: "Overview" },
     ...((study.workScope || study.scope) && study.services.length > 0
@@ -117,7 +120,7 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
     ...(study.gallery.length > 0
       ? [{ id: "gallery", label: "Project Gallery" }]
       : []),
-    ...(study.video ? [{ id: "video", label: "Project Video" }] : []),
+    ...(videos.length > 0 ? [{ id: "video", label: "Project Video" }] : []),
     ...(study.outcome ? [{ id: "outcomes", label: "Outcome" }] : []),
   ];
 
@@ -421,24 +424,9 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
               </section>
             ) : null}
 
-            {study.video ? (
+            {videos.length > 0 ? (
               <section id="video" data-case-section data-case-reveal>
-                <SectionTitle>Project Video</SectionTitle>
-                <figure data-case-video className="mt-6">
-                  <video
-                    controls
-                    playsInline
-                    preload="metadata"
-                    poster={study.video.poster}
-                    aria-label={study.video.description}
-                  >
-                    <source src={study.video.src} type="video/mp4" />
-                  </video>
-                  <figcaption className="mt-3 text-xs leading-snug text-muted-foreground">
-                    {study.video.description}
-                    {study.video.duration ? ` (${study.video.duration})` : ""}
-                  </figcaption>
-                </figure>
+                <CaseVideoGallery videos={videos} projectName={project.name} />
               </section>
             ) : null}
 

@@ -62,6 +62,10 @@ export type CaseStudyVideo = {
   duration?: string;
   /** Describes the film for assistive technology and as a visible caption. */
   description: string;
+  /** Natural orientation used to frame thumbnails without letterboxing. */
+  aspect?: "landscape" | "portrait";
+  /** Optional short badge shown on the featured film (e.g. "4K"). */
+  badge?: string;
 };
 
 export type CaseStudyTypography = {
@@ -86,6 +90,8 @@ export type CaseStudy = {
   scope?: readonly { title: string; description: string }[];
   /** Project film, only where the owner supplied one. */
   video?: CaseStudyVideo;
+  /** Multiple project films, only where the owner supplied more than one. */
+  videos?: readonly CaseStudyVideo[];
   challenge?: { challenge: string; approach: string };
   creativeDirection: readonly string[];
   identityNotes: readonly { label: string; value: string }[];
@@ -115,6 +121,25 @@ const media = (
   height,
   alt,
   caption,
+});
+
+const projectVideo = (
+  slug: string,
+  file: string,
+  duration: string,
+  description: string,
+  options?: {
+    poster?: string;
+    aspect?: "landscape" | "portrait";
+    badge?: string;
+  },
+): CaseStudyVideo => ({
+  src: `/work/${assetFolder(slug)}/video/${encodeURIComponent(file)}`,
+  duration,
+  description,
+  ...(options?.poster ? { poster: options.poster } : {}),
+  ...(options?.aspect ? { aspect: options.aspect } : {}),
+  ...(options?.badge ? { badge: options.badge } : {}),
 });
 
 const portfolio = (label: string, slug: string) => ({
@@ -1557,6 +1582,69 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         left: media("juicry-cafe", "Croissants.webp", 4000, 4000, "Juicery Cafe croissants post, layers of magic", "Croissants"),
         right: media("juicry-cafe", "Chicken meat ball.webp", 4000, 4000, "Juicery Cafe chicken meatball post with a dipping sauce", "Chicken Meatball"),
       },
+    ],
+    videos: [
+      projectVideo(
+        "juicry-cafe",
+        "restaurant promo showreel.webm",
+        "00:47",
+        "Restaurant Promo Showreel",
+        {
+          poster: "/work/juicry-cafe/video/posters/showreel.webp",
+          aspect: "landscape",
+          badge: "4K",
+        },
+      ),
+      projectVideo(
+        "juicry-cafe",
+        "10. chicken wrap.webm",
+        "01:06",
+        "Chicken Wrap",
+        {
+          poster: "/work/juicry-cafe/video/posters/chicken-wrap.webp",
+          aspect: "landscape",
+        },
+      ),
+      projectVideo(
+        "juicry-cafe",
+        "18. stuffed chicken breast with Spanish rice.webm",
+        "01:06",
+        "Stuffed Chicken Breast with Spanish Rice",
+        {
+          poster: "/work/juicry-cafe/video/posters/stuffed-chicken.webp",
+          aspect: "landscape",
+        },
+      ),
+      projectVideo(
+        "juicry-cafe",
+        "07. French Beef Croissant sandwich.webm",
+        "00:28",
+        "French Beef Croissant Sandwich",
+        {
+          poster: "/work/juicry-cafe/video/posters/croissant-sandwich.webp",
+          aspect: "portrait",
+        },
+      ),
+      projectVideo(
+        "juicry-cafe",
+        "08. BLUESTRAW MARTINI.webm",
+        "00:31",
+        "Bluestraw Martini",
+        {
+          poster: "/work/juicry-cafe/video/posters/bluestraw-martini.webp",
+          aspect: "portrait",
+        },
+      ),
+      projectVideo(
+        "juicry-cafe",
+        "13. latte.webm",
+        "00:13",
+        "Latte",
+        {
+          poster: "/work/juicry-cafe/video/posters/latte.webp",
+          aspect: "portrait",
+        },
+      ),
     ],
     sources: [
       { label: "Owner-supplied project text and live website" },
