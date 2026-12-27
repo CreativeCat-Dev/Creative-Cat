@@ -1,0 +1,15 @@
+Primary 1
+RGB: #ff4f1f
+CMYK: #f0532a
+
+Primary 2
+RGB: #1c1c38
+CMYK: #1c1c38
+
+Secondary
+RGB: #ffffff
+CMYK: #ffffff
+
+Mute mode
+RGB: #eaeae9
+CMYK: #eaeaea
