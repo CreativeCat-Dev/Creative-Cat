@@ -1182,6 +1182,49 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
       },
     ],
+    videos: [
+      projectVideo(
+        "dipakkhik",
+        "Outro intro insert logo.webm",
+        "01:01",
+        "Intro & Outro Brand Film",
+        {
+          poster: "/work/dipakkhik/video/posters/outro-intro-showcase.webp",
+          aspect: "landscape",
+          badge: "4K",
+        },
+      ),
+      projectVideo(
+        "dipakkhik",
+        "intro 1.webm",
+        "00:08",
+        "Logo Intro Animation",
+        {
+          poster: "/work/dipakkhik/video/posters/intro-1.webp",
+          aspect: "landscape",
+        },
+      ),
+      projectVideo(
+        "dipakkhik",
+        "Outro 1.webm",
+        "00:06",
+        "Outro Reveal — Light",
+        {
+          poster: "/work/dipakkhik/video/posters/outro-1.webp",
+          aspect: "landscape",
+        },
+      ),
+      projectVideo(
+        "dipakkhik",
+        "Outro 2.webm",
+        "00:06",
+        "Outro Reveal — Dark",
+        {
+          poster: "/work/dipakkhik/video/posters/outro-2.webp",
+          aspect: "landscape",
+        },
+      ),
+    ],
     sources: [portfolio("Dipakkhik", "dipakkhik"), coverSource],
     verification: "Published project record plus artwork review",
   },
