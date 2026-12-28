@@ -2051,6 +2051,229 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     ],
     verification: "Artwork and video reel review",
   },
+  {
+    slug: "ftz-smart-security",
+    introduction:
+      "A social media campaign and product video series for FTZ Smart Security, covering smart CCTV, access control, solar systems and home automation.",
+    liveUrl: "https://www.ftzbd.com",
+    client: "FTZ Smart Security",
+    industry: "Smart home and security technology",
+    category: "Social Media",
+    services: [
+      "Social Media Design",
+      "Product Explainer Videos",
+      "Promotional Reels",
+    ],
+    deliverables: [
+      "Smart security and solar product posts",
+      "Bilingual campaign creatives (English and Bangla)",
+      "Product explainer and demo videos",
+      "Short-form vertical feature reels",
+    ],
+    overview: [
+      "FTZ Smart Security supplies smart home automation, surveillance cameras, digital door locks, gate openers and solar power systems across Bangladesh.",
+      "The supplied work combines a cohesive social media product series with presenter-led explainer videos and motion reels that highlight features like 360-degree monitoring, remote access, motion detection and everyday smart living.",
+    ],
+    workScope:
+      "The supplied artwork covers nine square social media campaign posts alongside six product videos spanning camera guides, smart curtain openers, automated cloth hangers, smart home tours and short vertical feature reels.",
+    creativeDirection: [
+      "Product posts sit on bright cool-blue to deep-indigo gradients with crisp product cutouts, compact icon callouts and clear bilingual headlines so key benefits scan instantly on mobile feeds.",
+      "The motion series pairs presenter-led walkthroughs with clean overlay graphics and quick vertical product reels carrying the FTZ badge and ftzbd.com URL.",
+    ],
+    identityNotes: [
+      { label: "Badge", value: "Circular FTZ globe mark anchored across campaign creatives" },
+      { label: "Language", value: "English and Bangla product headlines and feature callouts" },
+      { label: "Color system", value: "Cool sky blue to deep indigo with bright white product staging" },
+      { label: "Motion", value: "Presenter-led product demos paired with vertical feature reels" },
+    ],
+    palette: [
+      {
+        name: "Signal Indigo",
+        hex: "#1E3A8A",
+        role: "Headline and dark gradient base",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Sky Wash",
+        hex: "#DCE9FF",
+        role: "Light campaign background",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Tech Blue",
+        hex: "#3B82F6",
+        role: "Accent and icon highlight",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Smart Cyan",
+        hex: "#22D3EE",
+        role: "Motion graphic highlight",
+        provenance: "Artwork-sampled",
+      },
+    ],
+    paletteNote:
+      "Sampled from the supplied campaign artwork and video graphics. No brand guideline was provided.",
+    gallery: [
+      {
+        layout: "pair",
+        left: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-19-38.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 01",
+          "Campaign post — 01",
+        ),
+        right: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-02.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 02",
+          "Campaign post — 02",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-07.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 03",
+          "Campaign post — 03",
+        ),
+        right: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-12.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 04",
+          "Campaign post — 04",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-17.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 05",
+          "Campaign post — 05",
+        ),
+        right: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-21.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 06",
+          "Campaign post — 06",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-26.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 07",
+          "Campaign post — 07",
+        ),
+        right: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-31.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 08",
+          "Campaign post — 08",
+        ),
+      },
+      {
+        layout: "full",
+        media: media(
+          "ftz-smart-security",
+          "photo_2026-04-01_14-20-35.webp",
+          1280,
+          1280,
+          "FTZ Smart Security social campaign creative 09",
+          "Campaign post — 09",
+        ),
+      },
+    ],
+    videos: [
+      projectVideo(
+        "ftz-smart-security",
+        "bullet,DOME, DIP In view camera.webm",
+        "01:25",
+        "Bullet, Dome & In-View Camera Guide",
+        {
+          poster:
+            "/work/ftz-smart-security/video/posters/bullet-dome-dip-in-view-camera.webp",
+          aspect: "landscape",
+          badge: "HD",
+        },
+      ),
+      projectVideo(
+        "ftz-smart-security",
+        "smart curtain opener.webm",
+        "01:06",
+        "Smart Curtain Opener Demo",
+        {
+          poster:
+            "/work/ftz-smart-security/video/posters/smart-curtain-opener.webp",
+          aspect: "landscape",
+        },
+      ),
+      projectVideo(
+        "ftz-smart-security",
+        "HOME RENT .webm",
+        "04:51",
+        "Smart Home Feature Walkthrough",
+        {
+          poster: "/work/ftz-smart-security/video/posters/home-rent.webp",
+          aspect: "landscape",
+        },
+      ),
+      projectVideo(
+        "ftz-smart-security",
+        "CCTV Motion.webm",
+        "00:13",
+        "Smart CCTV Motion Reel",
+        {
+          poster: "/work/ftz-smart-security/video/posters/cctv-motion.webp",
+          aspect: "portrait",
+        },
+      ),
+      projectVideo(
+        "ftz-smart-security",
+        "Cloth Hanger 1.webm",
+        "00:17",
+        "Smart Automated Cloth Hanger Reel",
+        {
+          poster: "/work/ftz-smart-security/video/posters/cloth-hanger-1.webp",
+          aspect: "portrait",
+        },
+      ),
+      projectVideo(
+        "ftz-smart-security",
+        "smart home.webm",
+        "00:14",
+        "Smart Home Automation Reel",
+        {
+          poster: "/work/ftz-smart-security/video/posters/smart-home.webp",
+          aspect: "portrait",
+        },
+      ),
+    ],
+    sources: [
+      { label: "Owner-supplied campaign artwork and product videos" },
+      coverSource,
+    ],
+    verification: "Artwork and product video review",
+  },
 ];
 
 const bySlug = new Map(CASE_STUDIES.map((study) => [study.slug, study]));

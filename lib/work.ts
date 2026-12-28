@@ -77,6 +77,17 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     href: "/work/draft-shop",
   },
   {
+    slug: "ftz-smart-security",
+    name: "FTZ Smart Security",
+    category: "Social Media",
+    year: null,
+    src: coverSrc("ftz-smart-security"),
+    width: 3251,
+    height: 1960,
+    fit: "contain",
+    href: "/work/ftz-smart-security",
+  },
+  {
     slug: "right-sight",
     name: "Right Sight",
     category: "Branding",

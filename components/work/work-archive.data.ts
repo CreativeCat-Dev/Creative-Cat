@@ -93,6 +93,12 @@ export const WORK_ARCHIVE: readonly WorkArchiveEntry[] = [
     tags: ["Social media", "Apparel"],
     variant: "cinematic",
   },
+  {
+    slug: "ftz-smart-security",
+    description: "Social media campaign and explainer videos for FTZ Smart Security.",
+    tags: ["Social media", "Smart home"],
+    variant: "cinematic",
+  },
 ];
 
 // Fail the build if the archive drifts from the canonical collection.
