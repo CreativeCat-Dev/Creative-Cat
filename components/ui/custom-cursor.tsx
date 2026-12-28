@@ -72,7 +72,21 @@ export function CustomCursor({
     const setRingY = gsap.quickTo(ring, "y", { duration: 0.24, ease: "power3.out" });
     const setRingW = gsap.quickTo(ring, "width", { duration: 0.26, ease: "power3.out" });
     const setRingH = gsap.quickTo(ring, "height", { duration: 0.26, ease: "power3.out" });
-    const setRingR = gsap.quickTo(ring, "borderRadius", { duration: 0.26, ease: "power3.out" });
+
+    let currentRadius = -1;
+    const setRingR = (r: number) => {
+      if (r === currentRadius) return;
+      currentRadius = r;
+      gsap.to(ring, {
+        borderTopLeftRadius: r,
+        borderTopRightRadius: r,
+        borderBottomRightRadius: r,
+        borderBottomLeftRadius: r,
+        duration: 0.26,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    };
 
     const show = () => {
       if (isVisible) return;
