@@ -318,14 +318,41 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
           "Social campaign",
         ),
       },
+      {
+        layout: "full",
+        media: media(
+          "right-sight",
+          "HNY.webp",
+          2048,
+          2048,
+          "Rightsight Education Happy New Year 2025 social greeting post on crimson background",
+          "New Year 2025 greeting",
+        ),
+      },
     ],
-    video: {
-      src: "/work/right-sight/video/reel.webm",
-      poster: "/work/right-sight/cover.webp",
-      duration: "00:15",
-      description:
-        "A silent montage of the brand manual, ID cards, drinkware and backpack, closing on the stacked Right Sight logo.",
-    },
+    videos: [
+      projectVideo(
+        "right-sight",
+        "reel.webm",
+        "00:15",
+        "Brand Identity Montage Reel",
+        {
+          poster: "/work/right-sight/video/posters/reel.webp",
+          aspect: "landscape",
+          badge: "HD",
+        },
+      ),
+      projectVideo(
+        "right-sight",
+        "latest intro.webm",
+        "00:03",
+        "Logo Intro Animation",
+        {
+          poster: "/work/right-sight/video/posters/latest-intro.webp",
+          aspect: "landscape",
+        },
+      ),
+    ],
     sources: [
       portfolio("Rightsight Education", "rightsight-education"),
       coverSource,
