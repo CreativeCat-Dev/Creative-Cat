@@ -66,6 +66,17 @@ export const WORK_PROJECTS: readonly WorkProject[] = [
     href: "/work/juicry-cafe",
   },
   {
+    slug: "draft-shop",
+    name: "Draft Shop",
+    category: "Social Media",
+    year: null,
+    src: coverSrc("draft-shop"),
+    width: 2400,
+    height: 989,
+    fit: "contain",
+    href: "/work/draft-shop",
+  },
+  {
     slug: "right-sight",
     name: "Right Sight",
     category: "Branding",

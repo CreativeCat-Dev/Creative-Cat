@@ -1695,6 +1695,186 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
     ],
     verification: "Owner-supplied project text plus artwork review",
   },
+  {
+    slug: "draft-shop",
+    introduction:
+      "A social media campaign and short-form video series for Draft Shop, showcasing everyday cotton T-shirts, combo offers and graphic prints.",
+    liveUrl: "https://www.draftshopbd.com",
+    client: "Draft Shop",
+    industry: "Apparel and fashion",
+    category: "Social Media",
+    services: [
+      "Social Media Design",
+      "Product Showcase Posts",
+      "Promotional Reels",
+    ],
+    deliverables: [
+      "Colour-variant T-shirt product cards",
+      "3-piece combo bundle campaign posts",
+      "Occasion tribute post (International Labour Day)",
+      "Short-form vertical product reels",
+    ],
+    overview: [
+      "Draft Shop is an apparel brand focused on everyday comfortable T-shirts and graphic tees sold directly online at draftshopbd.com.",
+      "The supplied work brings together a clean product-focused social media series—spotlighting individual colourways, 999 TK three-piece combo offers and seasonal messaging—paired with vertical reels that show fit, fabric and print detail in motion.",
+    ],
+    workScope:
+      "The supplied artwork covers a series of square social media posts for core T-shirt colourways, bundle promotions and a Labour Day tribute, plus three vertical product reels.",
+    creativeDirection: [
+      "Each colourway post frames the folded collar and knit texture cleanly inside a fine hairline border on a soft off-white ground, keeping the Draftshop wordmark anchored top-left and the web address bottom-right.",
+      "Promotional combo posts switch to warm wood or cool graphic backdrops so bundle pricing stands out immediately, while the vertical reels bring real wear, graphic prints and typography directly to the feed.",
+    ],
+    identityNotes: [
+      { label: "Wordmark", value: "Bold italic Draftshop mark with folded ribbon icon" },
+      { label: "Grid frame", value: "Thin rounded hairline border holding every post together" },
+      { label: "Product cards", value: "Angled close-ups across black, white, berry, green and purple tees" },
+      { label: "Motion", value: "Three vertical 4K reels featuring graphic prints and fit" },
+    ],
+    palette: [
+      {
+        name: "Charcoal",
+        hex: "#1B1C20",
+        role: "Wordmark, frame and core tee",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Studio Grey",
+        hex: "#EBECEF",
+        role: "Product card ground",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Combo Teal",
+        hex: "#3A8D9C",
+        role: "Bundle campaign accent",
+        provenance: "Artwork-sampled",
+      },
+      {
+        name: "Berry Wine",
+        hex: "#8A2454",
+        role: "Featured colourway highlight",
+        provenance: "Artwork-sampled",
+      },
+    ],
+    paletteNote:
+      "Sampled from the supplied post artwork. No brand guideline was provided.",
+    gallery: [
+      {
+        layout: "pair",
+        left: media(
+          "draft-shop",
+          "495281127_1212093027593303_5446177870542242340_n.webp",
+          2048,
+          2048,
+          "Draft Shop black cotton T-shirt product card inside a thin hairline frame",
+          "Black T-shirt",
+        ),
+        right: media(
+          "draft-shop",
+          "495357857_1212093014259971_8827039777032599656_n.webp",
+          2048,
+          2048,
+          "Draft Shop white cotton T-shirt product card on a soft grey background",
+          "White T-shirt",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "draft-shop",
+          "495373802_1212100867592519_2985509319734329180_n.webp",
+          2048,
+          2048,
+          "Draft Shop berry wine cotton T-shirt product card",
+          "Berry wine T-shirt",
+        ),
+        right: media(
+          "draft-shop",
+          "495573431_1212094397593166_8342848233347491170_n.webp",
+          2048,
+          2048,
+          "Draft Shop forest green cotton T-shirt product card",
+          "Forest green T-shirt",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "draft-shop",
+          "495579351_1212093174259955_6930385478854154919_n.webp",
+          2048,
+          2048,
+          "Draft Shop purple cotton T-shirt product card",
+          "Purple T-shirt",
+        ),
+        right: media(
+          "draft-shop",
+          "495508384_1212093140926625_2346135917531138489_n.webp",
+          2000,
+          2000,
+          "Draft Shop 3-piece comfortable T-shirt combo offer for 999 Taka on dark wood",
+          "Combo offer — dark wood",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "draft-shop",
+          "495530697_1208507894618483_9052099101716073011_n.webp",
+          2048,
+          2048,
+          "Draft Shop 3-piece T-shirt bundle offer with free delivery badge",
+          "Combo offer — blue bundle",
+        ),
+        right: media(
+          "draft-shop",
+          "494642421_1205219304947342_8410379061050624132_n.webp",
+          960,
+          960,
+          "Draft Shop International Labour Day post with stitching embroidery typography on blue fabric",
+          "International Labour Day",
+        ),
+      },
+    ],
+    videos: [
+      projectVideo(
+        "draft-shop",
+        "DraftShop Reel 3.webm",
+        "00:32",
+        "Graphic Tee Showcase Reel",
+        {
+          poster: "/work/draft-shop/video/posters/draftshop-reel-3.webp",
+          aspect: "portrait",
+          badge: "4K",
+        },
+      ),
+      projectVideo(
+        "draft-shop",
+        "Draft shop reel 3.webm",
+        "00:22",
+        "Everyday Comfort Tee Reel",
+        {
+          poster: "/work/draft-shop/video/posters/draft-shop-reel-3.webp",
+          aspect: "portrait",
+        },
+      ),
+      projectVideo(
+        "draft-shop",
+        "draftshop Reel 2.webm",
+        "00:12",
+        "Bengali Typography Tee Reel",
+        {
+          poster: "/work/draft-shop/video/posters/draftshop-reel-2.webp",
+          aspect: "portrait",
+        },
+      ),
+    ],
+    sources: [
+      { label: "Owner-supplied campaign artwork and video reels" },
+      coverSource,
+    ],
+    verification: "Artwork and video reel review",
+  },
 ];
 
 const bySlug = new Map(CASE_STUDIES.map((study) => [study.slug, study]));

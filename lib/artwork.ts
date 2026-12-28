@@ -24,6 +24,7 @@ const COVER_FILES: Record<string, CoverFile> = {
   dipakkhik: { folder: "dipakkhik", file: "cover.webp" },
   "yogic-rhythm": { folder: "yogic-rhythm", file: "cover.webp" },
   "juicry-cafe": { folder: "juicry-cafe", file: "cover.webp" },
+  "draft-shop": { folder: "draft-shop", file: "cover.webp" },
   // No dedicated cover has been supplied yet: these use a hero artwork from
   // the project's own `image/` folder until the owner adds `cover.*`.
   "splash-shine": {

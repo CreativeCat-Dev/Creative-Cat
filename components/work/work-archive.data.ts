@@ -87,6 +87,12 @@ export const WORK_ARCHIVE: readonly WorkArchiveEntry[] = [
     tags: ["Social media"],
     variant: "cinematic",
   },
+  {
+    slug: "draft-shop",
+    description: "Social media campaign and product reels for Draft Shop apparel.",
+    tags: ["Social media", "Apparel"],
+    variant: "cinematic",
+  },
 ];
 
 // Fail the build if the archive drifts from the canonical collection.
