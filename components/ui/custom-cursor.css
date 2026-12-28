@@ -1,0 +1,79 @@
+/* Creative Cat — GSAP Custom Cursor (pointer-capable devices only) */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-cc-cursor-active="true"],
+  html[data-cc-cursor-active="true"] * {
+    cursor: none !important;
+  }
+
+  /* Keep native text caret visible in form fields */
+  html[data-cc-cursor-active="true"] input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html[data-cc-cursor-active="true"] textarea,
+  html[data-cc-cursor-active="true"] select,
+  html[data-cc-cursor-active="true"] [contenteditable=""],
+  html[data-cc-cursor-active="true"] [contenteditable="true"] {
+    cursor: text !important;
+  }
+}
+
+[data-cc-cursor-ring],
+[data-cc-cursor-dot] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, height, border-radius, opacity;
+}
+
+[data-cc-cursor-ring] {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.5px solid #ff1c43;
+  background: transparent;
+  transition:
+    background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+
+[data-cc-cursor-ring][data-state="hover"] {
+  border-color: rgba(255, 28, 67, 0.85);
+  background: rgba(255, 28, 67, 0.08);
+}
+
+[data-cc-cursor-ring][data-state="text"] {
+  opacity: 0 !important;
+}
+
+[data-cc-cursor-dot] {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #ff1c43;
+  transition: opacity 160ms ease, background-color 180ms ease;
+}
+
+[data-cc-cursor-dot][data-state="hover"] {
+  opacity: 0.35 !important;
+}
+
+[data-cc-cursor-dot][data-state="text"] {
+  opacity: 0 !important;
+}
+
+.dark [data-cc-cursor-ring] {
+  border-color: rgba(255, 28, 67, 0.92);
+}
+
+.dark [data-cc-cursor-ring][data-state="hover"] {
+  background: rgba(255, 28, 67, 0.14);
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  [data-cc-cursor-ring],
+  [data-cc-cursor-dot] {
+    display: none !important;
+  }
+}

@@ -442,16 +442,24 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
         right: media(
           "zero",
+          "Asset 1bede sordar.webp",
+          4337,
+          4113,
+          "ZERO TV orange logo lockup with orbital arc on a solid black ground",
+          "Dark ground lockup",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "zero",
           "press-vest.webp",
           900,
           601,
           "ZERO TV orange press vest with reflective strips",
           "Press vest",
         ),
-      },
-      {
-        layout: "pair",
-        left: media(
+        right: media(
           "zero",
           "mic-flag.webp",
           746,
@@ -459,13 +467,24 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
           "ZERO TV microphone flag held during a broadcast",
           "Microphone flag",
         ),
-        right: media(
+      },
+      {
+        layout: "pair",
+        left: media(
           "zero",
           "press-credential.webp",
           1000,
           750,
           "ZERO TV press ID credential and lanyard",
           "Press credential",
+        ),
+        right: media(
+          "zero",
+          "blue mic.webp",
+          2984,
+          4096,
+          "ZERO TV branded deep blue foam broadcast microphone windscreen",
+          "Studio microphone",
         ),
       },
       {
@@ -480,8 +499,8 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
         ),
       },
       {
-        layout: "full",
-        media: media(
+        layout: "pair",
+        left: media(
           "zero",
           "Asset 1100.webp",
           869,
@@ -489,7 +508,146 @@ export const CASE_STUDIES: readonly CaseStudy[] = [
           "Zero press ID card and orange lanyard laid out with the Zero wordmark pattern",
           "Press ID and lanyard",
         ),
+        right: media(
+          "zero",
+          "Asset 3100.webp",
+          903,
+          603,
+          "ZERO TV double-sided orange and white business cards",
+          "Business cards",
+        ),
       },
+      {
+        layout: "pair",
+        left: media(
+          "zero",
+          "Asset 6100.webp",
+          768,
+          768,
+          "ZERO TV boardroom interior featuring orange seating, accent wall and window mark",
+          "Boardroom branding",
+        ),
+        right: media(
+          "zero",
+          "Asset 7100.webp",
+          765,
+          766,
+          "ZERO TV broadcast studio desk backed by an illuminated orange brand display",
+          "Studio wall display",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "zero",
+          "Asset 9100.webp",
+          900,
+          766,
+          "Matte orange ceramic mug displaying the white ZERO globe mark",
+          "Orange ceramic mug",
+        ),
+        right: media(
+          "zero",
+          "Mug_Mockup_1.webp",
+          4000,
+          3000,
+          "White ceramic mug featuring the orange ZERO logo and rim detail",
+          "White ceramic mug",
+        ),
+      },
+      {
+        layout: "full",
+        media: media(
+          "zero",
+          "pens-white orange.webp",
+          8302,
+          3648,
+          "Pair of white and orange ballpoint pens branded with the ZERO logo",
+          "Branded pens",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "zero",
+          "Asset 4100.webp",
+          739,
+          739,
+          "ZERO TV Bangla news social post with dark photo framing and orange headline",
+          "News graphic — 01",
+        ),
+        right: media(
+          "zero",
+          "Asset 5100.webp",
+          739,
+          739,
+          "ZERO TV Bangla news social post with orange lower-third banner and centered logo",
+          "News graphic — 02",
+        ),
+      },
+      {
+        layout: "pair",
+        left: media(
+          "zero",
+          "Artboard 12 (3).webp",
+          8534,
+          4801,
+          "ZERO TV signal orange backdrop featuring lined world map pattern and white logo",
+          "World map backdrop",
+        ),
+        right: media(
+          "zero",
+          "zero cover.webp",
+          8534,
+          4801,
+          "ZERO TV brand contact card with social handles and website on split orange and white layout",
+          "Brand contact card",
+        ),
+      },
+      {
+        layout: "full",
+        media: media(
+          "zero",
+          "Artboard 12.webp",
+          3712,
+          589,
+          "Ultra-wide ZERO TV orange banner strip with lined world map graphic",
+          "Channel header banner",
+        ),
+      },
+    ],
+    videos: [
+      projectVideo(
+        "zero",
+        "Comp 3.webm",
+        "00:25",
+        "Logo Reveal — Light Edition",
+        {
+          poster: "/work/zero/video/posters/comp-3.webp",
+          aspect: "landscape",
+          badge: "HD",
+        },
+      ),
+      projectVideo(
+        "zero",
+        "Comp 3_1.webm",
+        "00:08",
+        "Logo Reveal — Dark Edition",
+        {
+          poster: "/work/zero/video/posters/comp-3-1.webp",
+          aspect: "landscape",
+        },
+      ),
+      projectVideo(
+        "zero",
+        "Opening Intro.webm",
+        "00:08",
+        "Opening Broadcast Intro",
+        {
+          poster: "/work/zero/video/posters/opening-intro.webp",
+          aspect: "landscape",
+        },
+      ),
     ],
     sources: [portfolio("ZERO", "zero"), coverSource],
     verification: "Published project record plus artwork review",

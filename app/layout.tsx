@@ -6,6 +6,7 @@ import { clashDisplay, montserrat } from "./fonts";
 import { PageShell } from "@/components/layout/page-shell";
 import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provider";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { CustomCursor } from "@/components/ui/custom-cursor";
 import { HERO_STORY_INIT } from "@/components/sections/hero/hero-story.config";
 
 export const metadata: Metadata = {
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <SmoothScrollProvider>
             <PageShell>{children}</PageShell>
+            <CustomCursor />
           </SmoothScrollProvider>
         </ThemeProvider>
       </body>
