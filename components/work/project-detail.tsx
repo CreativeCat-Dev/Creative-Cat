@@ -125,7 +125,7 @@ export function ProjectDetail({ project, study, next }: ProjectDetailProps) {
   ];
 
   return (
-    <CaseStudyMotion>
+    <CaseStudyMotion key={project.slug} projectKey={project.slug}>
       <article
         data-project-detail
         data-case-study
