@@ -25,6 +25,18 @@ const nextConfig: NextConfig = {
       { pathname: "/preloader/**", search: "" },
     ],
   },
+  /*
+   * Netlify Next.js runtime bundles every file listed in each route's
+   * `.nft.json` trace into `___netlify-server-handler`. Dynamic `node:fs`
+   * paths in `about-hero.assets.server.ts` and `testimonials.captions.server.ts`
+   * cause `@vercel/nft` to trace the entire `public/` directory (~740 MB),
+   * exceeding Netlify's function upload limit. Those checks only run during
+   * build/prerender; public assets are served by Netlify's CDN, not the
+   * serverless function.
+   */
+  outputFileTracingExcludes: {
+    "/*": ["./public/**/*"],
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
