@@ -1,0 +1,489 @@
+/*
+ * DEL-STUDIO-B — We Are Creative Cat.
+ *
+ * Three independent layers inside one editorial composition:
+ *
+ *   type (z2)  — oversized We are / Creative Cat heading
+ *   sculpture (z1) — the selected WebGL material
+ *   cards (z3) — five foreground editorial cards
+ *
+ * The natural document flow is the no-JS, reduced-motion and cramped-viewport
+ * presentation: heading, sculpture and cards stack vertically. Only
+ * `data-studio-motion="on"` (set by the section-local GSAP gate) turns the stage
+ * into the 100svh sticky composition with the scroll-driven card spread.
+ *
+ * All selectors are scoped to `[data-studio]`; no global token, hero,
+ * navigation or other section rule is touched.
+ */
+
+[data-studio] {
+  --studio-bg: #e9e7ef;
+  --studio-ink: #150e34;
+  --studio-muted: #57506e;
+  --studio-line: rgb(21 14 52 / 0.14);
+  --studio-card: #ffffff;
+  --studio-card-from: #ffffff;
+  --studio-card-to: #f1eef9;
+  --studio-card-edge: rgb(21 14 52 / 0.1);
+  --studio-card-ghost: rgb(21 14 52 / 0.13);
+  --studio-coral: #ff1c43;
+  --studio-card-ink: #150e34;
+  --studio-card-muted: #57506e;
+  --studio-gutter: clamp(20px, 4.5vw, 64px);
+  --studio-gap: clamp(16px, 1.4vw, 22px);
+  /* Description lines reserved by the shared content zone. The body is
+     bottom-anchored, so an equal description height puts every divider,
+     heading and description start on one line. Mobile keeps 0 (natural
+     height); tablet and desktop set the reserve per breakpoint below. */
+  --studio-card-desc-lines: 0;
+
+  position: relative;
+  z-index: 1;
+  background: var(--studio-bg);
+  color: var(--studio-ink);
+  /* Natural flow sits under the fixed navbar, so the top padding must clear it
+     before the heading starts. Enhanced mode removes this padding entirely. */
+  padding-block: clamp(88px, 9vw, 120px);
+}
+
+.dark [data-studio] {
+  --studio-bg: #150e34;
+  --studio-ink: #ffffff;
+  --studio-muted: #b6afcb;
+  --studio-line: rgb(255 255 255 / 0.15);
+  --studio-card: #1e1642;
+  --studio-card-from: #2b2160;
+  --studio-card-to: #1a1240;
+  --studio-card-edge: rgb(255 255 255 / 0.14);
+  --studio-card-ghost: rgb(255 255 255 / 0.16);
+  --studio-card-ink: #ffffff;
+  --studio-card-muted: #c3bbd8;
+}
+
+[data-studio-stage] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(36px, 5vw, 64px);
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  padding-inline: var(--studio-gutter);
+}
+
+/* ------------------------------------------------------------------- type */
+
+[data-studio-type] {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(56px, 9vw, 132px);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.82;
+  letter-spacing: -0.035em;
+}
+
+[data-studio-word] {
+  display: block;
+  white-space: nowrap;
+}
+
+[data-studio-word="cat"] {
+  align-self: flex-end;
+  text-align: right;
+}
+
+/* -------------------------------------------------------------- sculpture */
+
+[data-studio-sculpture-layer] {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+[data-studio-sculpture-motion] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+[data-studio] [data-studio-sculpture] {
+  width: min(100%, 620px);
+}
+
+[data-studio] [data-studio-sculpture] [data-sculpture-pane] {
+  flex: 0 0 auto;
+  width: min(100%, 620px);
+}
+
+/* The sculpture is composited directly on the studio surface. Its contact
+   shadow is baked into the WebGL frame and the generated fallback, so the
+   section must not add a second CSS shadow. */
+[data-studio] [data-sculpture-pane] {
+  background: transparent;
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------ cards */
+
+[data-studio-cards] {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--studio-gap);
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+}
+
+/*
+ * Premium card: a soft gradient surface with a hairline edge and a layered
+ * shadow, an oversized outlined numeral behind the copy, a coral index dot and
+ * a short coral rule instead of a full-width divider. Hover only animates the
+ * numeral, rule, glow and shadow: the card's own transform belongs to GSAP.
+ */
+[data-studio-card] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(16px, 1.7vw, 26px);
+  border: 1px solid var(--studio-card-edge);
+  border-radius: clamp(14px, 1.5vw, 22px);
+  background: linear-gradient(
+    160deg,
+    var(--studio-card-from),
+    var(--studio-card-to)
+  );
+  color: var(--studio-card-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.55),
+    0 2px 6px rgb(21 14 52 / 0.06),
+    0 26px 44px -24px rgb(21 14 52 / 0.32);
+  transition:
+    box-shadow 420ms var(--studio-ease, ease-out),
+    border-color 420ms ease-out;
+}
+
+/* Corner glow, revealed on hover. */
+[data-studio-card]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    120% 90% at 100% 0%,
+    rgb(255 28 67 / 0.16),
+    transparent 62%
+  );
+  opacity: 0;
+  transition: opacity 420ms ease-out;
+  pointer-events: none;
+}
+
+[data-studio-card-ghost] {
+  position: absolute;
+  top: -0.14em;
+  right: 0.02em;
+  z-index: -1;
+  font-family: var(--font-heading);
+  font-size: clamp(120px, 11.5vw, 200px);
+  font-weight: 600;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--studio-card-ghost);
+  transition:
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-text-stroke-color 420ms ease-out;
+  pointer-events: none;
+  user-select: none;
+}
+
+[data-studio-card-index] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: clamp(9px, 0.78vw, 11px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+  color: var(--studio-card-muted);
+}
+
+[data-studio-card-index]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--studio-coral);
+}
+
+[data-studio-card-body] {
+  margin-top: auto;
+  padding-top: 0;
+}
+
+[data-studio-card-body]::before {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 2px;
+  margin-bottom: clamp(14px, 1.6vw, 22px);
+  border-radius: 2px;
+  background: var(--studio-coral);
+  transition: width 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  [data-studio-card]:hover {
+    border-color: rgb(255 28 67 / 0.45);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.55),
+      0 4px 10px rgb(21 14 52 / 0.08),
+      0 34px 56px -22px rgb(255 28 67 / 0.3);
+  }
+
+  [data-studio-card]:hover::after {
+    opacity: 1;
+  }
+
+  [data-studio-card]:hover [data-studio-card-ghost] {
+    transform: translate(-8px, 10px);
+    -webkit-text-stroke-color: rgb(255 28 67 / 0.55);
+  }
+
+  [data-studio-card]:hover [data-studio-card-body]::before {
+    width: 64px;
+  }
+}
+
+[data-studio-card-title] {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(22px, 1.8vw, 32px);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+
+[data-studio-card-desc] {
+  max-width: 34ch;
+  margin: clamp(8px, 0.9vw, 12px) 0 0;
+  font-family: var(--font-sans);
+  font-size: clamp(12px, 0.95vw, 14px);
+  line-height: 1.5;
+  color: var(--studio-card-muted);
+  /* 1.5em is exactly one line at the card's own line-height. Reserving the
+     longest description keeps the divider/heading/description start aligned;
+     shorter copy leaves its spare lines as whitespace below the text. */
+  min-height: calc(var(--studio-card-desc-lines) * 1.5em);
+}
+
+/* ------------------------------------------------- enhanced sticky stage */
+
+[data-studio][data-studio-motion="on"] {
+  height: 170svh;
+  padding-block: 0;
+}
+
+[data-studio-motion="on"] [data-studio-stage] {
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 100svh;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+[data-studio-motion="on"] [data-studio-type] {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-size: clamp(72px, 11vw, 172px);
+}
+
+[data-studio-motion="on"] [data-studio-word="we"] {
+  position: absolute;
+  top: clamp(84px, 12svh, 140px);
+  left: var(--studio-gutter);
+}
+
+[data-studio-motion="on"] [data-studio-word="cat"] {
+  position: absolute;
+  right: var(--studio-gutter);
+  bottom: clamp(18px, 3.5svh, 48px);
+  align-self: auto;
+  text-align: right;
+}
+
+[data-studio-motion="on"] [data-studio-sculpture-layer] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+[data-studio-motion="on"] [data-studio-sculpture-motion] {
+  height: 100%;
+}
+
+[data-studio-motion="on"] [data-studio-sculpture-motion] [data-studio-sculpture] {
+  align-items: center;
+  height: 100%;
+}
+
+[data-studio-motion="on"] [data-sculpture-pane] {
+  pointer-events: auto;
+}
+
+[data-studio-motion="on"] [data-studio-cards] {
+  position: absolute;
+  inset-block: 0;
+  left: var(--studio-gutter);
+  right: var(--studio-gutter);
+  z-index: 3;
+  align-content: center;
+  width: auto;
+  max-width: 1440px;
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+[data-studio-motion="on"] [data-studio-card] {
+  pointer-events: auto;
+  will-change: transform;
+}
+
+/*
+ * The cards are staged with opacity only so their headings and descriptions
+ * stay in the accessibility tree before the reveal. While they are transparent
+ * they must not intercept pointer interaction meant for the sculpture.
+ * `data-studio-interactive` is published by the section timeline at the 0.40
+ * card-arrival boundary and withdrawn on reverse scroll.
+ */
+[data-studio-motion="on"]
+  [data-studio-cards][data-studio-interactive="false"]
+  [data-studio-card] {
+  pointer-events: none;
+}
+
+/* The opening stack reads from the first card. Later cards keep their DOM
+   reading order but sit behind it; the order is irrelevant once the grid has
+   spread. */
+[data-studio-motion="on"] [data-studio-card]:nth-child(1) {
+  z-index: 5;
+}
+
+[data-studio-motion="on"] [data-studio-card]:nth-child(2) {
+  z-index: 4;
+}
+
+[data-studio-motion="on"] [data-studio-card]:nth-child(3) {
+  z-index: 3;
+}
+
+[data-studio-motion="on"] [data-studio-card]:nth-child(4) {
+  z-index: 2;
+}
+
+[data-studio-motion="on"] [data-studio-card]:nth-child(5) {
+  z-index: 1;
+}
+
+/* -------------------------------------------------------------- responsive */
+
+/* Tablet and below always use natural flow: 2 columns, no sticky runway. */
+@media (max-width: 1023.98px) {
+  [data-studio] {
+    /* Three lines covers the widest tablet wrap (640-1023px), so each grid row
+       shares one divider and heading line. */
+    --studio-card-desc-lines: 3;
+  }
+
+  [data-studio-cards] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(14px, 2.6vw, 22px);
+  }
+
+  [data-studio-card] {
+    aspect-ratio: auto;
+    min-height: clamp(220px, 30vw, 280px);
+  }
+
+  [data-studio-card]:last-child {
+    grid-column: 1 / -1;
+    min-height: clamp(180px, 24vw, 230px);
+  }
+}
+
+@media (max-width: 639.98px) {
+  [data-studio] {
+    /* Single-column mobile keeps natural description height: a reserve would
+       only add empty space because no two cards share a row. */
+    --studio-card-desc-lines: 0;
+    padding-top: 88px;
+    padding-bottom: clamp(56px, 12vw, 80px);
+  }
+
+  [data-studio-stage] {
+    gap: clamp(26px, 7vw, 40px);
+  }
+
+  [data-studio-type] {
+    font-size: clamp(44px, 13.5vw, 68px);
+  }
+
+  [data-studio-cards] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  [data-studio-card],
+  [data-studio-card]:last-child {
+    grid-column: auto;
+    min-height: 200px;
+  }
+}
+
+/* Desktop reserves the measured longest description in each five-column range.
+   At 1024-1199px the description wraps to five lines; from 1200px it tops out
+   at four. Both values are shared by all five cards and are not tied to any one
+   card's copy. */
+@media (min-width: 1024px) {
+  [data-studio] {
+    --studio-card-desc-lines: 4;
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199.98px) {
+  [data-studio] {
+    --studio-card-desc-lines: 5;
+  }
+}
+
+/* ------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-studio-motion="on"] [data-studio-card] {
+    will-change: auto;
+  }
+
+  [data-studio-card],
+  [data-studio-card]::after,
+  [data-studio-card-ghost],
+  [data-studio-card-body]::before {
+    transition: none;
+  }
+}

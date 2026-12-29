@@ -1,0 +1,15 @@
+Primary 1
+RGB #Oa253e
+CMYK: #Oa253e
+
+Primary 2
+RGB: #74bc1f
+CMYK: #75bc43
+
+Pairing Color
+RGB #FFE8A9
+CMYK: #FEE8A9
+
+Mute mode
+RGB: #c6c6c6
+CMYK: #c7c6c5

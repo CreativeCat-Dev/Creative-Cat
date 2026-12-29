@@ -1,0 +1,103 @@
+/*
+ * DEL-STUDIO-A — isolated sculpture surface.
+ *
+ * Scoped entirely to the new `[data-studio-*]` hooks. No global token, hero,
+ * navigation or section rule is touched. The component is presentation-light so
+ * the later studio section can place it without inheriting lab chrome.
+ */
+
+[data-studio-sculpture] {
+  --studio-stage: #f8f7f9;
+  --studio-line: rgb(21 14 52 / 0.1);
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  align-items: stretch;
+  gap: clamp(16px, 2vw, 28px);
+}
+
+[data-studio-sculpture][data-theme="light"] {
+  --studio-stage: #f8f7f9;
+  --studio-line: rgb(21 14 52 / 0.1);
+}
+
+[data-studio-sculpture][data-theme="dark"] {
+  --studio-stage: #150e34;
+  --studio-line: rgb(255 255 255 / 0.14);
+}
+
+[data-sculpture-pane] {
+  position: relative;
+  aspect-ratio: 1;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: clamp(12px, 1.4vw, 20px);
+  background: var(--studio-stage);
+}
+
+[data-sculpture-pane] canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-sculpture-pane][data-pane-status="live"] canvas {
+  opacity: 1;
+}
+
+/* Static fallback -------------------------------------------------------- */
+
+[data-studio-fallback] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-sculpture-pane][data-pane-status="live"] [data-studio-fallback] {
+  opacity: 0;
+}
+
+/* The stills were rendered at the original 0.29/0.36 radius. The live shader now
+   draws at 1.4x, so the same still is scaled by 1.4 and pinned to the shader's
+   0.5/0.4848 centre. Background-position percentages map the image fraction to
+   the same fraction of the pane, so the enlarged fallback stays aligned with the
+   live body at every pane size without regenerating the asset. */
+[data-studio-fallback-image] {
+  position: absolute;
+  inset: 0;
+  background-position: 50% 48.5%;
+  background-repeat: no-repeat;
+  background-size: 140%;
+}
+
+[data-studio-fallback-image="light"] {
+  background-image: url("/studio/sculpture-fallback-light.webp");
+}
+
+[data-studio-fallback-image="dark"] {
+  display: none;
+  background-image: url("/studio/sculpture-fallback-dark.webp");
+}
+
+[data-studio-sculpture][data-theme="dark"] [data-studio-fallback-image="light"],
+.dark [data-studio-fallback-image="light"] {
+  display: none;
+}
+
+[data-studio-sculpture][data-theme="dark"] [data-studio-fallback-image="dark"],
+.dark [data-studio-fallback-image="dark"] {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sculpture-pane] canvas,
+  [data-studio-fallback] {
+    transition: none;
+  }
+}

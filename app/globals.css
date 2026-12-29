@@ -1,0 +1,803 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * HERO-06B.2A — hero desktop breakpoint in px, not rem.
+ *
+ * Tailwind's `lg` is `64rem`, so a visitor whose browser text size is 20px gets
+ * `lg` at 1280px and a 24px setting gets it at 1536px. The hero's candidate gate
+ * is `min-width: 1024px` in px, so relying on `lg` would paint the tablet
+ * composition inside a candidate-width viewport — the story would then have to
+ * demote on a layout the visitor never asked for. Keeping the hero's own
+ * composition on this px breakpoint makes desktop stay desktop when text grows;
+ * the content-fit validator then decides whether the enhanced story may run.
+ */
+@custom-variant hero-lg (@media (min-width: 1024px));
+
+:root {
+    --background: #FFFFFF;
+    --foreground: #150E34;
+    --card: #FFFFFF;
+    --card-foreground: #150E34;
+    --popover: #FFFFFF;
+    --popover-foreground: #150E34;
+    --primary: #FF1C43;
+    --primary-foreground: #150E34;
+    --secondary: #631339;
+    --secondary-foreground: #FFFFFF;
+    --muted: #F4F2F7;
+    --muted-foreground: #57506E;
+    --accent: #FFF0F2;
+    --accent-foreground: #150E34;
+    --destructive: #B3122E;
+    --border: #150E341F;
+    --input: #150E3426;
+    --ring: #FF1C43;
+    --chart-1: #FF1C43;
+    --chart-2: #631339;
+    --chart-3: #150E34;
+    --chart-4: #57506E;
+    --chart-5: #E9E5F2;
+    --radius: 0.875rem;
+
+    /* Layering scale: content < navbar < overlay < custom cursor. */
+    --z-nav: 40;
+    --z-overlay: 50;
+    --z-cursor: 60;
+    --sidebar: #FFFFFF;
+    --sidebar-foreground: #150E34;
+    --sidebar-primary: #FF1C43;
+    --sidebar-primary-foreground: #150E34;
+    --sidebar-accent: #FFF0F2;
+    --sidebar-accent-foreground: #150E34;
+    --sidebar-border: #150E341F;
+    --sidebar-ring: #FF1C43;
+
+    --cc-footer-bg: #FFFFFF;
+    --cc-footer-ink: #150E34;
+    --cc-footer-accent: #FF1C43;
+    --cc-footer-depth: #631339;
+    --cc-footer-on-accent: #150E34;
+
+    /* Hero atmosphere on paper: wine seats the cat, coral keeps it brand. */
+    --cc-hero-glow: radial-gradient(
+        ellipse 58% 62% at 50% 80%,
+        rgba(99, 19, 57, 0.16) 0%,
+        rgba(255, 28, 67, 0.07) 42%,
+        rgba(255, 28, 67, 0) 72%
+    );
+}
+
+.dark {
+    --background: #150E34;
+    --foreground: #FFFFFF;
+    --card: #1E1642;
+    --card-foreground: #FFFFFF;
+    --popover: #241B4D;
+    --popover-foreground: #FFFFFF;
+    --primary: #FF1C43;
+    --primary-foreground: #150E34;
+    --secondary: #631339;
+    --secondary-foreground: #FFFFFF;
+    --muted: #221A4A;
+    --muted-foreground: #B6AFCB;
+    --accent: #2A2157;
+    --accent-foreground: #FFFFFF;
+    --destructive: #FF5A6E;
+    --border: #FFFFFF1F;
+    --input: #FFFFFF26;
+    --ring: #FF1C43;
+    --chart-1: #FF1C43;
+    --chart-2: #631339;
+    --chart-3: #FFFFFF;
+    --chart-4: #B6AFCB;
+    --chart-5: #2A2157;
+    --sidebar: #1E1642;
+    --sidebar-foreground: #FFFFFF;
+    --sidebar-primary: #FF1C43;
+    --sidebar-primary-foreground: #150E34;
+    --sidebar-accent: #2A2157;
+    --sidebar-accent-foreground: #FFFFFF;
+    --sidebar-border: #FFFFFF1F;
+    --sidebar-ring: #FF1C43;
+
+    /* Footer: midnight surface, white ink. Coral and wine stay put. */
+    --cc-footer-bg: #150E34;
+    --cc-footer-ink: #FFFFFF;
+    --cc-footer-accent: #FF1C43;
+    --cc-footer-depth: #631339;
+    --cc-footer-on-accent: #150E34;
+
+    --cc-hero-glow: radial-gradient(
+        ellipse 58% 62% at 50% 80%,
+        rgba(255, 28, 67, 0.22) 0%,
+        rgba(99, 19, 57, 0.18) 40%,
+        rgba(21, 14, 52, 0) 74%
+    );
+}
+
+@theme inline {
+    --font-sans: var(--font-montserrat);
+    --font-heading: var(--font-clash);
+
+    /* Immutable brand colors. Use these for artwork, not for UI semantics. */
+    --color-brand-midnight: #150E34;
+    --color-brand-coral: #FF1C43;
+    --color-brand-wine: #631339;
+    --color-brand-white: #FFFFFF;
+
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    }
+  ::-moz-selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme-transition="active"]::view-transition-new(root) {
+  clip-path: var(--theme-transition-clip-from);
+}
+
+html[data-theme-transition="active"] *,
+html[data-theme-transition="active"] *::before,
+html[data-theme-transition="active"] *::after {
+  transition: none !important;
+}
+
+/*
+ * DEL-00.1 — fully opaque navbar surfaces.
+ *
+ * Every surface paints a solid colour at rest and while scrolled, so page
+ * content can never show through the navigation. The section-aware contract is
+ * unchanged: `light` is paper, `dark` is midnight, `inherit` follows the theme
+ * background. Foregrounds keep their existing contrast pairs.
+ */
+.nav-surface-light {
+  --nav-fg: var(--color-brand-midnight);
+  --nav-bg: #ffffff;
+  --nav-line: rgb(21 14 52 / 0.1);
+  color: var(--nav-fg);
+}
+
+.nav-surface-dark {
+  --nav-fg: #ffffff;
+  --nav-bg: #150e34;
+  --nav-line: rgb(255 255 255 / 0.14);
+  color: var(--nav-fg);
+}
+
+.nav-surface-inherit {
+  --nav-fg: var(--foreground);
+  --nav-bg: var(--background);
+  --nav-line: color-mix(in oklab, var(--nav-fg) 14%, transparent);
+  color: var(--nav-fg);
+}
+
+.nav-shell {
+  background-color: var(--nav-bg);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 240ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 240ms cubic-bezier(0.2, 0, 0, 1),
+    padding 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.nav-shell[data-scrolled] {
+  border-bottom-color: var(--nav-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-shell {
+    transition: none;
+  }
+}
+
+/*
+ * HERO-04 — metadata handoff and emphasis cue.
+ *
+ * The metadata transition is two short CSS animations, not a timeline: the
+ * outgoing layer leaves in 80ms, the incoming layer settles over 100ms, and a
+ * fast scroll simply replaces both. The corridor writes `--hero-emphasis` from
+ * its mathematical envelope; this rule is only a reflection of that weight.
+ */
+@keyframes hero-meta-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-meta-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+
+.hero-meta-in {
+  animation: hero-meta-in 100ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.hero-meta-out {
+  animation: hero-meta-out 80ms ease-out both;
+}
+
+[data-corridor-index]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px currentColor;
+  opacity: calc(var(--hero-emphasis, 0) * 0.1);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-meta-in,
+  .hero-meta-out {
+    animation: none;
+  }
+  .hero-meta-out {
+    display: none;
+  }
+}
+
+/*
+ * HERO-06B.3 — glass card.
+ *
+ * The artwork now fills the full 4:5 card, so the surface is only the 1px rim
+ * and the inner highlight; the old pale plate is gone. No backdrop-filter: the
+ * card is an opaque artwork layer, so blurring what is behind it would cost GPU
+ * time without being visible. The rim is drawn with an inset shadow on a
+ * pseudo-element, which composes with the corridor's existing outer shadow and
+ * scales with the card's perspective transform.
+ */
+.hero-card {
+  isolation: isolate;
+  background:
+    linear-gradient(
+      145deg,
+      rgb(255 255 255 / 0.22),
+      rgb(255 255 255 / 0.05) 45%,
+      rgb(21 14 52 / 0.06)
+    );
+}
+
+.hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px rgb(21 14 52 / 0.13),
+    inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+
+.dark .hero-card {
+  background:
+    linear-gradient(
+      145deg,
+      rgb(255 255 255 / 0.12),
+      rgb(255 255 255 / 0.02) 45%,
+      rgb(0 0 0 / 0.18)
+    );
+}
+
+.dark .hero-card::before {
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+/*
+ * HERO-06B.3 — cat-to-rule optical anchor.
+ *
+ * 25.5px puts the constant keyed-matte bottom 1px above the rule at the base
+ * text size. The metadata row grows with the root font and moves the rule up,
+ * so the drop follows it: -4px at 20px text, -8px at 24px, and a small extra
+ * correction at 32px where the metadata row wraps. Cat scale and centre are
+ * untouched.
+ */
+[data-hero-cat] {
+  --hero-cat-drop: calc(
+    25.5px - max(0px, 1rem - 16px) - max(0px, 1rem - 24px) * 0.22
+  );
+}
+
+/*
+ * HERO-06B.3A — compact right-lane separation.
+ *
+ * At 1024–1199px the centred cat covers the left edge of the Featured Work
+ * block and the focal card, because the focal lane's centre (74% of the content
+ * box) sits almost on the cat's silhouette. The old 16–40px candidates were not
+ * enough: measured matte overlap at the metadata band is 62px at 1024x768,
+ * 68px at 1024x800 and 71px at 1024x1366, falling to ~33px at 1200 and 0 by
+ * 1280–1366.
+ *
+ * Two independent linear ramps encode the measured need, and `min()` keeps the
+ * shift subject to both:
+ *   width  — 72px plateau through 1120px, easing to 0 at 1290px, so the accepted
+ *            1440x900 reference is untouched and the handoff to normal desktop
+ *            geometry is gradual.
+ *   height — 0 at 580px, ~68px at 768px and 72px from 800px, because the cat's
+ *            silhouette at the metadata band grows with its height.
+ * The 72px cap keeps the shifted lane inside the content edge; measured card
+ * right is 937px of the 968px content box at 1024x1366. Short 600px desktops
+ * therefore keep their accepted composition (7px), and 720px gets ~50px.
+ *
+ * One shared value drives the whole presentation: the corridor container is
+ * translated (every lane together, so the handoff and z-order stay exact), and
+ * the featured anchor adds the same value to its 74% left.
+ */
+[data-hero-desktop] {
+  --hero-focal-shift: min(
+    clamp(0px, calc((1290px - 100vw) * 0.4235), 72px),
+    clamp(0px, calc((100svh - 580px) * 0.36), 72px)
+  );
+}
+
+[data-hero-corridor] {
+  translate: var(--hero-focal-shift) 0;
+}
+
+[data-hero-featured-anchor] {
+  left: calc(74% + var(--hero-focal-shift));
+  margin-left: calc(var(--corridor-w) / -2);
+}
+
+/*
+ * HERO-06C.1 / HERO-06C.2 — responsive editorial composition.
+ *
+ * The copy is centred on the cat's axis in two px-scoped bands: phones below
+ * 768px (HERO-06C.2) and the 768–1023px tablet band (HERO-06C.1). The queries
+ * are px on purpose — Tailwind's rem breakpoints follow the browser's default
+ * text size, and the composition boundary must not move with it.
+ *
+ * The upper edges are fractional (767.98 / 1023.98) because the Tailwind layout
+ * switches at exactly 768px/1024px. A fractional CSS viewport, for example
+ * 1023.5px at a 1.25 device pixel ratio, must not fall between the two bands;
+ * the previous tablet query ended at 1023px and left that gap.
+ *
+ * The headline is still one h1 with one set of overflow masks. Inside the
+ * compact band, word segments move `brands` to the first line and the final
+ * `move.` mask leaves layout, so it reads "Ideas into brands" / "that move.".
+ * Below 375px and at desktop widths the original three-line composition
+ * returns because the joined first line does not fit. There is no second
+ * heading, no extra entrance target and no runtime breakpoint state.
+ */
+[data-hero-compact="show"] {
+  display: none;
+}
+
+@media (min-width: 375px) and (max-width: 1023.98px) {
+  [data-hero-compact="show"] {
+    display: inline;
+  }
+
+  [data-hero-compact="hide"] {
+    display: none;
+  }
+
+  [data-hero-compact-tail="true"] {
+    display: none;
+  }
+}
+
+/*
+ * Artwork track geometry lives here so the clearance rule can use the same card
+ * width and track height that are rendered. The card is 4:5 and bottom
+ * aligned, so a card taller than the track bleeds upward; the margin starts the
+ * track by exactly that bleed plus a 16px gap. Before HERO-06C.2 the mobile
+ * composition overlapped the CTA group by 9px at 767x1024, 12px at 480x800,
+ * 35px at 600x800, 49px at 540x720 and 49px at the 320–430px landscape sizes.
+ *
+ * Card dimensions, track heights and cat scale are unchanged. Only the outward
+ * peek shrinks on phones, from 26% to 18%. The GDRI cover's actual content
+ * starts at 18.11% of its width (measured), so the wordmark's left edge now
+ * lands on the 24px content gutter instead of 6–13px from the viewport edge,
+ * while the card itself still crops up to 16px past the edge.
+ */
+[data-hero-art-track] {
+  --hero-art-card-w: min(42vw, 220px);
+  --hero-art-track-h: clamp(210px, 28svh, 250px);
+  --hero-art-cat-h: clamp(190px, 26svh, 235px);
+  height: var(--hero-art-track-h);
+  margin-top: max(
+    1rem,
+    calc(var(--hero-art-card-w) * 1.25 - var(--hero-art-track-h) + 1rem)
+  );
+}
+
+[data-hero-card-side] {
+  width: var(--hero-art-card-w);
+}
+
+[data-hero-cat-box] {
+  height: var(--hero-art-cat-h);
+}
+
+[data-hero-card-side="left"] {
+  translate: -18% 0;
+}
+
+[data-hero-card-side="right"] {
+  translate: 18% 0;
+}
+
+/* HERO-06C.2 — phone composition. */
+@media (max-width: 767.98px) {
+  [data-hero-copy] {
+    width: min(100%, 560px);
+    max-width: 560px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  /* Centring the accepted 34ch measure keeps the existing line breaks. */
+  [data-hero-body] {
+    margin-inline: auto;
+  }
+
+  [data-hero-cta-group] {
+    flex-direction: column;
+    justify-content: center;
+    row-gap: 0.75rem;
+  }
+
+  /*
+   * 44px touch height on both links. max-width lets a button wrap its label
+   * rather than overflow at 280px with 200% text.
+   */
+  [data-hero-cta-group] > a {
+    min-height: 44px;
+    max-width: 100%;
+  }
+}
+
+/*
+ * The intrinsic pair is 203.22 + 32 + 194.41 = 429.63px. At 540px the content
+ * box is 492px, so the row keeps 62px of slack; below that the pair stacks and
+ * stays centred. Enlarged text widens the buttons (rem padding), and the
+ * existing wrap then returns two centred rows instead of shrinking the labels.
+ */
+@media (min-width: 540px) and (max-width: 767.98px) {
+  [data-hero-cta-group] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    row-gap: 1rem;
+  }
+}
+
+/* HERO-06C.1 — tablet composition. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  [data-hero-copy] {
+    width: min(100%, 640px);
+    max-width: 640px;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  [data-hero-body] {
+    max-width: min(48ch, 560px);
+    margin-inline: auto;
+  }
+
+  [data-hero-cta-group] {
+    justify-content: center;
+  }
+
+  /* Practical hit area without changing the visible button scale. */
+  [data-hero-cta-group] > a {
+    min-height: 44px;
+  }
+
+  [data-hero-art-track] {
+    --hero-art-card-w: min(34vw, 300px);
+    --hero-art-track-h: clamp(300px, 37svh, 400px);
+    --hero-art-cat-h: clamp(280px, 35svh, 380px);
+  }
+
+  [data-hero-card-side="left"] {
+    translate: -26% 0;
+  }
+
+  [data-hero-card-side="right"] {
+    translate: 26% 0;
+  }
+}
+
+/*
+ * HERO-06B.2 — short-desktop stage density.
+ *
+ * The sticky stage is `min-h-svh`, so its height is max(viewport, content). At
+ * the large-desktop 144px/48px padding the 1024px-wide composition needs 655px
+ * of height: at a 600px viewport the stage overshot the viewport by 55px, and
+ * the wrapper's sticky release (wrapper - stage) therefore began before the
+ * story ended. Height-aware padding converges on the accepted 144px/48px at
+ * 667px, so every supported height keeps `wrapper - stage === travel` and the
+ * story finishes while the stage is still stuck.
+ *
+ * The ramp is linear in `svh` and clamped at both ends: no breakpoint jump, and
+ * nothing changes at 667px or above, so the accepted 900/1080/1440 compositions
+ * are untouched. The ramp spends exactly the height the viewport lacks, which
+ * holds a constant ~12px gap between the secondary CTA and the base rule instead
+ * of letting it collapse mid-range. Bottom padding gives up 40px before top
+ * padding gives up 27px, and the floors keep navbar and base-rule clearance.
+ *
+ * Scoped to the same candidate width, height and reduced-motion conditions as
+ * `HERO_STORY.media`, but it is still only layout density. It is not proof that
+ * the effective story mode is enhanced: a candidate-width static layout at
+ * 600px or above can receive this padding too. Below 600px the static
+ * composition uses the base padding. Effective mode is owned by HeroStory and
+ * `hero-mode.ts`, which also validate the real content fit.
+ *
+ * HERO-06B.3 adds the owner's downward copy offset on the copy block itself:
+ * `copy.getBoundingClientRect().height` includes this padding, so `HeroStory`'s
+ * existing fit contract counts the extra space without inflating the separate
+ * navbar-gap metric. That preserves the accepted 1440x900@24px static fallback
+ * (the old 144px top padding left only 17px of nav gap) while moving the visible
+ * group down. The offset is zero through 667px, ~14px at 768px and 32px at
+ * 900px, so the 600–667px short-desktop release invariant is untouched. The
+ * cat/corridor are absolute siblings, so they do not move.
+ *
+ * HERO-06B.3A adds one compact-only increment on top. `min()` makes the extra
+ * require all three: a compact width (0 by 1280px), a landscape-ish height
+ * (0 by 700px, 12px by 800px) and a ceiling by 960px so the tall 1024x1366
+ * portrait keeps its current position. A fourth term removes the extra as root
+ * text grows (12px at 16px, 6px at 18px, 0 at 20px and above): the accepted
+ * 1024x768@20px enhanced eligibility is already at its fit limit, so decorative
+ * spacing must never be what demotes it. Measured compact slack is >250px
+ * (CTA-to-rule 180px at 1024x768, 92px at 1024x600), so the extra is counted by
+ * the same fit contract and cannot demote an enhanced composition.
+ */
+/*
+ * DEL-00.2 — service ribbon footprint.
+ *
+ * The ribbon keeps the metadata hook and the rule exactly where they were. It
+ * grows downward into the existing bottom padding instead of pushing the rule
+ * up: the desktop rule below subtracts `(ribbon height - 32.5px)` from the
+ * padding, so `meta + padding-bottom` is unchanged and the content-fit
+ * controller sees the same required height. Mobile and tablet are static and
+ * simply grow the document.
+ */
+[data-hero-stage] {
+  --hero-ribbon-h: 46px;
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  [data-hero-stage] {
+    --hero-ribbon-h: 52px;
+  }
+}
+
+@media (min-width: 1024px) {
+  [data-hero-stage] {
+    --hero-ribbon-h: 56px;
+  }
+}
+
+[data-hero-meta] {
+  height: var(--hero-ribbon-h);
+}
+
+/*
+ * DEL-00.2C / DEL-00.2D / DEL-00.2E — responsive ribbon type.
+ *
+ * Sizes are in SVG user units, so the `slice` scale applies. The spacious strip
+ * is 76px for the 38-unit viewBox (2.0 scale), so 5.25 units is the owner's
+ * 10.5px and 12.5 units is the 25px band. One fixed user-unit size cannot work:
+ * that 5.25 units would be 4.7px in the 34px short-desktop strip. The desktop
+ * therefore ramps the type up as the strip shortens (9 units at 1024x600), while
+ * tablet and mobile use their own readable sizes. Tracking stays `em`-based.
+ */
+[data-service-ribbon] text {
+  font-size: 5.25px;
+}
+
+@media (min-width: 1024px) {
+  [data-service-ribbon] text {
+    font-size: max(5.25px, calc(5.25px + (900px - 100svh) * 0.0125));
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  [data-service-ribbon] text {
+    font-size: 8.2px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  [data-service-ribbon] text {
+    font-size: 8.9px;
+  }
+}
+
+/*
+ * DEL-00.2A — keep the absolute desktop art where the rule expects it.
+ *
+ * The art layer is inset 60px from the bottom of the lane, and the cat hangs a
+ * further 25.5px below it. Growing the metadata row for the ribbon therefore
+ * grew the lane and pushed the cat down into the rule. Subtracting the ribbon's
+ * extra height restores the accepted pre-ribbon position: the cat's lowest
+ * pixel stays 1px above the rule at every supported desktop height, without
+ * resizing or re-centring it.
+ */
+[data-hero-stage] [data-hero-desktop] {
+  bottom: calc(60px + var(--hero-ribbon-h) - 32.5px);
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  [data-hero-stage] {
+    /*
+     * DEL-00.2E: the owner-selected resting composition is 25px band + 20px gap
+     * + 25px band = 70px, so the spacious strip grows 68 → 76px. The ramp keeps
+     * 34px at 1024x600 and reaches 76px at 900px; the bottom padding below
+     * subtracts the extra height, so `meta + padding` and the rule do not move.
+     */
+    --hero-ribbon-h: clamp(34px, calc(14svh - 50px), 76px);
+    padding-top: clamp(117px, calc(40.2985svh - 124.791px), 144px);
+  }
+
+  [data-hero-copy] {
+    padding-top: calc(
+      clamp(0px, calc((100svh - 667px) * 0.13734), 32px) +
+        min(
+          clamp(0px, calc((1280px - 100vw) * 0.046875), 12px),
+          clamp(0px, calc((100svh - 700px) * 0.12), 12px),
+          clamp(0px, calc((960px - 100svh) * 0.2), 12px),
+          max(0px, calc(12px - max(0px, 1rem - 16px) * 3))
+        )
+    );
+  }
+}
+
+/*
+ * The ribbon height is paid for by the bottom padding: `meta + padding-bottom`
+ * stays constant, so the rule, cat and corridor do not move. This also covers
+ * the static / reduced-motion desktop fallback, where the taller ribbon would
+ * otherwise push the rule up into the cat.
+ */
+@media (min-width: 1024px) and (min-height: 600px) {
+  [data-hero-stage] {
+    padding-bottom: max(
+      4px,
+      calc(
+        clamp(8px, calc(59.7015svh - 350.209px), 48px) -
+          (var(--hero-ribbon-h) - 32.5px)
+      )
+    );
+  }
+}
+
+/*
+ * DEL-00 / DEL-00.1 — branded native scrollbar.
+ *
+ * The scrollbar stays native: this only paints its thumb and track. The colour
+ * lives in `--cc-scrollbar-thumb`, which the navbar scroll controller tweens
+ * with GSAP (coral idle, deeper coral while scrolling). With no JavaScript the
+ * base rule still paints the branded coral thumb, so the fallback is static
+ * rather than absent. The track uses the theme background token, so it matches
+ * the default navbar surface in both themes.
+ *
+ * Firefox has no thumb radius or hover/active thumb styling, so it gets the
+ * branded coral at the platform's thin width. WebKit/Blink get a 12px track
+ * with a 2px transparent inset, which renders an 8px rounded thumb while
+ * keeping the native drag and keyboard behaviour. Mobile overlay scrollbars
+ * remain platform-native.
+ */
+@property --cc-scrollbar-thumb {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ff1c43;
+}
+
+html {
+  --cc-scrollbar-thumb: #ff1c43;
+  --cc-scrollbar-track: var(--background);
+  scrollbar-width: thin;
+  scrollbar-color: var(--cc-scrollbar-thumb) var(--cc-scrollbar-track);
+}
+
+@supports selector(::-webkit-scrollbar) {
+  /* The pseudo-elements own the shape; the shorthand would suppress them. */
+  html {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  html::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  html::-webkit-scrollbar-track,
+  html::-webkit-scrollbar-corner {
+    background-color: var(--background);
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background-color: var(--cc-scrollbar-thumb);
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background-color: #ff4764;
+  }
+
+  html::-webkit-scrollbar-thumb:active {
+    background-color: #b01030;
+  }
+}

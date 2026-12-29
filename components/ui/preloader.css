@@ -1,0 +1,193 @@
+/* Creative Cat — V3 Seamless organic horizontal split-reveal preloader */
+
+@property --edge-feather {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+[data-cc-preloader] {
+  --edge-feather: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  overflow: hidden;
+  background: transparent;
+}
+
+/*
+ * Full-viewport panels (no hard 50% clipping box edge).
+ * The symmetric gradient mask creates the moving organic boundary, while
+ * power4.out expands --edge-feather immediately on frame 1 so no sharp
+ * vertical slit can appear in the opening 50–300ms.
+ */
+[data-cc-preloader-half] {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #04060a;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+[data-cc-preloader-half="left"] {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    transparent calc(50% - var(--edge-feather) - 1px),
+    #000 calc(50% + var(--edge-feather))
+  );
+  mask-image: linear-gradient(
+    to left,
+    transparent calc(50% - var(--edge-feather) - 1px),
+    #000 calc(50% + var(--edge-feather))
+  );
+}
+
+[data-cc-preloader-half="right"] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent calc(50% - var(--edge-feather) - 1px),
+    #000 calc(50% + var(--edge-feather))
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent calc(50% - var(--edge-feather) - 1px),
+    #000 calc(50% + var(--edge-feather))
+  );
+}
+
+/* Shared full-viewport composition aligned identically inside both panels */
+[data-cc-preloader-composition] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #04060a;
+}
+
+[data-cc-preloader-img] {
+  object-fit: contain;
+  object-position: center center;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Moody radial fade so the hooded cat melts seamlessly into #04060a */
+[data-cc-preloader-vignette] {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 58% 68% at 50% 48%,
+    rgba(4, 6, 10, 0.08) 0%,
+    rgba(4, 6, 10, 0.42) 62%,
+    rgba(4, 6, 10, 0.92) 100%
+  );
+  pointer-events: none;
+}
+
+/* Centered editorial copy */
+[data-cc-preloader-copy] {
+  position: relative;
+  z-index: 4;
+  text-align: center;
+  padding: 0 24px;
+  pointer-events: none;
+  transform: translateY(10vh);
+}
+
+[data-cc-preloader-eyebrow] {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: clamp(10px, 1vw, 12px);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.75);
+}
+
+[data-cc-preloader-dot] {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ff1c43;
+  box-shadow: 0 0 12px rgba(255, 28, 67, 0.85);
+}
+
+[data-cc-preloader-title] {
+  margin-top: 12px;
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-size: clamp(42px, 7vw, 92px);
+  line-height: 0.96;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+  text-shadow: 0 8px 34px rgba(0, 0, 0, 0.82);
+}
+
+[data-cc-preloader-title] span {
+  color: #ff1c43;
+}
+
+/* Bottom 0–200% progress bar */
+[data-cc-preloader-progress] {
+  position: absolute;
+  left: clamp(20px, 5vw, 72px);
+  right: clamp(20px, 5vw, 72px);
+  bottom: clamp(28px, 5vh, 52px);
+  z-index: 4;
+  pointer-events: none;
+}
+
+[data-cc-preloader-progress-meta] {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.68);
+}
+
+[data-cc-preloader-count] {
+  font-family: var(--font-heading), var(--font-sans), sans-serif;
+  font-size: clamp(20px, 2.6vw, 32px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-cc-preloader-track] {
+  width: 100%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+[data-cc-preloader-fill] {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #ff1c43 0%, #ff5c77 100%);
+  transform-origin: 0% 50%;
+  transform: scaleX(0);
+  will-change: transform;
+  box-shadow: 0 0 14px rgba(255, 28, 67, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cc-preloader] {
+    display: none !important;
+  }
+}

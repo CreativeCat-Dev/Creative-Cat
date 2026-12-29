@@ -1,0 +1,274 @@
+"use client";
+
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import type { RefObject } from "react";
+import { getScrollTrigger } from "@/lib/scroll-trigger";
+
+/**
+ * DEL-STUDIO-B.1 — one section-local ScrollTrigger and one scrubbed composition
+ * timeline.
+ *
+ * Order: the heading reveals by time on section entry (never a blank stage),
+ * then the scrubbed timeline settles the sculpture, brings the five cards in as
+ * a central stack and reuses the existing horizontal expansion, then holds.
+ *
+ * The final CSS grid is the layout source of truth. The timeline never changes
+ * layout widths: it only transforms the five cards from hidden into the tight
+ * central stack, then spreads them to their measured grid positions. Reverse
+ * scrolling reverses every tween because the whole composition is one scrubbed
+ * timeline, and the sculpture's own clock is never seeked.
+ *
+ * Enhanced mode exists only when motion is allowed, the viewport is a desktop
+ * width and height, and the root text size is not enlarged. Otherwise the
+ * section stays in natural document flow with all five cards visible. No second
+ * ScrollTrigger, pin, Lenis instance or React state per frame is created.
+ */
+
+const ENHANCED = {
+  motion: "(prefers-reduced-motion: no-preference)",
+  desktop: "(min-width: 1024px)",
+  tall: "(min-height: 720px)",
+} as const;
+
+export function useStudioMotion(rootRef: RefObject<HTMLElement | null>) {
+  useGSAP(
+    () => {
+      const root = rootRef.current;
+      if (!root) return;
+
+      const ScrollTrigger = getScrollTrigger();
+      const mm = gsap.matchMedia();
+      let cancelled = false;
+
+      // Natural flow is the default. Only the matching enhanced branch turns
+      // the sticky runway on.
+      root.dataset.studioMotion = "off";
+
+      mm.add(ENHANCED, (context) => {
+        if (
+          !context.conditions?.motion ||
+          !context.conditions?.desktop ||
+          !context.conditions?.tall
+        ) {
+          return;
+        }
+
+        // Enlarged browser text is a documented natural-flow fallback. The
+        // section must not force a sticky stage when the composition no longer
+        // fits the viewport.
+        const rootFont = Number.parseFloat(
+          getComputedStyle(document.documentElement).fontSize,
+        );
+        if (Number.isFinite(rootFont) && rootFont > 20) {
+          return;
+        }
+
+        const stage = root.querySelector<HTMLElement>("[data-studio-stage]");
+        const cardsLayer = root.querySelector<HTMLElement>(
+          "[data-studio-cards]",
+        );
+        const cards = Array.from(
+          root.querySelectorAll<HTMLElement>("[data-studio-card]"),
+        );
+        const words = Array.from(
+          root.querySelectorAll<HTMLElement>("[data-studio-word]"),
+        );
+        const sculpture = root.querySelector<HTMLElement>(
+          "[data-studio-sculpture-motion]",
+        );
+
+        if (!stage || !cardsLayer || cards.length !== 5) return;
+
+        root.dataset.studioMotion = "on";
+        root.dataset.studioProgress = "0";
+
+        // Measure layout positions, not current transform positions, so a
+        // ScrollTrigger refresh can never read its own in-flight transform.
+        const stackX = (index: number) => {
+          const card = cards[index];
+          if (!card) return 0;
+          return (
+            cardsLayer.clientWidth / 2 -
+            (card.offsetLeft + card.offsetWidth / 2)
+          );
+        };
+
+        const stackScale = 0.94;
+
+        // The tight central stack keeps the existing stacked appearance and the
+        // measured 15.7px spread; only its arrival timing is new.
+        // The sculpture-only and sculpture-plus-type phases must show no cards.
+        // They wait just below the stack, fully transparent, so the arrival is
+        // restrained opacity plus a short vertical settle.
+        //
+        // Opacity only: `visibility: hidden` (autoAlpha) removed the five
+        // headings and descriptions from the accessibility tree before the
+        // reveal. The cards keep their entrance geometry; the cards layer
+        // withdraws pointer events while they are transparent so the sculpture
+        // stays interactive during the opening phases.
+        const stackState = () => ({
+          x: (index: number) => stackX(index) + (index - 2) * 4,
+          y: (index: number) => (index - 2) * 3,
+          rotate: (index: number) => (index - 2) * 0.8,
+          scale: stackScale,
+          transformOrigin: "50% 50%",
+        });
+
+        const setCardsInteractive = (interactive: boolean) => {
+          const value = interactive ? "true" : "false";
+          if (cardsLayer.dataset.studioInteractive !== value) {
+            cardsLayer.dataset.studioInteractive = value;
+          }
+        };
+        setCardsInteractive(false);
+
+        // Apply the full opening state before the timeline is created. A
+        // staggered fromTo alone can leave later cards at their final grid
+        // position until their segment begins.
+        gsap.set(cards, { ...stackState(), opacity: 0 });
+
+        const timeline = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: {
+            trigger: root,
+            start: "top top",
+            end: "bottom bottom",
+            scrub: 0.55,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              root.dataset.studioProgress = self.progress.toFixed(4);
+              setCardsInteractive(self.progress >= 0.2);
+            },
+          },
+        });
+
+        const resetStack = () => {
+          if ((timeline.scrollTrigger?.progress ?? 0) < 0.01) {
+            // Position only: opacity belongs to the entrance tween below.
+            gsap.set(cards, stackState());
+            if (sculpture) {
+              gsap.set(sculpture, { yPercent: 2.6, scale: 0.97 });
+            }
+          }
+        };
+        ScrollTrigger.addEventListener("refreshInit", resetStack);
+
+        // Phase 1 (0–0.10): sculpture settle. The sculpture's own ticker keeps
+        // moving.
+        if (sculpture) {
+          gsap.set(sculpture, { yPercent: 2.6, scale: 0.97 });
+          timeline.to(
+            sculpture,
+            {
+              yPercent: 0,
+              scale: 1,
+              duration: 0.1,
+              ease: "power2.out",
+            },
+            0,
+          );
+        }
+
+        // The heading is NOT part of the scrubbed timeline. It reveals once,
+        // by time, as the section enters the viewport, so arriving at the
+        // section never shows a blank stage waiting for scroll progress. The
+        // card reveal below stays scrubbed.
+        if (words.length) {
+          gsap.set(words, { opacity: 0, yPercent: 14 });
+          gsap.to(words, {
+            opacity: 1,
+            yPercent: 0,
+            duration: 0.95,
+            ease: "power3.out",
+            stagger: 0.09,
+            scrollTrigger: { trigger: root, start: "top 80%", once: true },
+          });
+        }
+
+        // The five cards render on the spot, already stacked, when the section
+        // reaches this point of view. Opacity is owned by this time-based tween
+        // (reversed on scroll back, so the stack re-appears on re-entry); the
+        // scrubbed timeline below only moves them from stack to grid.
+        gsap.to(cards, {
+          opacity: 1,
+          duration: 0.8,
+          ease: "power2.out",
+          stagger: 0.07,
+          scrollTrigger: {
+            trigger: root,
+            start: "top 60%",
+            toggleActions: "play none none reverse",
+          },
+        });
+
+        // Phase 2 (0.15–0.50): the stack opens into the grid as the reader
+        // scrolls into the middle of the section. Only
+        // the duration is retimed so the final card lands on the 0.82 boundary;
+        // the transform targets, stagger and easing character are unchanged.
+        timeline.to(
+          cards,
+          {
+            x: 0,
+            y: 0,
+            rotate: 0,
+            scale: 1,
+            duration: 0.28,
+            stagger: 0.01,
+            ease: "power1.inOut",
+          },
+          0.15,
+        );
+
+        // 0.50–1.00: the complete composition holds for reading while the
+        // section finishes its natural sticky release. The dummy tween makes
+        // the timeline duration exactly 1, so the scrubbed progress maps
+        // directly to the phases above.
+        timeline.to(
+          { value: 0 },
+          { value: 1, duration: 0.18, ease: "none" },
+          0.82,
+        );
+
+        // Fonts can change the heading's height without changing the card grid;
+        // refresh once they settle so the type settle keyframes stay aligned.
+        document.fonts?.ready
+          .then(() => {
+            if (!cancelled) ScrollTrigger.refresh();
+          })
+          .catch(() => {});
+
+        return () => {
+          cancelled = true;
+          ScrollTrigger.removeEventListener("refreshInit", resetStack);
+          timeline.scrollTrigger?.kill();
+          timeline.kill();
+          root.dataset.studioMotion = "off";
+          delete root.dataset.studioProgress;
+          delete cardsLayer.dataset.studioInteractive;
+          gsap.set(cards, { clearProps: "transform,opacity,visibility" });
+          if (words.length) {
+            gsap.set(words, {
+              clearProps: "transform,opacity,visibility",
+            });
+          }
+          if (sculpture) gsap.set(sculpture, { clearProps: "transform" });
+        };
+      });
+
+      // Reduced motion is always the natural, fully readable composition.
+      mm.add("(prefers-reduced-motion: reduce)", () => {
+        root.dataset.studioMotion = "off";
+        delete root.dataset.studioProgress;
+      });
+
+      return () => {
+        cancelled = true;
+        mm.revert();
+        root.dataset.studioMotion = "off";
+        delete root.dataset.studioProgress;
+      };
+    },
+    { scope: rootRef },
+  );
+}

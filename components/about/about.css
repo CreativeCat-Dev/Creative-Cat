@@ -1,0 +1,1557 @@
+/*
+ * DEL-ABOUT-A — The Quiet Connection.
+ *
+ * Scoped entirely to `[data-about-page]`. No global token, navbar, footer,
+ * homepage section or Services rule is changed. The pearl surface, plate
+ * materials and hairlines are About-scoped variables, and the dark theme
+ * overrides them without reading `resolvedTheme` in JavaScript.
+ *
+ * Property ownership:
+ * - the hero runway owns the scroll length only when JavaScript enables it;
+ * - the motion wrapper is the native sticky stage (no GSAP pin);
+ * - the media frame owns the 16:9 fit and the edge mask, no transform;
+ * - the plate frame owns layout position, the SVG owns its entrance scale;
+ * - the film controller's one ScrollTrigger writes the stage scale, the foot
+ *   lift and the progress rail; the entrance owns only its own offsets;
+ * - the type lines own their entrance offsets.
+ */
+
+[data-about-page] {
+  --about-gutter: clamp(20px, 4vw, 64px);
+  --about-max: 1408px;
+  --about-rule: color-mix(in srgb, var(--foreground) 14%, transparent);
+  --about-rule-strong: color-mix(in srgb, var(--foreground) 24%, transparent);
+  /* Small coral text on paper uses the darker tone (5.1:1); the bright brand
+     coral would fail contrast at label sizes. */
+  --about-accent-text: #d91438;
+
+  --about-pearl: #f7f3f5;
+
+  --about-plate-core: #ffffff;
+  --about-plate-mid: #ecdfe9;
+  --about-plate-edge: #dcc8d7;
+  --about-plate-line: rgb(21 14 52 / 0.32);
+  --about-plate-wine: rgb(99 19 57 / 0.52);
+  --about-plate-glow: rgb(255 28 67 / 0.18);
+
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark [data-about-page] {
+  --about-rule: color-mix(in srgb, var(--foreground) 18%, transparent);
+  --about-rule-strong: color-mix(in srgb, var(--foreground) 30%, transparent);
+  --about-accent-text: #ff1c43;
+
+  --about-plate-core: #fff8fa;
+  --about-plate-mid: #8a4a6f;
+  --about-plate-edge: #150e34;
+  --about-plate-line: rgb(255 255 255 / 0.28);
+  --about-plate-wine: rgb(215 139 173 / 0.55);
+  --about-plate-glow: rgb(255 28 67 / 0.24);
+}
+
+[data-about-shell] {
+  width: 100%;
+  max-width: var(--about-max);
+  margin-inline: auto;
+  padding-inline: var(--about-gutter);
+}
+
+/* DEL-ABOUT-MEDIA-SCROLL — the scroll runway is inert until JavaScript has
+   confirmed the sticky experience is appropriate. A no-JS, reduced-motion,
+   Save-Data or short-viewport visitor therefore never gets a taller document or
+   a blank corridor; the hero simply scrolls away in natural flow. */
+[data-about-hero-runway] {
+  position: relative;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] {
+  /* 100svh sticky stage + 50svh of travel. Shorter than the previous 200svh
+     corridor so the gesture does not hold the page longer than it reads. */
+  height: 150svh;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] > [data-about-hero-motion] {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+[data-about-hero-runway][data-about-hero-scroll]
+  > [data-about-hero-motion]
+  > [data-about-hero] {
+  height: 100%;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-stage] {
+  will-change: opacity, mask-image;
+}
+
+[data-about-hero-runway][data-about-hero-scroll] [data-about-hero-inner] {
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-about-hero-runway][data-about-hero-scroll] {
+    height: auto;
+  }
+
+  [data-about-hero-runway][data-about-hero-scroll]
+    > [data-about-hero-motion] {
+    position: static;
+    height: auto;
+  }
+}
+
+/* -------------------------------------------------------------------- hero */
+
+[data-about-hero] {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  min-height: max(100svh, 640px);
+  background:
+    radial-gradient(
+      78% 58% at 50% 34%,
+      rgb(255 255 255 / 0.92) 0%,
+      rgb(255 255 255 / 0) 68%
+    ),
+    linear-gradient(
+      180deg,
+      var(--background) 0%,
+      var(--about-pearl) 34%,
+      var(--about-pearl) 66%,
+      var(--background) 100%
+    );
+}
+
+.dark [data-about-hero] {
+  background:
+    radial-gradient(72% 54% at 50% 36%, rgb(99 19 57 / 0.34) 0%, transparent 68%),
+    linear-gradient(180deg, var(--background) 0%, #1b1240 42%, #150e34 100%);
+}
+
+[data-about-hero-stage] {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  transform-origin: center 44%;
+  /* The enhanced path starts concealed. Server paint, the first client paint
+     and a delayed hydration all show the clean typographic opening; static
+     mode and the `scripting: none` media query below reveal the still. */
+  opacity: 0;
+  will-change: opacity;
+}
+
+[data-about-hero-plate-frame] {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(112vw, 980px);
+  transform: translate(-50%, -50%);
+}
+
+[data-about-hero-plate] {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: center;
+}
+
+[data-about-hero-video],
+.about-hero-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+[data-about-hero-video] {
+  object-fit: cover;
+  object-position: 55% center;
+  transition: opacity 0.4s ease;
+}
+
+[data-about-hero-video][data-failed="true"] {
+  opacity: 0;
+}
+
+.about-hero-poster {
+  transition: opacity 0.5s ease;
+}
+
+.about-hero-poster[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.about-hero-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% center;
+}
+
+/* No-JS still. Hidden while scripting is available so the enhanced path never
+   pays for a second decode; the media query at the end of this block reveals it
+   and hides the frame-zero poster instead. */
+[data-about-hero-poster-fallback] {
+  display: none;
+}
+
+[data-about-hero-scrim] {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+[data-about-hero-scrim="top"] {
+  top: 0;
+  height: 26%;
+  background: linear-gradient(
+    180deg,
+    var(--background) 0%,
+    color-mix(in srgb, var(--background) 64%, transparent) 44%,
+    transparent 100%
+  );
+}
+
+[data-about-hero-scrim="bottom"] {
+  bottom: 0;
+  height: 56%;
+  background: linear-gradient(
+    0deg,
+    var(--background) 2%,
+    color-mix(in srgb, var(--background) 88%, transparent) 30%,
+    transparent 100%
+  );
+}
+
+/* DEL-ABOUT-MEDIA — the delivered Human × Cat film.
+   The master is landscape (the paw enters at the left edge, the hand at the
+   right), so it is never stretched to a portrait hero. The stage is the band
+   the motion system scales; inside it a 16:9 media frame holds the complete
+   picture at its native ratio. On desktop the frame is as tall as the band; on
+   tablet and mobile the band is the frame itself. A soft radial mask dissolves
+   the frame's edges, and a small brightness lift matches the studio paper to
+   the light page without touching the fur or the hand's colour. */
+[data-about-hero][data-hero-media] {
+  /* The film yields vertical room when the reader needs larger type: the
+     `100svh - 24rem` cap is what keeps an enlarged headline clear of the
+     gesture instead of letting the two collide. */
+  --about-media-height: clamp(
+    0px,
+    min(56vh, calc(100svh - 24rem), 56.25vw),
+    760px
+  );
+}
+
+/* Between 1024 and 1279 the headline and metadata still share one column, so
+   the foot is taller than the 24rem reserve assumes. A 30rem reserve gives the
+   stacked type a clear band at 1024x768 and 1200x800 without changing the
+   1280+ two-column composition. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  [data-about-hero][data-hero-media] {
+    --about-media-height: clamp(
+      0px,
+      min(56vh, calc(100svh - 30rem), 56.25vw),
+      760px
+    );
+  }
+}
+
+@media (min-width: 1200px) {
+  [data-about-hero][data-hero-media] {
+    min-height: max(100svh, 760px);
+  }
+}
+
+[data-about-hero][data-hero-media] [data-about-hero-stage] {
+  inset: 0 0 auto;
+  height: var(--about-media-height);
+  transform-origin: center 30%;
+}
+
+[data-about-hero-media-frame] {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  transform: translateX(-50%);
+  -webkit-mask-image:
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 7%,
+      #000 93%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 4%,
+      #000 96%,
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      180deg,
+      transparent 0%,
+      #000 7%,
+      #000 93%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 4%,
+      #000 96%,
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+[data-about-hero][data-hero-media] [data-about-hero-video],
+[data-about-hero][data-hero-media] .about-hero-poster img {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
+/* The master's neutral paper sits a few levels below the page white. A 3.5%
+   lift closes that gap; it is applied only in the light theme and is far below
+   the point where skin or fur colour shifts. */
+[data-about-hero][data-hero-media] [data-about-hero-video],
+[data-about-hero][data-hero-media] .about-hero-poster img {
+  filter: brightness(1.035);
+}
+
+.dark [data-about-hero][data-hero-media] [data-about-hero-video],
+.dark [data-about-hero][data-hero-media] .about-hero-poster img {
+  filter: none;
+}
+
+/* The instruction is part of the opening type, not a floating film UI. */
+
+/* In the dark theme the film becomes a soft pool of light rather than a hard
+   white rectangle: an edge vignette in the page midnight, with the gesture
+   itself left unfiltered. */
+[data-about-hero-media-frame]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: transparent;
+}
+
+.dark [data-about-hero-media-frame]::after {
+  background: radial-gradient(
+    ellipse 86% 90% at 50% 48%,
+    transparent 62%,
+    rgb(21 14 52 / 0.3) 88%,
+    rgb(21 14 52 / 0.82) 100%
+  );
+}
+
+/* The lower scrim only has to blend the plane's base into the page rather than
+   wash out the resting paw. */
+[data-about-hero][data-hero-media] [data-about-hero-scrim="bottom"] {
+  height: 34%;
+  background: linear-gradient(
+    0deg,
+    var(--background) 3%,
+    color-mix(in srgb, var(--background) 72%, transparent) 42%,
+    transparent 100%
+  );
+}
+
+/* ------------------------------------------------ scroll-mode composition */
+
+/* Static mode is the complete still in natural flow. */
+[data-about-hero-mode="static"] [data-about-hero-stage] {
+  opacity: 1;
+}
+
+/* The enhanced stage: full viewport, full-width 16:9 plane, revealed from its
+   left and right edges. The mask widens two opaque outer bands toward the
+   centre; its feather shrinks to zero as the plane opens, so the final state is
+   fully opaque with no centre seam. */
+[data-about-hero-mode="scroll"][data-hero-media] [data-about-hero-stage] {
+  inset: 0;
+  height: 100%;
+  transform-origin: center;
+  --about-reveal-edge: calc(var(--about-reveal, 0) * 50%);
+  --about-reveal-feather: min(
+    calc(var(--about-reveal, 0) * 4%),
+    calc((1 - var(--about-reveal, 0)) * 40%)
+  );
+  opacity: min(1, calc(var(--about-reveal, 0) * 6));
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(var(--about-reveal-edge) - var(--about-reveal-feather)),
+    transparent calc(var(--about-reveal-edge) + var(--about-reveal-feather)),
+    transparent
+      calc(100% - var(--about-reveal-edge) - var(--about-reveal-feather)),
+    #000 calc(100% - var(--about-reveal-edge) + var(--about-reveal-feather)),
+    #000 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0%,
+    #000 calc(var(--about-reveal-edge) - var(--about-reveal-feather)),
+    transparent calc(var(--about-reveal-edge) + var(--about-reveal-feather)),
+    transparent
+      calc(100% - var(--about-reveal-edge) - var(--about-reveal-feather)),
+    #000 calc(100% - var(--about-reveal-edge) + var(--about-reveal-feather)),
+    #000 100%
+  );
+}
+
+[data-about-hero-mode="scroll"][data-hero-media]
+  [data-about-hero-stage][data-about-media-open],
+[data-about-hero-mode="scroll"][data-hero-media]
+  [data-about-hero-stage][data-about-media-fallback] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+/* If both sources fail, the still is the fallback. It crossfades with scroll
+   instead of showing the edge reveal, because the completed gesture sits in the
+   centre rather than at the frame's outer edges. */
+[data-about-hero-mode="scroll"][data-hero-media]
+  [data-about-hero-stage][data-about-media-fallback] {
+  opacity: var(--about-reveal, 0);
+}
+
+/* The full-width cinematic plane is independent of the 1408px text measure.
+   The largest 16:9 box that fits both axes is used, so the picture is never
+   stretched and never wider than the viewport; a taller-than-16:9 desktop
+   letterboxes vertically rather than cropping the gesture. */
+[data-about-hero-mode="scroll"][data-hero-media] [data-about-hero-media-frame] {
+  top: 50%;
+  left: 50%;
+  width: min(100vw, calc(100svh * 16 / 9));
+  height: auto;
+  max-height: none;
+  aspect-ratio: 16 / 9;
+  transform: translate(-50%, -50%);
+}
+
+/* The opening type is the only thing in the frame at progress zero. It lifts
+   and fades as the subjects arrive, and reverses exactly with the scroll. The
+   lift is upward so the transformed block never adds scrollable overflow below
+   the sticky stage, which would otherwise make the content observer mistake a
+   mid-hero scroll for a hero that no longer fits. */
+[data-about-hero-mode="scroll"] [data-about-hero-inner] {
+  opacity: var(--about-intro, 1);
+  transform: translateY(calc((1 - var(--about-intro, 1)) * -28px));
+}
+
+/* No JavaScript: the server HTML is a complete editorial page. The connected
+   still is the useful static image, not the frame-zero poster. */
+@media (scripting: none) {
+  [data-about-hero-stage] {
+    opacity: 1;
+  }
+
+  [data-about-hero-poster] {
+    display: none;
+  }
+
+  [data-about-hero-poster-fallback] {
+    display: block;
+  }
+}
+
+[data-about-hero-inner] {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: inherit;
+  /* The rem floor keeps the eyebrow clear of the fixed navbar when a reader
+     enlarges the root type; at the default size the viewport term wins. */
+  padding-block: max(clamp(104px, 13vh, 144px), 6.5rem)
+    clamp(40px, 6vh, 72px);
+}
+
+[data-about-hero-eyebrow],
+[data-about-eyebrow],
+[data-about-label] {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-about-hero-eyebrow],
+[data-about-eyebrow] {
+  color: var(--about-accent-text);
+}
+
+[data-about-hero-foot] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  align-items: end;
+  gap: clamp(28px, 4vw, 48px);
+  padding-bottom: clamp(4px, 1vh, 12px);
+}
+
+[data-about-hero-title] {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: min(10.4vw, 6rem);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+[data-about-hero-line] {
+  display: block;
+}
+
+[data-about-stop] {
+  color: var(--primary);
+}
+
+[data-about-hero-meta] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 36ch;
+}
+
+[data-about-hero-support] {
+  margin: 0 0 8px;
+  max-width: 30ch;
+  font-size: clamp(1rem, 1.15vw, 1.2rem);
+  line-height: 1.45;
+}
+
+[data-about-label] {
+  color: var(--muted-foreground);
+  font-size: 0.625rem;
+  letter-spacing: 0.2em;
+}
+
+[data-about-cue] svg {
+  width: 12px;
+  height: 22px;
+  overflow: visible;
+  transition: transform 0.25s ease;
+}
+
+[data-about-cue]:hover svg {
+  transform: translateY(3px);
+}
+
+/* The one visible instruction. It lives inside the opening type, only appears
+   when the scroll experience is active, and leaves with the type. The global
+   document progress line is the only progress indicator in the hero. */
+[data-about-film-instruction] {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 4px;
+  color: var(--about-accent-text);
+  font-family: var(--font-sans);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+[data-about-hero-mode="scroll"] [data-about-film-instruction] {
+  display: inline-flex;
+}
+
+[data-about-film-instruction] svg {
+  width: 11px;
+  height: 18px;
+  overflow: visible;
+}
+
+/* The story bypass is a real anchor in every mode, but it is visually hidden
+   until it receives keyboard focus so it never competes with the single
+   instruction. Focusing it restores a full 44px target and a visible ring. */
+[data-about-cue] {
+  position: absolute;
+  z-index: 4;
+  bottom: clamp(20px, 4vh, 40px);
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: 1px;
+  height: 1px;
+  min-height: 44px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  color: var(--about-accent-text);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+
+[data-about-cue] svg {
+  width: 12px;
+  height: 22px;
+  overflow: visible;
+}
+
+[data-about-cue]:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 10px 16px;
+  overflow: visible;
+  clip-path: none;
+  background: var(--background);
+  border: 1px solid var(--about-rule-strong);
+  border-radius: 999px;
+  box-shadow: 0 10px 30px rgb(21 14 52 / 0.12);
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+}
+
+/* ------------------------------------------------------------------- story */
+
+[data-about-story] {
+  position: relative;
+  scroll-margin-top: clamp(88px, 14vh, 128px);
+  padding-block: clamp(72px, 9vh, 120px) clamp(96px, 12vh, 152px);
+  background: var(--background);
+}
+
+[data-about-story]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    52% 46% at 82% 6%,
+    rgb(99 19 57 / 0.09),
+    transparent 72%
+  );
+}
+
+.dark [data-about-story]::before {
+  background: radial-gradient(
+    52% 46% at 82% 6%,
+    rgb(99 19 57 / 0.32),
+    transparent 72%
+  );
+}
+
+[data-about-story-motion] {
+  position: relative;
+  z-index: 1;
+}
+
+[data-about-story-transition] {
+  margin-bottom: clamp(40px, 5vw, 72px);
+}
+
+[data-about-story-transition] svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.about-story-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+
+[data-about-story-intro] {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  gap: clamp(32px, 5vw, 88px);
+  align-items: start;
+}
+
+[data-about-story-heading] {
+  max-width: 18ch;
+  margin: clamp(16px, 2vw, 24px) 0 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(2.2rem, 4.8vw, 4.8rem), 9vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.95;
+  letter-spacing: -0.035em;
+}
+
+[data-about-story-prose] {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: clamp(6px, 2vw, 26px);
+}
+
+[data-about-story-prose] > p {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--muted-foreground);
+  font-size: clamp(1rem, 1.15vw, 1.15rem);
+  line-height: 1.7;
+}
+
+[data-about-story-prose] > p:first-child {
+  color: var(--foreground);
+  font-size: clamp(1.05rem, 1.3vw, 1.3rem);
+  line-height: 1.6;
+}
+
+[data-about-story-quote] {
+  margin: clamp(8px, 2vw, 24px) 0 0;
+  padding-left: clamp(16px, 2vw, 24px);
+  border-left: 2px solid var(--primary);
+}
+
+[data-about-story-quote] p {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.4rem, 2vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+[data-about-practices] {
+  margin-top: clamp(56px, 7vw, 104px);
+  padding-top: clamp(24px, 3vw, 40px);
+  border-top: 1px solid var(--about-rule);
+}
+
+[data-about-practice-list] {
+  margin: clamp(20px, 3vw, 36px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-about-practice] {
+  display: grid;
+  grid-template-columns: 72px minmax(120px, 0.52fr) minmax(0, 1.48fr);
+  gap: clamp(16px, 3vw, 48px);
+  align-items: baseline;
+  padding-block: clamp(18px, 2.2vw, 26px);
+  border-bottom: 1px solid var(--about-rule);
+}
+
+[data-about-practice-index] {
+  color: var(--about-accent-text);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+}
+
+[data-about-practice-title] {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.35rem, 2vw, 1.9rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+[data-about-practice-body] {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--muted-foreground);
+  font-size: clamp(0.9375rem, 1.05vw, 1.05rem);
+  line-height: 1.6;
+}
+
+/* -------------------------------------------------------------- principles */
+
+[data-about-principles] {
+  position: relative;
+  padding-block: clamp(80px, 10vh, 136px) clamp(96px, 12vh, 152px);
+  border-top: 1px solid var(--about-rule);
+  background: var(--background);
+}
+
+[data-about-principles-head] {
+  max-width: 900px;
+}
+
+[data-about-principles-heading] {
+  margin: clamp(14px, 2vw, 22px) 0 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(2.2rem, 4.6vw, 4.6rem), 9vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+[data-about-principles-grid] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  margin: clamp(40px, 6vw, 80px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-about-principle] {
+  padding-top: 22px;
+  border-top: 1px solid var(--about-rule-strong);
+}
+
+[data-about-principle]:nth-child(2) {
+  margin-top: clamp(20px, 3.4vw, 48px);
+}
+
+[data-about-principle]:nth-child(3) {
+  margin-top: clamp(40px, 6.8vw, 96px);
+}
+
+[data-about-principle-index] {
+  display: block;
+  color: var(--about-accent-text);
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+}
+
+[data-about-principle-title] {
+  margin: clamp(12px, 1.6vw, 18px) 0 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+[data-about-principle-body] {
+  margin: 12px 0 0;
+  max-width: 34ch;
+  color: var(--muted-foreground);
+  font-size: clamp(0.9375rem, 1.05vw, 1.05rem);
+  line-height: 1.65;
+}
+
+/* ---------------------------------------------------------------- gallery */
+
+[data-about-gallery] {
+  position: relative;
+  overflow-x: clip;
+  padding-block: clamp(80px, 10vh, 128px) clamp(96px, 12vh, 152px);
+  border-top: 1px solid var(--about-rule);
+  background: var(--background);
+}
+
+[data-about-gallery-measure] {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+[data-about-gallery-head] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(22px, 3vw, 36px);
+  align-items: end;
+  margin-bottom: clamp(40px, 5vw, 64px);
+}
+
+[data-about-gallery-title] {
+  max-width: 14ch;
+  margin: clamp(14px, 2vw, 22px) 0 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(2.2rem, 4.6vw, 4.6rem), 9vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+[data-about-gallery-aside] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+[data-about-gallery-support] {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--muted-foreground);
+  font-size: clamp(1rem, 1.15vw, 1.2rem);
+  line-height: 1.5;
+}
+
+[data-about-gallery-all] {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--about-accent-text);
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+[data-about-gallery-all] span:first-child {
+  text-underline-offset: 5px;
+}
+
+[data-about-gallery-all]:hover span:first-child {
+  text-decoration: underline;
+}
+
+[data-about-gallery-all] svg {
+  width: 10px;
+  height: 10px;
+  transition: transform 0.25s ease;
+}
+
+[data-about-gallery-all]:hover svg {
+  transform: translate(2px, -2px);
+}
+
+[data-about-gallery-all]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* Desktop floating composition. The list is a 2:1 stage and every panel is an
+   absolute slot; the intrinsic artwork ratio decides each panel's height, so no
+   cover is ever cropped. Below 1200px the same list becomes a two-column grid. */
+[data-about-gallery-field] {
+  position: relative;
+  aspect-ratio: 1280 / 640;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-about-gallery-item] {
+  position: absolute;
+  transform: rotate(var(--g-rotate, 0deg));
+  transform-origin: center;
+}
+
+[data-about-gallery-item][data-slot="1"] {
+  left: 0;
+  top: 0;
+  width: 24%;
+  --g-rotate: -2.4deg;
+}
+
+[data-about-gallery-item][data-slot="2"] {
+  left: 28%;
+  top: 4.06%;
+  width: 38%;
+  --g-rotate: 1.8deg;
+}
+
+[data-about-gallery-item][data-slot="3"] {
+  left: 70%;
+  top: 0;
+  width: 24%;
+  --g-rotate: 2.6deg;
+}
+
+[data-about-gallery-item][data-slot="4"] {
+  left: 4%;
+  top: 52.81%;
+  width: 23%;
+  --g-rotate: -2.8deg;
+}
+
+[data-about-gallery-item][data-slot="5"] {
+  left: 34%;
+  top: 56.25%;
+  width: 38%;
+  --g-rotate: 1.5deg;
+}
+
+/* Owns only the scroll drift; the perspective context belongs to the tilt. */
+[data-about-gallery-scroll] {
+  perspective: 1200px;
+  will-change: transform;
+}
+
+[data-about-gallery-tilt] {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+[data-about-gallery-link] {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+[data-about-gallery-link]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 6px;
+  border-radius: 2px;
+}
+
+[data-about-gallery-frame] {
+  position: relative;
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  box-shadow: 0 18px 40px -24px rgb(21 14 52 / 0.45);
+  transition:
+    transform 0.45s cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 0.45s ease;
+}
+
+[data-about-gallery-frame] img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+[data-about-gallery-link]:hover [data-about-gallery-frame],
+[data-about-gallery-link]:focus-visible [data-about-gallery-frame] {
+  transform: scale(1.015);
+  box-shadow: 0 26px 54px -26px rgb(21 14 52 / 0.55);
+}
+
+[data-about-gallery-caption] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: end;
+  padding: clamp(14px, 1.6vw, 22px);
+  color: #ffffff;
+  background: linear-gradient(
+    0deg,
+    rgb(13 8 32 / 0.88) 0%,
+    rgb(13 8 32 / 0.55) 52%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+[data-about-gallery-index] {
+  padding-bottom: 3px;
+  color: #ff8fa3;
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+}
+
+[data-about-gallery-text] {
+  min-width: 0;
+}
+
+[data-about-gallery-name] {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.05rem, 1.5vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+[data-about-gallery-category] {
+  display: block;
+  margin-top: 4px;
+  color: rgb(255 255 255 / 0.72);
+  font-family: var(--font-sans);
+  font-size: min(0.625rem, 3.6vw);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-about-gallery-arrow] {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  padding-bottom: 2px;
+  color: #ffffff;
+  opacity: 0.6;
+  transition:
+    transform 0.35s ease,
+    opacity 0.35s ease;
+}
+
+[data-about-gallery-arrow] svg {
+  width: 100%;
+  height: 100%;
+}
+
+[data-about-gallery-link]:hover [data-about-gallery-arrow],
+[data-about-gallery-link]:focus-visible [data-about-gallery-arrow] {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+
+/* ------------------------------------------------------------- philosophy */
+
+[data-about-philosophy] {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  padding-block: clamp(96px, 13vh, 168px);
+  border-top: 1px solid rgb(255 255 255 / 0.2);
+  background:
+    radial-gradient(70% 90% at 84% 16%, rgb(255 28 67 / 0.18), transparent 62%),
+    linear-gradient(150deg, #6a143d 0%, #631339 58%, #4a0e2b 100%);
+  color: #ffffff;
+}
+
+.dark [data-about-philosophy] {
+  background:
+    radial-gradient(70% 90% at 84% 16%, rgb(255 28 67 / 0.16), transparent 62%),
+    linear-gradient(150deg, #2c0a20 0%, #241033 46%, #150e34 100%);
+}
+
+[data-about-philosophy-motion] {
+  position: relative;
+  z-index: 1;
+}
+
+[data-about-philosophy-inner] {
+  max-width: 1180px;
+}
+
+[data-about-philosophy-head] {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 18px);
+}
+
+[data-about-philosophy-eyebrow] {
+  margin: 0;
+  color: rgb(255 255 255 / 0.8);
+  font-family: var(--font-sans);
+  font-size: min(0.6875rem, 4.2vw);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+[data-about-philosophy-rule] {
+  display: block;
+  width: clamp(40px, 6vw, 88px);
+  height: 1px;
+  background: rgb(255 255 255 / 0.42);
+}
+
+[data-about-philosophy-title] {
+  max-width: 15ch;
+  margin: clamp(28px, 4vw, 52px) 0 0;
+  font-family: var(--font-heading);
+  font-size: min(clamp(2.6rem, 6.6vw, 6.6rem), 13vw);
+  font-weight: 500;
+  font-variation-settings: "wght" 500;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+}
+
+[data-about-philosophy-word] {
+  display: inline-block;
+}
+
+[data-about-philosophy-support] {
+  margin: clamp(28px, 4vw, 56px) 0 0;
+  max-width: 30ch;
+  color: rgb(255 255 255 / 0.9);
+  font-family: var(--font-heading);
+  font-size: min(clamp(1.5rem, 2.6vw, 2.6rem), 8vw);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+[data-about-philosophy-stop] {
+  color: #ff8fa3;
+}
+
+/* --------------------------------------------------------------- responsive */
+
+@media (min-width: 768px) {
+  [data-about-hero-title] {
+    font-size: min(9vw, 6rem);
+  }
+
+  [data-about-hero-foot] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-about-hero-meta] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 32px;
+    max-width: none;
+  }
+
+  [data-about-hero-support] {
+    flex: 1 1 22rem;
+    margin: 0 0 10px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  /* The instruction gets its own line instead of sitting between the support
+     copy and the studio labels in the wrapped meta row. */
+  [data-about-hero-mode="scroll"] [data-about-film-instruction] {
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 1280px) {
+  [data-about-hero-foot] {
+    grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.72fr);
+    gap: clamp(32px, 4vw, 72px);
+  }
+
+  [data-about-hero-meta] {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 36ch;
+  }
+
+  [data-about-hero-support] {
+    flex: initial;
+    margin: 0 0 8px;
+  }
+}
+
+@media (max-width: 1023px) {
+  [data-about-story-intro] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  [data-about-story-prose] {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 1099px) {
+  [data-about-principles-grid] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-about-principle]:nth-child(2),
+  [data-about-principle]:nth-child(3) {
+    margin-top: 0;
+  }
+
+  [data-about-principle]:nth-child(3) {
+    grid-column: 1 / -1;
+    padding-top: 22px;
+  }
+
+  [data-about-principle]:nth-child(3) [data-about-principle-body] {
+    max-width: 60ch;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 620px) {
+  [data-about-hero] {
+    min-height: max(100svh, 560px);
+  }
+
+  [data-about-hero-inner] {
+    padding-block: max(clamp(84px, 11vh, 104px), 6.5rem)
+      clamp(26px, 4vh, 40px);
+  }
+
+  [data-about-hero-plate-frame] {
+    top: 26%;
+    width: min(54vw, 560px);
+  }
+
+  [data-about-hero-title] {
+    font-size: min(7vw, 4.4rem);
+  }
+}
+
+@media (max-width: 767px) {
+  [data-about-hero] {
+    min-height: max(100svh, 600px);
+  }
+
+  [data-about-hero-plate-frame] {
+    top: 37%;
+    width: min(124vw, 560px);
+  }
+
+  [data-about-hero-inner] {
+    padding-block: max(clamp(92px, 15vh, 120px), 6.5rem)
+      clamp(32px, 5vh, 56px);
+  }
+
+  [data-about-story-intro] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-about-story-heading] {
+    font-size: min(9vw, 3.4rem);
+    max-width: 20ch;
+  }
+
+  [data-about-practice] {
+    grid-template-columns: 48px minmax(0, 1fr);
+    grid-template-areas:
+      "index title"
+      "body body";
+    row-gap: 8px;
+    column-gap: 12px;
+    align-items: center;
+  }
+
+  [data-about-practice-index] {
+    grid-area: index;
+  }
+
+  [data-about-practice-title] {
+    grid-area: title;
+  }
+
+  [data-about-practice-body] {
+    grid-area: body;
+    padding-top: 2px;
+  }
+
+  [data-about-principles-grid] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  [data-about-principle] {
+    margin-top: 0;
+    padding-block: 22px;
+    border-top: 1px solid var(--about-rule);
+  }
+
+  [data-about-principle]:nth-child(3) {
+    grid-column: auto;
+  }
+
+  [data-about-principle]:last-child {
+    border-bottom: 1px solid var(--about-rule);
+  }
+}
+
+@media (max-width: 374px) {
+  [data-about-hero-title] {
+    font-size: 10vw;
+  }
+}
+
+@media (min-width: 900px) {
+  [data-about-gallery-head] {
+    grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+    gap: clamp(28px, 5vw, 72px);
+  }
+
+  [data-about-gallery-aside] {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+
+@media (max-width: 1199px) {
+  [data-about-gallery-field] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "rs zero"
+      "exc we"
+      "yogic yogic";
+    gap: clamp(22px, 3.4vw, 44px);
+    aspect-ratio: auto;
+  }
+
+  [data-about-gallery-item][data-slot] {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+
+  [data-about-gallery-item][data-slot="1"] {
+    grid-area: rs;
+  }
+
+  [data-about-gallery-item][data-slot="2"] {
+    grid-area: zero;
+    align-self: center;
+  }
+
+  [data-about-gallery-item][data-slot="3"] {
+    grid-area: exc;
+  }
+
+  [data-about-gallery-item][data-slot="4"] {
+    grid-area: we;
+  }
+
+  [data-about-gallery-item][data-slot="5"] {
+    grid-area: yogic;
+  }
+
+  [data-about-gallery-scroll] {
+    perspective: none;
+    will-change: auto;
+  }
+
+  [data-about-gallery-tilt] {
+    transform-style: flat;
+    will-change: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-about-gallery-field] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "rs"
+      "zero"
+      "exc"
+      "we"
+      "yogic";
+    gap: 26px;
+  }
+
+  [data-about-gallery-title] {
+    font-size: min(9vw, 3.4rem);
+    max-width: 12ch;
+  }
+
+  [data-about-philosophy-title] {
+    font-size: min(12vw, 3.8rem);
+  }
+
+  [data-about-philosophy-support] {
+    font-size: clamp(1.4rem, 6vw, 2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-about-cue] svg,
+  [data-about-hero-video],
+  .about-hero-poster,
+  [data-about-gallery-frame],
+  [data-about-gallery-arrow],
+  [data-about-gallery-all] svg {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------- delivered film geometry */
+
+/* Tablet portrait: the complete 16:9 frame sits in its own band under the
+   eyebrow. Nothing is cropped horizontally, so the paw and the hand both stay
+   in frame while the headline keeps the lower region. The scroll experience is
+   desktop-only; this is the static still. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  [data-about-hero][data-hero-media] [data-about-hero-stage] {
+    top: clamp(112px, 15vh, 148px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  [data-about-hero][data-hero-media] [data-about-hero-media-frame] {
+    left: 0;
+    width: 100%;
+    transform: none;
+  }
+}
+
+/* Phone: the same contained frame, given room to breathe above the type. */
+@media (max-width: 767px) {
+  [data-about-hero][data-hero-media] {
+    min-height: max(100svh, 640px);
+  }
+
+  [data-about-hero][data-hero-media] [data-about-hero-stage] {
+    top: clamp(116px, 16vh, 148px);
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  [data-about-hero][data-hero-media] [data-about-hero-media-frame] {
+    left: 0;
+    width: 100%;
+    transform: none;
+  }
+}
+
+/* Short viewports keep the complete 16:9 frame, scaled to the available
+   height, and let the hero grow so the headline always starts below the film. */
+@media (min-width: 768px) and (max-height: 620px),
+  (max-width: 767px) and (max-height: 500px) {
+  [data-about-hero][data-hero-media] {
+    min-height: max(100svh, calc(50vh + 430px));
+  }
+
+  [data-about-hero][data-hero-media] [data-about-hero-stage] {
+    top: 0;
+    height: 50vh;
+    aspect-ratio: auto;
+  }
+
+  [data-about-hero][data-hero-media] [data-about-hero-media-frame] {
+    left: 50%;
+    width: auto;
+    height: 100%;
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 767px) and (max-height: 500px) {
+  [data-about-hero][data-hero-media] {
+    min-height: max(100svh, calc(50vh + 500px));
+  }
+}
+
+/* Hover micro-interactions (pointer devices only) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-about-principle],
+  [data-about-practice] {
+    transition: translate 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-about-principle]:hover,
+  [data-about-practice]:hover {
+    translate: 0 -4px;
+  }
+  [data-about-principle-index],
+  [data-about-practice-index] {
+    transition: translate 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-about-principle]:hover [data-about-principle-index],
+  [data-about-practice]:hover [data-about-practice-index] {
+    translate: 6px 0;
+  }
+}
