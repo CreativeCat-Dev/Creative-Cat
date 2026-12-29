@@ -1,7 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Check } from "@phosphor-icons/react/dist/ssr";
+
+import {
+  CLIENT_FIELD_LIMITS,
+  CLIENT_REQUEST_TIMEOUT_MS,
+  formatCooldownLabel,
+  mapHttpStatusMessage,
+  parseRetryAfterSeconds,
+  validateContactClientFields,
+  type ClientFieldErrors,
+} from "@/lib/contact-client";
+import { ContactTurnstile } from "./contact-turnstile";
 
 const TOPICS = [
   "Brand Identity",
@@ -13,13 +24,45 @@ const TOPICS = [
   "Other",
 ] as const;
 
-type Errors = { name?: string; email?: string; message?: string };
 type Status = "idle" | "sending" | "sent" | "error";
 
 export function ContactForm() {
   const [topics, setTopics] = useState<string[]>(["Brand Identity"]);
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<ClientFieldErrors>({});
   const [status, setStatus] = useState<Status>("idle");
+  const [statusMessage, setStatusMessage] = useState("");
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetCount, setTurnstileResetCount] = useState(0);
+
+  // Synchronous concurrency lock prevents same-tick / rapid duplicate submits.
+  const inFlightRef = useRef(false);
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortControllerRef.current?.abort();
+      abortControllerRef.current = null;
+    };
+  }, []);
+
+  // Decrement Retry-After cooldown timer cleanly; never auto-submit when finished.
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldownSeconds]);
+
+  const handleTokenChange = useCallback((token: string) => {
+    if (!mountedRef.current) return;
+    setTurnstileToken(token);
+  }, []);
 
   const toggle = (topic: string) =>
     setTopics((prev) =>
@@ -28,43 +71,134 @@ export function ContactForm() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (inFlightRef.current || cooldownSeconds > 0) return;
+
     const form = event.currentTarget;
     const data = new FormData(form);
-    const name = String(data.get("name") ?? "").trim();
-    const email = String(data.get("email") ?? "").trim();
-    const message = String(data.get("message") ?? "").trim();
+    const name = String(data.get("name") ?? "");
+    const email = String(data.get("email") ?? "");
+    const message = String(data.get("message") ?? "");
+    const company = String(data.get("company") ?? "");
 
-    const next: Errors = {};
-    if (!name) next.name = "Please tell us your name.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = "Please enter a valid email.";
-    if (!message) next.message = "Tell us a little about your idea.";
+    const next = validateContactClientFields({ name, email, message });
     setErrors(next);
     if (Object.keys(next).length > 0) {
       setStatus("idle");
+      setStatusMessage("");
       const first = (["name", "email", "message"] as const).find((k) => next[k]);
-      (event.currentTarget.elements.namedItem(first ?? "name") as HTMLElement | null)?.focus();
+      (form.elements.namedItem(first ?? "name") as HTMLElement | null)?.focus();
       return;
     }
 
+    // Acquire synchronous lock before any async work.
+    inFlightRef.current = true;
+    const currentRequestId = ++requestIdRef.current;
+    const tokenToSend = turnstileToken;
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, CLIENT_REQUEST_TIMEOUT_MS);
+
     setStatus("sending");
+    setStatusMessage("");
+
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message, topics, company: String(data.get("company") ?? "") }),
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+          topics,
+          company,
+          ...(tokenToSend ? { turnstileToken: tokenToSend } : {}),
+        }),
+        signal: controller.signal,
       });
-      if (!res.ok) throw new Error(String(res.status));
+
+      if (!mountedRef.current || requestIdRef.current !== currentRequestId) return;
+
+      if (!res.ok) {
+        const retryAfter =
+          res.status === 409 || res.status === 429
+            ? parseRetryAfterSeconds(res.headers.get("retry-after"))
+            : null;
+        if (retryAfter) {
+          setCooldownSeconds(retryAfter);
+        }
+        setStatus("error");
+        setStatusMessage(mapHttpStatusMessage(res.status, retryAfter));
+        return;
+      }
+
+      // Safely validate expected JSON success shape.
+      let accepted = false;
+      try {
+        const body = (await res.json()) as { ok?: unknown };
+        accepted = body?.ok === true;
+      } catch {
+        accepted = false;
+      }
+      if (!mountedRef.current || requestIdRef.current !== currentRequestId) return;
+
+      if (!accepted) {
+        setStatus("error");
+        setStatusMessage(mapHttpStatusMessage(502));
+        return;
+      }
+
       form.reset();
       setTopics([]);
+      setCooldownSeconds(0);
       setStatus("sent");
+      setStatusMessage(mapHttpStatusMessage(200));
     } catch {
+      if (!mountedRef.current || requestIdRef.current !== currentRequestId) return;
       setStatus("error");
+      setStatusMessage(
+        timedOut
+          ? "The request took too long to complete. Your message may still have been received — please wait a moment before trying again."
+          : "Network error — we couldn’t confirm whether your message was sent. Your details are still here; please try again when ready.",
+      );
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      inFlightRef.current = false;
+      if (mountedRef.current && requestIdRef.current === currentRequestId) {
+        // Always clear and reset Turnstile so submitted/stale tokens are never reused.
+        setTurnstileToken("");
+        setTurnstileResetCount((n) => n + 1);
+      }
     }
   };
 
+  const isDisabled = status === "sending" || cooldownSeconds > 0;
+
   return (
-    <form data-contact-form onSubmit={onSubmit} noValidate>
-      <input type="text" name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" data-contact-hp />
+    <form data-contact-form onSubmit={onSubmit} noValidate aria-busy={status === "sending"}>
+      {/* Honeypot: excluded from keyboard, pointer, and assistive tech; autofill discouraged. */}
+      <div data-contact-hp aria-hidden="true" inert>
+        <input
+          type="text"
+          name="company"
+          tabIndex={-1}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          maxLength={CLIENT_FIELD_LIMITS.company}
+          aria-hidden="true"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-form-type="other"
+        />
+      </div>
       <fieldset data-contact-row>
         <legend className="sr-only">What are we making?</legend>
         <div data-contact-label>
@@ -110,6 +244,7 @@ export function ContactForm() {
               name="name"
               type="text"
               autoComplete="name"
+              maxLength={CLIENT_FIELD_LIMITS.name}
               placeholder="Your name"
               aria-invalid={Boolean(errors.name)}
               aria-describedby={errors.name ? "contact-err-name" : undefined}
@@ -126,6 +261,7 @@ export function ContactForm() {
               name="email"
               type="email"
               autoComplete="email"
+              maxLength={CLIENT_FIELD_LIMITS.email}
               placeholder="Your email"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? "contact-err-email" : undefined}
@@ -154,6 +290,7 @@ export function ContactForm() {
             <textarea
               name="message"
               rows={2}
+              maxLength={CLIENT_FIELD_LIMITS.message}
               placeholder="Share your project, goal or any key details..."
               aria-invalid={Boolean(errors.message)}
               aria-describedby={errors.message ? "contact-err-message" : undefined}
@@ -164,9 +301,21 @@ export function ContactForm() {
               </span>
             ) : null}
           </label>
-          <button type="submit" data-contact-submit disabled={status === "sending"}>
+          <button type="submit" data-contact-submit disabled={isDisabled}>
             <span>
-              {status === "sending" ? "Sending" : <>Send<br />Inquiry</>}
+              {status === "sending" ? (
+                "Sending"
+              ) : cooldownSeconds > 0 ? (
+                <>
+                  Wait<br />
+                  {formatCooldownLabel(cooldownSeconds)}
+                </>
+              ) : (
+                <>
+                  Send<br />
+                  Inquiry
+                </>
+              )}
             </span>
             <span data-contact-submit-dot aria-hidden>
               <ArrowRight size={26} weight="bold" />
@@ -175,12 +324,13 @@ export function ContactForm() {
         </div>
       </div>
 
+      <ContactTurnstile
+        resetSignal={turnstileResetCount}
+        onTokenChange={handleTokenChange}
+      />
+
       <p data-contact-status role="status" aria-live="polite">
-        {status === "sent"
-          ? "Thank you — your message is on its way. We’ll reply by email soon."
-          : status === "error"
-            ? "Sorry, your message couldn’t be sent. Please try again in a moment."
-            : ""}
+        {statusMessage}
       </p>
     </form>
   );

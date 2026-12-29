@@ -234,7 +234,23 @@
 [data-contact-submit]:hover [data-contact-submit-dot] { transform: scale(1.06) rotate(-8deg); }
 [data-contact-submit]:active [data-contact-submit-dot] { transform: scale(0.95); }
 
-[data-contact-status] { min-height: 1.5em; margin-top: 16px; font-size: 0.875rem; color: var(--c-muted); }
+[data-contact-turnstile] {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 65px;
+  margin-top: 20px;
+}
+[data-contact-turnstile-widget] {
+  min-height: 65px;
+}
+[data-contact-turnstile-note] {
+  font-size: 0.8125rem;
+  color: var(--c-muted);
+}
+
+[data-contact-status] { min-height: 1.5em; margin-top: 12px; font-size: 0.875rem; color: var(--c-muted); }
 
 @media (max-width: 900px) {
   [data-contact-hero] { grid-template-columns: 1fr; }
@@ -252,8 +268,18 @@
   [data-contact-chip], [data-contact-submit-dot] { transition: none; }
 }
 
-/* Honeypot: off-screen, never focusable. */
-[data-contact-hp] { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+/* Honeypot: visually hidden, non-interactive, never focusable. */
+[data-contact-hp] {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
 [data-contact-submit]:disabled { opacity: 0.6; cursor: progress; }
 
 /* Thin red orbit arcs behind the sculpture, as in the approved reference. */
