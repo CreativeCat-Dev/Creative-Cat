@@ -87,7 +87,15 @@ export function CaseVideoGallery({
     [activeIndex, hasStarted, selectVideo, videos.length],
   );
 
+  const isInitialMount = useRef(true);
+
   useEffect(() => {
+    // Skip eager network load on initial mount so below-the-fold videos download
+    // 0 bytes until the user clicks Play or selects a different reel.
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
     const el = videoRef.current;
     if (!el) return;
     el.load();
@@ -241,7 +249,7 @@ export function CaseVideoGallery({
           <video
             ref={videoRef}
             playsInline
-            preload="metadata"
+            preload="none"
             poster={active.poster}
             muted={isMuted}
             aria-label={active.description}

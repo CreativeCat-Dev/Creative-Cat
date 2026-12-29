@@ -8,13 +8,30 @@ import { SmoothScrollProvider } from "@/components/providers/smooth-scroll-provi
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { CustomCursor } from "@/components/ui/custom-cursor";
 import { HERO_STORY_INIT } from "@/components/sections/hero/hero-story.config";
+import { ALLOW_INDEXING, SITE_CONFIG } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Creative Cat",
-  description:
-    "Creative Cat - Expert in SEO, SSM, Web Dev, Design & content Your one-stop digital growth partner",
+  metadataBase: new URL(SITE_CONFIG.url),
+  title: SITE_CONFIG.defaultTitle,
+  description: SITE_CONFIG.defaultDescription,
+  robots: ALLOW_INDEXING
+    ? { index: true, follow: true }
+    : { index: false, follow: false },
+  openGraph: {
+    type: "website",
+    locale: SITE_CONFIG.locale,
+    siteName: SITE_CONFIG.name,
+    title: SITE_CONFIG.defaultTitle,
+    description: SITE_CONFIG.defaultDescription,
+    url: SITE_CONFIG.url,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_CONFIG.defaultTitle,
+    description: SITE_CONFIG.defaultDescription,
+  },
   icons: {
-    icon: "/logos/Asset-4.svg",
+    icon: SITE_CONFIG.favicon,
   },
 };
 
