@@ -4,6 +4,7 @@ import { NextLevelProjects } from "@/components/sections/project-aperture/projec
 import { SelectedWork } from "@/components/sections/selected-work/selected-work";
 import { Studio } from "@/components/sections/studio/studio";
 import { Testimonials } from "@/components/sections/testimonials/testimonials";
+import { Preloader } from "@/components/ui/preloader";
 
 /**
  * Clipping is owned by the hero section itself (`overflow-x-clip`), not by this
@@ -24,6 +25,7 @@ import { Testimonials } from "@/components/sections/testimonials/testimonials";
 export default function Home() {
   return (
     <main>
+      <Preloader />
       <Hero />
       <NextLevelProjects />
       <SelectedWork />

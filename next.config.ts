@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
       { pathname: "/work/**", search: "?v=20261224" },
       { pathname: "/service/**", search: "" },
       { pathname: "/contact/**", search: "" },
+      { pathname: "/preloader/**", search: "" },
     ],
   },
   cacheComponents: true,
